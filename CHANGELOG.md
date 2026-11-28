@@ -2,6 +2,9 @@
 
 One entry per release. All dates are 2026.
 
+## 1.10.1 (28 Nov)
+- Every message and upload carries a random id (clientId). The server stores it and answers a repeat with the message it already has, so a send that the network layer retries after a lost reply never posts twice.
+
 ## 1.10.0 (5 Nov)
 - In-app floating calls match the web card: fitted picture, title and timer, mute, return and hang-up controls. Camera-off calls remain available. Drag position is retained.
 - Fit is the default for all participant pictures; Fill remains an explicit choice.

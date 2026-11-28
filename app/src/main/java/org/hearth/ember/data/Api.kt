@@ -216,10 +216,14 @@ class Api(private val store: SessionStore, val client: OkHttpClient) {
     suspend fun roomMedia(roomId: String, before: Long? = null): List<RoomMediaItem> =
         get<RoomMediaResponse>("/api/rooms/$roomId/media" + (before?.let { "?before=$it" } ?: "")).media
 
-    suspend fun sendMessage(roomId: String, body: String, replyTo: String? = null): Message =
+    /**
+     * clientId is a random id for this one send. The server stores it with the message and answers a
+     * repeat with the message it already has, so OkHttp's retry after a lost reply never posts twice.
+     */
+    suspend fun sendMessage(roomId: String, body: String, replyTo: String? = null, clientId: String = newClientId()): Message =
         post<MessageResponse>(
             "/api/rooms/$roomId/messages",
-            buildJsonObject { put("body", body); replyTo?.let { put("replyTo", it) } },
+            buildJsonObject { put("body", body); put("clientId", clientId); replyTo?.let { put("replyTo", it) } },
         ).message
 
     suspend fun editMessage(id: String, body: String): Message =
@@ -244,6 +248,7 @@ class Api(private val store: SessionStore, val client: OkHttpClient) {
 
     suspend fun upload(roomId: String, bytes: ByteArray, filename: String, mime: String, caption: String = "", envelope: String? = null): Message {
         val form = MultipartBody.Builder().setType(MultipartBody.FORM)
+        form.addFormDataPart("clientId", newClientId())
         if (caption.isNotBlank()) form.addFormDataPart("body", caption)
         if (envelope != null) { form.addFormDataPart("encrypted", "1"); form.addFormDataPart("envelope", envelope) }
         form.addFormDataPart("file", filename, bytes.toRequestBody(mime.toMediaType()))
@@ -324,4 +329,11 @@ class Api(private val store: SessionStore, val client: OkHttpClient) {
             .header("Authorization", "Bearer $token").delete("{}".toRequestBody(JSON_TYPE)).build()
         runCatching { client.newCall(request).await().use { } }
     }
+}
+
+/** A random id for one send (see Api.sendMessage). */
+fun newClientId(): String {
+    val b = ByteArray(16)
+    java.security.SecureRandom().nextBytes(b)
+    return b.joinToString("") { "%02x".format(it) }
 }
