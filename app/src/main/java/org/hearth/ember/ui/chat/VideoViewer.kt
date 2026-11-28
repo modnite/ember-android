@@ -3,6 +3,7 @@ package org.hearth.ember.ui.chat
 import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.util.Log
 import android.util.LruCache
 import android.view.ViewGroup
 import androidx.annotation.OptIn
@@ -23,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -36,6 +38,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
@@ -47,6 +51,8 @@ import kotlinx.coroutines.withContext
 import org.hearth.ember.EmberApp
 import org.hearth.ember.data.Attachment
 import org.hearth.ember.ember
+
+private const val TAG = "VideoViewer"
 
 /** What a video needs to be played or shown: where it can be read from, found out once. */
 sealed interface VideoSource {
@@ -121,6 +127,25 @@ fun VideoViewer(attachment: Attachment, roomId: String, onClose: () -> Unit) {
         player.playWhenReady = true
         onDispose { }
     }
+    // A prepare failure or a suppressed player used to look exactly like a dead button:
+    // black screen, no audio, controller still offering play. Say what happened instead.
+    val playError = remember { mutableStateOf<PlaybackException?>(null) }
+    val suppression = remember { mutableStateOf(0) }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onPlayerError(error: PlaybackException) {
+                Log.e(TAG, "playback failed: ${error.errorCodeName}: ${error.message}", error)
+                playError.value = error
+            }
+
+            override fun onPlaybackSuppressionReasonChanged(reason: Int) {
+                Log.w(TAG, "playback suppressed: reason=$reason")
+                suppression.value = reason
+            }
+        }
+        player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
     DisposableEffect(Unit) { onDispose { player.release() } }
     FullScreenDialog(onClose) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
@@ -140,6 +165,20 @@ fun VideoViewer(attachment: Attachment, roomId: String, onClose: () -> Unit) {
                 Icon(Icons.Filled.Close, "Close", tint = Color.White)
             }
             if (source == null && attachment.encrypted != 0) Text("Opening the encrypted video…", color = Color.White.copy(alpha = 0.7f), modifier = Modifier.align(Alignment.BottomCenter).padding(32.dp))
+            playError.value?.let {
+                Text(
+                    "This video could not be played.",
+                    color = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp),
+                )
+            }
+            if (playError.value == null && suppression.value != 0) {
+                Text(
+                    "Paused while a call or another app has the sound.",
+                    color = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp),
+                )
+            }
         }
     }
 }

@@ -2,6 +2,9 @@
 
 One entry per release. All dates are 2026.
 
+## 1.10.2 (28 Nov)
+- A video that cannot be played says so instead of showing a black screen, and a video paused because a call or another app holds the sound says that too. Both are logged.
+
 ## 1.10.1 (28 Nov)
 - Every message and upload carries a random id (clientId). The server stores it and answers a repeat with the message it already has, so a send that the network layer retries after a lost reply never posts twice.
 
