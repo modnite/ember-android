@@ -499,6 +499,29 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator() }
             } else {
                 LazyColumn(state = listState, reverseLayout = true, modifier = Modifier.fillMaxHeight().widthIn(max = 880.dp).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp)) {
+                    // The upload lives where the message will land: first item in a reversed list is the bottom.
+                    if (uploading) {
+                        item(key = "pending-upload") {
+                            val known = uploadTotal > 0L
+                            val fraction = if (known) (uploadDone.toFloat() / uploadTotal.toFloat()).coerceIn(0f, 1f) else 0f
+                            Row(
+                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                TransferBar(fraction, Modifier.weight(1f))
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    when {
+                                        known && uploadDone >= uploadTotal -> "Finishing\u2026"
+                                        known -> fileSize(uploadDone) + " of " + fileSize(uploadTotal)
+                                        else -> "Sending\u2026"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
                     itemsIndexed(timeline, key = { _, e -> if (e is Message) e.id else (e as org.hearth.ember.data.NudgeNote).id }) { _, entry ->
                         if (entry is org.hearth.ember.data.NudgeNote) {
                             DayChip(entry.text)
@@ -576,26 +599,6 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
             RecordingBar(recorder, onCancel = { recorder.cancel(); recording = false }, onSend = { sendRecording() })
         } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
             val shortWindow = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500
-            if (uploading) {
-                val known = uploadTotal > 0L
-                val fraction = if (known) (uploadDone.toFloat() / uploadTotal.toFloat()).coerceIn(0f, 1f) else 0f
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TransferBar(fraction, Modifier.weight(1f))
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        when {
-                            known && uploadDone >= uploadTotal -> "Finishing…"
-                            known -> "${fileSize(uploadDone)} of ${fileSize(uploadTotal)}"
-                            else -> "Sending…"
-                        },
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
             if (!(emojiSearching && shortWindow)) Composer(
                 text = draft, onText = { draft = it }, enterSends = enterSends, sending = sending,
                 members = if (room?.isDm == false) room.members else emptyList(), meId = meId,

@@ -2,6 +2,9 @@
 
 One entry per release. All dates are 2026.
 
+## 1.11.2 (29 Nov)
+- An upload shows as a bar in the chat, where the message will land, not above the message box.
+
 ## 1.11.1 (29 Nov)
 - The upload bar moves with the transfer. In 1.11.0 the whole file was counted in one step at the end, so the bar stayed empty and then jumped to Finishing… (found and fixed by bagent, measured on a phone).
 
