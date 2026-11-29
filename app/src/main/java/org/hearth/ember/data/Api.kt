@@ -19,6 +19,10 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
+import okio.Buffer
+import okio.BufferedSink
+import okio.ForwardingSink
+import okio.buffer
 import okhttp3.Response
 import java.io.IOException
 import java.util.concurrent.TimeUnit
@@ -246,12 +250,13 @@ class Api(private val store: SessionStore, val client: OkHttpClient) {
     suspend fun preview(url: String): LinkPreview? =
         post<PreviewResponse>("/api/preview", buildJsonObject { put("url", url) }).preview
 
-    suspend fun upload(roomId: String, bytes: ByteArray, filename: String, mime: String, caption: String = "", envelope: String? = null): Message {
+    suspend fun upload(roomId: String, bytes: ByteArray, filename: String, mime: String, caption: String = "", envelope: String? = null, onProgress: ((Long, Long) -> Unit)? = null): Message {
         val form = MultipartBody.Builder().setType(MultipartBody.FORM)
         form.addFormDataPart("clientId", newClientId())
         if (caption.isNotBlank()) form.addFormDataPart("body", caption)
         if (envelope != null) { form.addFormDataPart("encrypted", "1"); form.addFormDataPart("envelope", envelope) }
-        form.addFormDataPart("file", filename, bytes.toRequestBody(mime.toMediaType()))
+        val fileBody = bytes.toRequestBody(mime.toMediaType())
+        form.addFormDataPart("file", filename, if (onProgress == null) fileBody else CountingBody(fileBody, onProgress))
         val request = Request.Builder().url(url("/api/rooms/$roomId/attachments")).post(form.build()).build()
         // Uploads can be big and slow: no short read/write timeouts, a three minute limit for the whole call.
         val call = client.newBuilder().callTimeout(3, TimeUnit.MINUTES).readTimeout(2, TimeUnit.MINUTES).writeTimeout(2, TimeUnit.MINUTES).build().newCall(request)
@@ -265,14 +270,55 @@ class Api(private val store: SessionStore, val client: OkHttpClient) {
         }
     }
 
-    suspend fun downloadAttachment(id: String): ByteArray {
+    /**
+     * Counts the bytes actually written to the socket, so a progress bar follows the transfer
+     * instead of a timer. The count is the file's bytes, not the multipart envelope's.
+     */
+    private class CountingBody(private val inner: RequestBody, private val onProgress: (Long, Long) -> Unit) : RequestBody() {
+        override fun contentType() = inner.contentType()
+        override fun contentLength(): Long = inner.contentLength()
+        // The buffering helper here is deprecated in the okio this project pins, and the
+        // module treats deprecation as an error; the call is the supported path at that
+        // version, so the warning is suppressed at this one site rather than the module.
+        @Suppress("DEPRECATION")
+        override fun writeTo(sink: BufferedSink) {
+            val total = inner.contentLength()
+            val counting = object : ForwardingSink(sink) {
+                var sent = 0L
+                override fun write(source: Buffer, byteCount: Long) {
+                    super.write(source, byteCount)
+                    sent += byteCount
+                    onProgress(sent, total)
+                }
+            }
+            val buffered = counting.buffer()
+            inner.writeTo(buffered)
+            buffered.flush()
+        }
+    }
+
+    suspend fun downloadAttachment(id: String, onProgress: ((Long, Long) -> Unit)? = null): ByteArray {
         val call = client.newCall(Request.Builder().url(url("/api/attachments/$id")).build())
         val res = call.await()
         // A file is more than what is buffered with the headers: reading it must not happen on the main thread.
         return withContext(Dispatchers.IO) {
             res.use {
                 if (!it.isSuccessful) throw ApiException(it.code, "Could not download that file.")
-                it.body?.bytes() ?: ByteArray(0)
+                val body = it.body ?: return@withContext ByteArray(0)
+                if (onProgress == null) return@withContext body.bytes()
+                // Count what is read off the socket, with the length the server declared;
+                // no length means zero, and the caller shows a count instead of a bar.
+                val total = body.contentLength()
+                val source = body.source()
+                val buffer = Buffer()
+                var done = 0L
+                while (true) {
+                    val read = source.read(buffer, 64L * 1024L)
+                    if (read == -1L) break
+                    done += read
+                    onProgress(done, if (total > 0L) total else 0L)
+                }
+                buffer.readByteArray()
             }
         }
     }

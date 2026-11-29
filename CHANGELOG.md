@@ -2,6 +2,11 @@
 
 One entry per release. All dates are 2026.
 
+## 1.11.0 (28 Nov)
+- Sending a file, picture, video or voice note shows a bar above the message box filled by the bytes sent, with "12 MB of 40 MB". When every byte is out the bar stays full and says Finishing… until the server has it.
+- Opening a file and loading a sealed video show the same bar on the file or video while it downloads.
+- The bar is a track and a fill from the left: no Material control, no dot at the end, nothing drawn at nought percent.
+
 ## 1.10.2 (28 Nov)
 - A video that cannot be played says so instead of showing a black screen, and a video paused because a call or another app holds the sound says that too. Both are logged.
 

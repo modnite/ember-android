@@ -78,6 +78,7 @@ import org.hearth.ember.data.LinkPreview
 import org.hearth.ember.data.Message
 import org.hearth.ember.data.Room
 import org.hearth.ember.ember
+import org.hearth.ember.ui.TransferBar
 import org.hearth.ember.ui.clockTime
 import org.hearth.ember.ui.components.UserAvatar
 import org.hearth.ember.ui.components.parseColor
@@ -412,17 +413,38 @@ private fun AttachmentView(
             overlay?.invoke(this)
         }
     } else {
-        Row(
+        val progress = org.hearth.ember.ui.Transfers.downloads[a.id]
+        Column(
             Modifier.padding(bottom = 4.dp).clip(RoundedCornerShape(12.dp)).background(Color.Black.copy(alpha = 0.06f)).mediaTouch { onOpenFile(a) }.padding(10.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
-                Icon(if (a.isAudio) Icons.Filled.PlayArrow else Icons.Filled.AttachFile, null, tint = MaterialTheme.colorScheme.onPrimary)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                    Icon(if (a.isAudio) Icons.Filled.PlayArrow else Icons.Filled.AttachFile, null, tint = MaterialTheme.colorScheme.onPrimary)
+                }
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(a.filename.ifBlank { "File" }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, modifier = Modifier.widthIn(max = 200.dp))
+                    Text(if (a.encrypted != 0) "Encrypted file" else fileSize(a.size), style = MaterialTheme.typography.bodySmall, color = LocalTextMuted())
+                }
             }
-            Spacer(Modifier.width(10.dp))
-            Column {
-                Text(a.filename.ifBlank { "File" }, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.Medium, modifier = Modifier.widthIn(max = 200.dp))
-                Text(if (a.encrypted != 0) "Encrypted file" else fileSize(a.size), style = MaterialTheme.typography.bodySmall, color = LocalTextMuted())
+            if (progress != null) {
+                val known = progress.total > 0L
+                Row(Modifier.padding(top = 8.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    TransferBar(
+                        if (known) (progress.done.toFloat() / progress.total.toFloat()).coerceIn(0f, 1f) else 0f,
+                        Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        when {
+                            !known -> fileSize(progress.done)
+                            progress.done >= progress.total -> "Finishing…"
+                            else -> "${fileSize(progress.done)} of ${fileSize(progress.total)}"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = LocalTextMuted(),
+                    )
+                }
             }
         }
     }
@@ -447,7 +469,29 @@ private fun VideoCard(a: Attachment, roomId: String, overlay: (@Composable BoxSc
             Icon(Icons.Filled.PlayArrow, "Play video", Modifier.size(32.dp), tint = Color.White)
         }
         val ms = thumb?.durationMs ?: 0L
-        Badge(if (ms > 0) org.hearth.ember.ui.callTimer(ms) else fileSize(a.size), Modifier.align(Alignment.BottomStart).padding(6.dp))
+        val progress = org.hearth.ember.ui.Transfers.downloads[a.id]
+        if (progress != null) {
+            val known = progress.total > 0L
+            Row(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = 8.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TransferBar(
+                    if (known) (progress.done.toFloat() / progress.total.toFloat()).coerceIn(0f, 1f) else 0f,
+                    Modifier.weight(1f),
+                    track = Color.White.copy(alpha = 0.3f),
+                    fill = Color.White,
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (known) "${fileSize(progress.done)} of ${fileSize(progress.total)}" else fileSize(progress.done),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
+        } else {
+            Badge(if (ms > 0) org.hearth.ember.ui.callTimer(ms) else fileSize(a.size), Modifier.align(Alignment.BottomStart).padding(6.dp))
+        }
         overlay?.invoke(this)
     }
 }

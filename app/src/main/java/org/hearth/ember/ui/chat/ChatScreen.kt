@@ -122,6 +122,10 @@ import org.hearth.ember.data.MediaKind
 import org.hearth.ember.ui.components.RoomAvatar
 import org.hearth.ember.ui.dayLabel
 import org.hearth.ember.ui.sameDay
+import org.hearth.ember.ui.ProgressRelay
+import org.hearth.ember.ui.Transfers
+import org.hearth.ember.ui.TransferBar
+import org.hearth.ember.ui.fileSize
 import org.hearth.ember.ui.theme.EmberTheme
 import java.io.File
 
@@ -188,6 +192,29 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
     var highlight by remember { mutableStateOf<String?>(null) }
     var menu by remember { mutableStateOf(false) }
     var sending by remember { mutableStateOf(false) }
+    // Upload progress for the composer, counted from bytes handed to the socket off the
+    // main thread and only ever moved forwards. Full means only the reply is outstanding.
+    var uploading by remember { mutableStateOf(false) }
+    var uploadDone by remember { mutableStateOf(0L) }
+    var uploadTotal by remember { mutableStateOf(0L) }
+    val uploadRelay = remember {
+        ProgressRelay { done, total ->
+            uploadDone = maxOf(uploadDone, done)
+            if (total > 0L) uploadTotal = total
+        }
+    }
+    fun beginUpload() {
+        uploadDone = 0L
+        uploadTotal = 0L
+        uploading = true
+    }
+    fun endUpload() {
+        uploadRelay.close()
+        uploading = false
+        uploadDone = 0L
+        uploadTotal = 0L
+    }
+    val onUpload: (Long, Long) -> Unit = { done, total -> uploadRelay.report(done, total) }
     var notice by remember { mutableStateOf<String?>(null) }
 
     // Nudges: the whole chat shakes and the phone buzzes, like the old messenger's. Nothing plays a sound.
@@ -287,9 +314,11 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
         emojiForDraft = false
         scope.launch {
             sending = true
-            runCatching { app.repo.sendBytes(roomId, file.readBytes(), file.name, mime) }
+            beginUpload()
+            runCatching { app.repo.sendBytes(roomId, file.readBytes(), file.name, mime, onProgress = onUpload) }
                 .onSuccess { app.sounds.play(org.hearth.ember.notify.SoundPlayer.Kind.Out) }
                 .onFailure { notice = it.message }
+            endUpload()
             sending = false
         }
     }
@@ -297,7 +326,9 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
         emojiForDraft = false
         scope.launch {
             sending = true
-            runCatching { app.repo.sendBytes(roomId, bytes, name, mime) }.onSuccess { app.sounds.play(org.hearth.ember.notify.SoundPlayer.Kind.Out) }.onFailure { notice = it.message }
+            beginUpload()
+            runCatching { app.repo.sendBytes(roomId, bytes, name, mime, onProgress = onUpload) }.onSuccess { app.sounds.play(org.hearth.ember.notify.SoundPlayer.Kind.Out) }.onFailure { notice = it.message }
+            endUpload()
             sending = false
         }
     }
@@ -306,10 +337,12 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
         emojiForDraft = false
         scope.launch {
             sending = true
+            beginUpload()
             runCatching {
                 val (bytes, name, mime) = app.online.fetchForSending(item, kind)
-                app.repo.sendBytes(roomId, bytes, name, mime)
+                app.repo.sendBytes(roomId, bytes, name, mime, onProgress = onUpload)
             }.onSuccess { app.sounds.play(org.hearth.ember.notify.SoundPlayer.Kind.Out) }.onFailure { notice = it.message }
+            endUpload()
             sending = false
         }
     }
@@ -335,9 +368,11 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
         if (file == null) return
         scope.launch {
             sending = true
-            runCatching { app.repo.sendBytes(roomId, file.readBytes(), "voice-" + System.currentTimeMillis() + ".aac", "audio/aac") }
+            beginUpload()
+            runCatching { app.repo.sendBytes(roomId, file.readBytes(), "voice-" + System.currentTimeMillis() + ".aac", "audio/aac", onProgress = onUpload) }
                 .onSuccess { app.sounds.play(org.hearth.ember.notify.SoundPlayer.Kind.Out) }
                 .onFailure { notice = it.message }
+            endUpload()
             file.delete()
             sending = false
         }
@@ -541,6 +576,26 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
             RecordingBar(recorder, onCancel = { recorder.cancel(); recording = false }, onSend = { sendRecording() })
         } else Column(horizontalAlignment = Alignment.CenterHorizontally) {
             val shortWindow = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500
+            if (uploading) {
+                val known = uploadTotal > 0L
+                val fraction = if (known) (uploadDone.toFloat() / uploadTotal.toFloat()).coerceIn(0f, 1f) else 0f
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TransferBar(fraction, Modifier.weight(1f))
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        when {
+                            known && uploadDone >= uploadTotal -> "Finishing…"
+                            known -> "${fileSize(uploadDone)} of ${fileSize(uploadTotal)}"
+                            else -> "Sending…"
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
             if (!(emojiSearching && shortWindow)) Composer(
                 text = draft, onText = { draft = it }, enterSends = enterSends, sending = sending,
                 members = if (room?.isDm == false) room.members else emptyList(), meId = meId,
@@ -576,9 +631,11 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
                 scope.launch {
                     sending = true
                     for ((i, uri) in list.withIndex()) {
-                        runCatching { app.repo.sendUri(roomId, uri, if (i == 0) caption else "", quality) }
+                        beginUpload()
+                        runCatching { app.repo.sendUri(roomId, uri, if (i == 0) caption else "", quality, onProgress = onUpload) }
                             .onSuccess { app.sounds.play(org.hearth.ember.notify.SoundPlayer.Kind.Out) }
                             .onFailure { notice = it.message }
+                        endUpload()
                     }
                     sending = false
                 }
@@ -847,19 +904,26 @@ private fun ForwardSheet(message: Message, onDismiss: () -> Unit, onPick: (Strin
     }
 }
 
-/** Download an attachment and hand it to whatever app opens it. */
+/** Download an attachment and hand it to whatever app opens it. The bubble shows the transfer while it runs. */
 internal suspend fun openFile(context: Context, a: Attachment, fail: (String) -> Unit) {
     val app = context.ember
-    runCatching {
-        val bytes = app.api.downloadAttachment(a.id)
-        val dir = File(context.cacheDir, "shared").also { it.mkdirs() }
-        val file = File(dir, a.filename.ifBlank { a.id }.replace('/', '_'))
-        file.writeBytes(bytes)
-        val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
-        val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, a.mime.ifBlank { "*/*" })
-            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
-        context.startActivity(Intent.createChooser(intent, a.filename).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-    }.onFailure { fail(it.message ?: "Could not open that file.") }
+    val relay = Transfers.start(a.id)
+    try {
+        runCatching {
+            val bytes = app.api.downloadAttachment(a.id, relay::report)
+            val dir = File(context.cacheDir, "shared").also { it.mkdirs() }
+            val file = File(dir, a.filename.ifBlank { a.id }.replace('/', '_'))
+            file.writeBytes(bytes)
+            val uri = FileProvider.getUriForFile(context, context.packageName + ".files", file)
+            val intent = Intent(Intent.ACTION_VIEW).setDataAndType(uri, a.mime.ifBlank { "*/*" })
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            context.startActivity(Intent.createChooser(intent, a.filename).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }.onFailure { fail(it.message ?: "Could not open that file.") }
+    } finally {
+        // 100% is the bytes on disk, so the bar goes when the file is written, not when the socket closes.
+        relay.close()
+        Transfers.finish(a.id)
+    }
 }
 
 /** Shown in place of the message box in an encrypted chat this phone cannot read yet. */

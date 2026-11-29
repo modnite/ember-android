@@ -9,7 +9,11 @@ import android.view.ViewGroup
 import androidx.annotation.OptIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +24,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -63,15 +68,25 @@ sealed interface VideoSource {
 /** A video from an encrypted chat is fetched as ciphertext and opened here with the group key; the clear copy only ever lives in the app's cache. */
 suspend fun videoSource(app: EmberApp, a: Attachment, roomId: String): VideoSource? =
     if (a.encrypted == 0) VideoSource.Remote(app.store.server + "/api/attachments/" + a.id)
-    else withContext(Dispatchers.IO) {
-        runCatching {
-            val file = File(app.cacheDir, "videos").also { it.mkdirs() }.resolve(a.id + ".mp4")
-            if (!file.exists() || file.length() == 0L) {
-                val clear = app.e2ee.openFile(roomId, a.envelope, app.api.downloadAttachment(a.id)) ?: return@runCatching null
-                file.writeBytes(clear)
+    else {
+        val file = File(app.cacheDir, "videos").also { it.mkdirs() }.resolve(a.id + ".mp4")
+        if (file.exists() && file.length() > 0L) VideoSource.Local(file)
+        else {
+            // The viewer is already open and black; show the transfer instead of a bare spinner.
+            val relay = org.hearth.ember.ui.Transfers.start(a.id)
+            try {
+                withContext(Dispatchers.IO) {
+                    runCatching {
+                        val clear = app.e2ee.openFile(roomId, a.envelope, app.api.downloadAttachment(a.id, relay::report)) ?: return@runCatching null
+                        file.writeBytes(clear)
+                        VideoSource.Local(file)
+                    }.getOrNull()
+                }
+            } finally {
+                relay.close()
+                org.hearth.ember.ui.Transfers.finish(a.id)
             }
-            VideoSource.Local(file)
-        }.getOrNull()
+        }
     }
 
 /** A still from the first moments of a video, and how long it runs. Kept for the session so a chat scrolls without fetching again. */
@@ -160,7 +175,28 @@ fun VideoViewer(attachment: Attachment, roomId: String, onClose: () -> Unit) {
                 },
                 modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
             )
-            if (source == null) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+            if (source == null) {
+                val download = org.hearth.ember.ui.Transfers.downloads[attachment.id]
+                if (download != null && download.total > 0L) {
+                    Column(
+                        Modifier.align(Alignment.Center).fillMaxWidth().padding(horizontal = 40.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        org.hearth.ember.ui.TransferBar(
+                            (download.done.toFloat() / download.total.toFloat()).coerceIn(0f, 1f),
+                            Modifier.fillMaxWidth(),
+                            track = Color.White.copy(alpha = 0.25f),
+                            fill = Color.White,
+                        )
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "${org.hearth.ember.ui.fileSize(download.done)} of ${org.hearth.ember.ui.fileSize(download.total)}",
+                            color = Color.White.copy(alpha = 0.8f),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                } else CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+            }
             IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(8.dp)) {
                 Icon(Icons.Filled.Close, "Close", tint = Color.White)
             }
