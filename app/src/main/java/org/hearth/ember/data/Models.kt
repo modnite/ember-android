@@ -89,6 +89,8 @@ data class Room(
     val unread: Int = 0,
     /** Archived by me: out of the main list and quiet, but the unread count still counts. */
     val archived: Boolean = false,
+    /** Muted until this moment (server milliseconds); null or a past moment means not muted. */
+    val mutedUntil: Long? = null,
     val reads: List<RoomRead> = emptyList(),
     val pinned: List<Message> = emptyList(),
 ) {

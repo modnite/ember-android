@@ -151,7 +151,9 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
         heardUpTo = last?.id ?: ""
         // Only something that just arrived makes the sound: not the history that fills in when the chat opens.
         if (!opening && last != null && last.userId != (app.repo.me.value?.id ?: "") && System.currentTimeMillis() - last.createdAt < 15_000) {
-            app.sounds.play(org.hearth.ember.notify.SoundPlayer.Kind.In)
+            // A muted chat stays silent even with the chat open.
+            val muted = app.repo.rooms.value.firstOrNull { it.id == roomId }?.mutedUntil?.let { it > System.currentTimeMillis() } == true
+            if (!muted) app.sounds.play(org.hearth.ember.notify.SoundPlayer.Kind.In)
         }
     }
     val someoneTyping = typing[roomId].orEmpty().any { it != (app.repo.me.value?.id ?: "") }

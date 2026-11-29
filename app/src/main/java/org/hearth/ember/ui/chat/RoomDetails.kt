@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PersonRemove
+import androidx.compose.material.icons.filled.VolumeOff
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -75,6 +76,7 @@ fun RoomDetailsScreen(nav: NavHostController, roomId: String) {
     var leaving by remember { mutableStateOf(false) }
     var addingPeople by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<org.hearth.ember.data.User?>(null) }
+    var memberActions by remember { mutableStateOf<org.hearth.ember.data.User?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var pictureMenu by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -142,6 +144,27 @@ fun RoomDetailsScreen(nav: NavHostController, roomId: String) {
                     Text("Shared pictures, files and voice", Modifier.padding(start = 20.dp), style = MaterialTheme.typography.bodyLarge)
                 }
                 HorizontalDivider()
+                val mutedUntil = room?.mutedUntil?.takeIf { it > System.currentTimeMillis() }
+                if (mutedUntil != null) Row(
+                    Modifier.fillMaxWidth()
+                        .clickable { scope.launch { runCatching { app.repo.setMuted(roomId, null) }.onFailure { error = it.message } } }
+                        .padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.VolumeOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    val label = java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(java.util.Date(mutedUntil))
+                    Text("Muted until $label · Unmute", Modifier.padding(start = 20.dp), style = MaterialTheme.typography.bodyLarge)
+                } else Row(
+                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.VolumeOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Mute this chat", Modifier.padding(start = 20.dp).weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    TextButton(onClick = { scope.launch { runCatching { app.repo.setMuted(roomId, System.currentTimeMillis() + 60 * 60_000) }.onFailure { error = it.message } } }) { Text("1 h") }
+                    TextButton(onClick = { scope.launch { runCatching { app.repo.setMuted(roomId, System.currentTimeMillis() + 8 * 60 * 60_000) }.onFailure { error = it.message } } }) { Text("8 h") }
+                    TextButton(onClick = { scope.launch { runCatching { app.repo.setMuted(roomId, System.currentTimeMillis() + 7 * 24 * 60 * 60_000) }.onFailure { error = it.message } } }) { Text("1 w") }
+                }
+                HorizontalDivider()
                 Text(
                     "${room.members.size} ${if (room.members.size == 1) "member" else "members"}",
                     style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary,
@@ -158,7 +181,12 @@ fun RoomDetailsScreen(nav: NavHostController, roomId: String) {
                 }
             }
             items(room.members, key = { it.id }) { member ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(
+                    Modifier.fillMaxWidth()
+                        .clickable(enabled = !room.isDm && member.id != meId && (room.createdBy == null || room.createdBy == meId)) { memberActions = member }
+                        .padding(horizontal = 20.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     UserAvatar(member, 44.dp, showStatus = true)
                     Column(Modifier.padding(start = 14.dp).weight(1f)) {
                         Text(
@@ -220,6 +248,22 @@ fun RoomDetailsScreen(nav: NavHostController, roomId: String) {
                 }) { Text("Remove", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = { TextButton(onClick = { removing = null }) { Text("Cancel") } },
+        )
+    }
+    memberActions?.let { who ->
+        AlertDialog(
+            onDismissRequest = { memberActions = null },
+            title = { Text(who.displayName.ifBlank { who.username }) },
+            text = {
+                Column {
+                    TextButton(onClick = {
+                        memberActions = null
+                        scope.launch { runCatching { app.repo.setOwner(roomId, who.id) }.onFailure { error = it.message } }
+                    }) { Text("Make owner") }
+                    TextButton(onClick = { memberActions = null; removing = who }) { Text("Remove from group", color = MaterialTheme.colorScheme.error) }
+                }
+            },
+            confirmButton = { TextButton(onClick = { memberActions = null }) { Text("Cancel") } },
         )
     }
     if (addingPeople && room != null) AddPeopleDialog(room, onDone = { addingPeople = false })

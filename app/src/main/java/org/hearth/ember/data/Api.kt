@@ -4,6 +4,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -199,6 +200,14 @@ class Api(private val store: SessionStore, val client: OkHttpClient) {
 
     suspend fun removeMember(roomId: String, userId: String): Room =
         EmberJson.decodeFromString<RoomResponse>(execute(Request.Builder().url(url("/api/rooms/$roomId/members/$userId")).delete().build())).room
+
+    /** Mute push and sound for this chat until [until], or unmute with null. */
+    suspend fun setMuted(roomId: String, until: Long?): Room =
+        post<RoomResponse>("/api/rooms/$roomId/mute", buildJsonObject { put("until", if (until == null) JsonNull else JsonPrimitive(until)) }).room
+
+    /** Hand a group to another member; only its maker may. */
+    suspend fun setOwner(roomId: String, userId: String): Room =
+        post<RoomResponse>("/api/rooms/$roomId/owner", buildJsonObject { put("userId", userId) }).room
 
     suspend fun renameRoom(id: String, name: String? = null, topic: String? = null): Room =
         EmberJson.decodeFromString<RoomResponse>(

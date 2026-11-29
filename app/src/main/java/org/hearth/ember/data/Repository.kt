@@ -227,6 +227,12 @@ class Repository(
 
     suspend fun removeMember(roomId: String, userId: String) { upsertRoom(api.removeMember(roomId, userId)) }
 
+    /** Mute push and sound for this chat until [until], or unmute with null. */
+    suspend fun setMuted(roomId: String, until: Long?) { upsertRoom(api.setMuted(roomId, until)) }
+
+    /** Hand a group to another member; only its maker may. */
+    suspend fun setOwner(roomId: String, userId: String) { upsertRoom(api.setOwner(roomId, userId)) }
+
     private fun upsertRoom(room: Room) {
         absorbUsers(room.members)
         _rooms.update { list ->
