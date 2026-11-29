@@ -77,6 +77,7 @@ fun RoomDetailsScreen(nav: NavHostController, roomId: String) {
     var addingPeople by remember { mutableStateOf(false) }
     var removing by remember { mutableStateOf<org.hearth.ember.data.User?>(null) }
     var memberActions by remember { mutableStateOf<org.hearth.ember.data.User?>(null) }
+    var muting by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var pictureMenu by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -144,7 +145,7 @@ fun RoomDetailsScreen(nav: NavHostController, roomId: String) {
                     Text("Shared pictures, files and voice", Modifier.padding(start = 20.dp), style = MaterialTheme.typography.bodyLarge)
                 }
                 HorizontalDivider()
-                val mutedUntil = room?.mutedUntil?.takeIf { it > System.currentTimeMillis() }
+                val mutedUntil = room?.mutedUntil?.takeIf { it == -1L || it > System.currentTimeMillis() }
                 if (mutedUntil != null) Row(
                     Modifier.fillMaxWidth()
                         .clickable { scope.launch { runCatching { app.repo.setMuted(roomId, null) }.onFailure { error = it.message } } }
@@ -152,17 +153,15 @@ fun RoomDetailsScreen(nav: NavHostController, roomId: String) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Filled.VolumeOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    val label = java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(java.util.Date(mutedUntil))
-                    Text("Muted until $label · Unmute", Modifier.padding(start = 20.dp), style = MaterialTheme.typography.bodyLarge)
+                    val label = if (mutedUntil == -1L) "Muted until you turn it off"
+                    else "Muted until " + java.text.SimpleDateFormat("d MMM HH:mm", java.util.Locale.getDefault()).format(java.util.Date(mutedUntil))
+                    Text("$label · Unmute", Modifier.padding(start = 20.dp), style = MaterialTheme.typography.bodyLarge)
                 } else Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+                    Modifier.fillMaxWidth().clickable { muting = true }.padding(horizontal = 20.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(Icons.Filled.VolumeOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("Mute this chat", Modifier.padding(start = 20.dp).weight(1f), style = MaterialTheme.typography.bodyLarge)
-                    TextButton(onClick = { scope.launch { runCatching { app.repo.setMuted(roomId, System.currentTimeMillis() + 60 * 60_000) }.onFailure { error = it.message } } }) { Text("1 h") }
-                    TextButton(onClick = { scope.launch { runCatching { app.repo.setMuted(roomId, System.currentTimeMillis() + 8 * 60 * 60_000) }.onFailure { error = it.message } } }) { Text("8 h") }
-                    TextButton(onClick = { scope.launch { runCatching { app.repo.setMuted(roomId, System.currentTimeMillis() + 7 * 24 * 60 * 60_000) }.onFailure { error = it.message } } }) { Text("1 w") }
+                    Text("Mute this chat", Modifier.padding(start = 20.dp), style = MaterialTheme.typography.bodyLarge)
                 }
                 HorizontalDivider()
                 Text(
@@ -264,6 +263,31 @@ fun RoomDetailsScreen(nav: NavHostController, roomId: String) {
                 }
             },
             confirmButton = { TextButton(onClick = { memberActions = null }) { Text("Cancel") } },
+        )
+    }
+    if (muting) {
+        AlertDialog(
+            onDismissRequest = { muting = false },
+            title = { Text("Mute this chat") },
+            text = {
+                Column {
+                    listOf(
+                        "1 hour" to 60L * 60_000,
+                        "8 hours" to 8L * 60 * 60_000,
+                        "1 week" to 7L * 24 * 60 * 60_000,
+                    ).forEach { (label, span) ->
+                        TextButton(onClick = {
+                            muting = false
+                            scope.launch { runCatching { app.repo.setMuted(roomId, System.currentTimeMillis() + span) }.onFailure { error = it.message } }
+                        }) { Text(label) }
+                    }
+                    TextButton(onClick = {
+                        muting = false
+                        scope.launch { runCatching { app.repo.setMuted(roomId, -1L) }.onFailure { error = it.message } }
+                    }) { Text("Until I turn it off") }
+                }
+            },
+            confirmButton = { TextButton(onClick = { muting = false }) { Text("Cancel") } },
         )
     }
     if (addingPeople && room != null) AddPeopleDialog(room, onDone = { addingPeople = false })

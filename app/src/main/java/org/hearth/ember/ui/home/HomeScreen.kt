@@ -429,7 +429,7 @@ private fun ChatRow(room: Room, meId: String, typingNames: List<String>, inCall:
                     room.title(meId), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium, fontWeight = if (unread > 0) FontWeight.Bold else FontWeight.Medium,
                 )
-                if ((room.mutedUntil ?: 0L) > System.currentTimeMillis()) {
+                if (room.mutedUntil == -1L || (room.mutedUntil ?: 0L) > System.currentTimeMillis()) {
                     Icon(Icons.Filled.VolumeOff, "Muted", modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(4.dp))
                 }
