@@ -2,6 +2,9 @@
 
 One entry per release. All dates are 2026.
 
+## 1.11.1 (29 Nov)
+- The upload bar moves with the transfer. In 1.11.0 the whole file was counted in one step at the end, so the bar stayed empty and then jumped to Finishing… (found and fixed by bagent, measured on a phone).
+
 ## 1.11.0 (28 Nov)
 - Sending a file, picture, video or voice note shows a bar above the message box filled by the bytes sent, with "12 MB of 40 MB". When every byte is out the bar stays full and says Finishing… until the server has it.
 - Opening a file and loading a sealed video show the same bar on the file or video while it downloads.

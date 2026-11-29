@@ -286,9 +286,18 @@ class Api(private val store: SessionStore, val client: OkHttpClient) {
             val counting = object : ForwardingSink(sink) {
                 var sent = 0L
                 override fun write(source: Buffer, byteCount: Long) {
-                    super.write(source, byteCount)
-                    sent += byteCount
-                    onProgress(sent, total)
+                    // Okio hands a byte-array body to the sink in one call, so counting per
+                    // call reports once, at the end, and the bar never moves. Handing the
+                    // socket at most 64 KiB at a time forces a report per chunk, which is
+                    // what "the bar follows the transfer" actually needs.
+                    var left = byteCount
+                    while (left > 0L) {
+                        val n = if (left > 64L * 1024L) 64L * 1024L else left
+                        super.write(source, n)
+                        sent += n
+                        onProgress(sent, total)
+                        left -= n
+                    }
                 }
             }
             val buffered = counting.buffer()
