@@ -2,6 +2,10 @@
 
 One entry per release. All dates are 2026.
 
+## 1.13.0 (29 Nov)
+- A chat can notify you about everything, only when someone names you, or nothing at all. It is a standing choice, unlike a mute, which is a duration that ends by itself. It applies to the sound, the notice and the nudge, and it sits under the mute row in chat details.
+- The rule that decides whether a message reaches you is now one function rather than five comparisons, so a chat set to nothing is silent everywhere, and a sealed chat counts an unreadable body as a mention instead of swallowing it.
+
 ## 1.12.0 (29 Nov)
 - A chat can be muted for an hour, eight hours, a week, or until you turn it off. A muted chat sends no notification and makes no sound while its unread count still counts, and its row shows a speaker-off icon.
 - A group's maker can hand the group to another member from the member's row. Whoever holds the group is the one who can remove people; leaving still hands it on automatically.
