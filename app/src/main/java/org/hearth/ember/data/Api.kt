@@ -205,6 +205,10 @@ class Api(private val store: SessionStore, val client: OkHttpClient) {
     suspend fun setMuted(roomId: String, until: Long?): Room =
         post<RoomResponse>("/api/rooms/$roomId/mute", buildJsonObject { put("until", if (until == null) JsonNull else JsonPrimitive(until)) }).room
 
+    /** Choose how much of this chat reaches me: all, mentions, none. */
+    suspend fun setNotifyLevel(roomId: String, level: String): Room =
+        post<RoomResponse>("/api/rooms/$roomId/notify", buildJsonObject { put("level", level) }).room
+
     /** Hand a group to another member; only its maker may. */
     suspend fun setOwner(roomId: String, userId: String): Room =
         post<RoomResponse>("/api/rooms/$roomId/owner", buildJsonObject { put("userId", userId) }).room

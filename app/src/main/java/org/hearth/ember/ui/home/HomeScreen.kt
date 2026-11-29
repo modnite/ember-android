@@ -432,6 +432,9 @@ private fun ChatRow(room: Room, meId: String, typingNames: List<String>, inCall:
                 if (room.mutedUntil == -1L || (room.mutedUntil ?: 0L) > System.currentTimeMillis()) {
                     Icon(Icons.Filled.VolumeOff, "Muted", modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Spacer(Modifier.width(4.dp))
+                } else if (room.notifyLevel == "none") {
+                    Icon(Icons.Filled.VolumeOff, "Notifications off", modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Spacer(Modifier.width(4.dp))
                 }
                 if (last != null) Text(
                     listTime(last.createdAt), style = MaterialTheme.typography.labelMedium,

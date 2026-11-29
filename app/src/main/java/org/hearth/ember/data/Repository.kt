@@ -230,6 +230,9 @@ class Repository(
     /** Mute push and sound for this chat until [until], or unmute with null. */
     suspend fun setMuted(roomId: String, until: Long?) { upsertRoom(api.setMuted(roomId, until)) }
 
+    /** Choose how much of this chat reaches me: all, mentions, none. */
+    suspend fun setNotifyLevel(roomId: String, level: String) { upsertRoom(api.setNotifyLevel(roomId, level)) }
+
     /** Hand a group to another member; only its maker may. */
     suspend fun setOwner(roomId: String, userId: String) { upsertRoom(api.setOwner(roomId, userId)) }
 

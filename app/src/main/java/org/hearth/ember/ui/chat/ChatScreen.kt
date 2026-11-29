@@ -119,6 +119,8 @@ import org.hearth.ember.data.Attachment
 import org.hearth.ember.data.Message
 import org.hearth.ember.ember
 import org.hearth.ember.data.MediaKind
+import org.hearth.ember.data.mentionsMe
+import org.hearth.ember.data.reachesMe
 import org.hearth.ember.ui.components.RoomAvatar
 import org.hearth.ember.ui.dayLabel
 import org.hearth.ember.ui.sameDay
@@ -151,9 +153,10 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
         heardUpTo = last?.id ?: ""
         // Only something that just arrived makes the sound: not the history that fills in when the chat opens.
         if (!opening && last != null && last.userId != (app.repo.me.value?.id ?: "") && System.currentTimeMillis() - last.createdAt < 15_000) {
-            // A muted chat stays silent even with the chat open. -1 means muted until turned off.
-            val muted = app.repo.rooms.value.firstOrNull { it.id == roomId }?.mutedUntil?.let { it == -1L || it > System.currentTimeMillis() } == true
-            if (!muted) app.sounds.play(org.hearth.ember.notify.SoundPlayer.Kind.In)
+            // A muted chat stays silent even with the chat open, and so does one set to nothing or to mentions until you are named.
+            val roomNow = app.repo.rooms.value.firstOrNull { it.id == roomId }
+            val named = mentionsMe(last.body, app.repo.me.value)
+            if (roomNow == null || roomNow.reachesMe(named)) app.sounds.play(org.hearth.ember.notify.SoundPlayer.Kind.In)
         }
     }
     val someoneTyping = typing[roomId].orEmpty().any { it != (app.repo.me.value?.id ?: "") }

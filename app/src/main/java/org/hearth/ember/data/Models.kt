@@ -91,6 +91,8 @@ data class Room(
     val archived: Boolean = false,
     /** Muted until this moment (server milliseconds); null or a past moment means not muted. */
     val mutedUntil: Long? = null,
+    /** How much of this chat reaches me: "all", "mentions", or "none". Standing, unlike a mute. */
+    val notifyLevel: String = "all",
     val reads: List<RoomRead> = emptyList(),
     val pinned: List<Message> = emptyList(),
 ) {

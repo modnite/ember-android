@@ -27,6 +27,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PersonRemove
@@ -78,6 +79,7 @@ fun RoomDetailsScreen(nav: NavHostController, roomId: String) {
     var removing by remember { mutableStateOf<org.hearth.ember.data.User?>(null) }
     var memberActions by remember { mutableStateOf<org.hearth.ember.data.User?>(null) }
     var muting by remember { mutableStateOf(false) }
+    var notifying by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var pictureMenu by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -162,6 +164,19 @@ fun RoomDetailsScreen(nav: NavHostController, roomId: String) {
                 ) {
                     Icon(Icons.Filled.VolumeOff, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("Mute this chat", Modifier.padding(start = 20.dp), style = MaterialTheme.typography.bodyLarge)
+                }
+                HorizontalDivider()
+                val level = room?.notifyLevel ?: "all"
+                Row(
+                    Modifier.fillMaxWidth().clickable { notifying = true }.padding(horizontal = 20.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.Notifications, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Notify me", modifier = Modifier.padding(start = 20.dp).weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        when (level) { "none" -> "Nothing"; "mentions" -> "Mentions"; else -> "All" },
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 HorizontalDivider()
                 Text(
@@ -290,6 +305,28 @@ fun RoomDetailsScreen(nav: NavHostController, roomId: String) {
             confirmButton = { TextButton(onClick = { muting = false }) { Text("Cancel") } },
         )
     }
+    if (notifying) AlertDialog(
+        onDismissRequest = { notifying = false },
+        title = { Text("Notify me") },
+        text = {
+            Column {
+                val level = room?.notifyLevel ?: "all"
+                listOf(
+                    "all" to "Every message",
+                    "mentions" to "Only when someone names me",
+                    "none" to "Nothing at all",
+                ).forEach { (value, label) ->
+                    TextButton(onClick = {
+                        notifying = false
+                        scope.launch { runCatching { app.repo.setNotifyLevel(roomId, value) }.onFailure { error = it.message } }
+                    }) {
+                        Text(label, fontWeight = if (level == value) FontWeight.Bold else FontWeight.Normal)
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { notifying = false }) { Text("Cancel") } },
+    )
     if (addingPeople && room != null) AddPeopleDialog(room, onDone = { addingPeople = false })
     if (leaving) AlertDialog(
         onDismissRequest = { leaving = false },
