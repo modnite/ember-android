@@ -2,6 +2,10 @@
 
 One entry per release. All dates are 2026.
 
+## 1.12.0 (29 Nov)
+- A chat can be muted for an hour, eight hours, a week, or until you turn it off. A muted chat sends no notification and makes no sound while its unread count still counts, and its row shows a speaker-off icon.
+- A group's maker can hand the group to another member from the member's row. Whoever holds the group is the one who can remove people; leaving still hands it on automatically.
+
 ## 1.11.2 (29 Nov)
 - An upload shows as a bar in the chat, where the message will land, not above the message box.
 
