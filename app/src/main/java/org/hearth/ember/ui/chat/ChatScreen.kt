@@ -267,8 +267,18 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
     }
     val reversedIndex = remember(reversed) { reversed.withIndex().associate { it.value.id to it.index } }
     val pickedMessages = remember(messages, picked) { picked.mapNotNull { id -> messages.firstOrNull { it.id == id } } }
-    val atBottom by remember { derivedStateOf { listState.firstVisibleItemIndex <= 1 } }
-    LaunchedEffect(timeline.firstOrNull().let { (it as? Message)?.id ?: (it as? org.hearth.ember.data.NudgeNote)?.id }) { if (atBottom) listState.animateScrollToItem(0) }
+    // Follow the newest message only while the reader is at the bottom. Scrolling up pauses it; coming
+    // back — by hand or with the button — resumes it. Everything that lands at the bottom edge uses this
+    // one rule, so nothing can drag the list out from under someone who is reading.
+    var following by remember(roomId) { mutableStateOf(true) }
+    val atBottom by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 } }
+    LaunchedEffect(listState.isScrollInProgress) {
+        if (!listState.isScrollInProgress) following = atBottom
+    }
+    val newestKey = timeline.firstOrNull().let { (it as? Message)?.id ?: (it as? org.hearth.ember.data.NudgeNote)?.id }
+    LaunchedEffect(newestKey, uploading, following) {
+        if (following && !listState.isScrollInProgress) listState.animateScrollToItem(0)
+    }
     LaunchedEffect(listState, reversed.size) {
         androidx.compose.runtime.snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { last ->
             if (reversed.isNotEmpty() && last >= reversed.size - 4) app.repo.loadOlder(roomId)
@@ -504,29 +514,8 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator() }
             } else {
                 LazyColumn(state = listState, reverseLayout = true, modifier = Modifier.fillMaxHeight().widthIn(max = 880.dp).fillMaxWidth(), contentPadding = androidx.compose.foundation.layout.PaddingValues(vertical = 8.dp)) {
-                    // The upload lives where the message will land: first item in a reversed list is the bottom.
-                    if (uploading) {
-                        item(key = "pending-upload") {
-                            val known = uploadTotal > 0L
-                            val fraction = if (known) (uploadDone.toFloat() / uploadTotal.toFloat()).coerceIn(0f, 1f) else 0f
-                            Row(
-                                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                TransferBar(fraction, Modifier.weight(1f))
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    when {
-                                        known && uploadDone >= uploadTotal -> "Finishing\u2026"
-                                        known -> fileSize(uploadDone) + " of " + fileSize(uploadTotal)
-                                        else -> "Sending\u2026"
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
+                    // Transfer progress is drawn above the conversation (TransferBanner), not as a row in it:
+                    // a progress bar in the list pushes the newest message aside and drags the scroll with it.
                     itemsIndexed(timeline, key = { _, e -> if (e is Message) e.id else (e as org.hearth.ember.data.NudgeNote).id }) { _, entry ->
                         if (entry is org.hearth.ember.data.NudgeNote) {
                             DayChip(entry.text)
@@ -566,8 +555,15 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
                     }
                     if (room.encrypted) item { EncryptedNotice() }
                 }
+                // Above the conversation, like the in-app backup tracker: it never pushes the newest
+                // message away, so the follow rule does not have to chase it.
+                if (uploading) {
+                    Box(Modifier.align(Alignment.TopCenter).fillMaxWidth().widthIn(max = 880.dp)) {
+                        TransferBanner(uploadDone, uploadTotal)
+                    }
+                }
                 androidx.compose.animation.AnimatedVisibility(visible = !atBottom, modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp)) {
-                    SmallFloatingActionButton(onClick = { scope.launch { listState.animateScrollToItem(0) } }, containerColor = MaterialTheme.colorScheme.surface) {
+                    SmallFloatingActionButton(onClick = { scope.launch { listState.animateScrollToItem(0) }; following = true }, containerColor = MaterialTheme.colorScheme.surface) {
                         Icon(Icons.Filled.KeyboardArrowDown, "Latest")
                     }
                 }
@@ -1135,5 +1131,35 @@ private fun EmojiBody(
                 }
             }
         }
+    }
+}
+
+/**
+ * Progress for the file being sent, drawn above the conversation rather than inside it. Same place the
+ * in-app backup tracker uses: it cannot push the newest message off the bottom, so the scroll rule never
+ * has to chase it, and it stays visible while the message list moves underneath.
+ */
+@Composable
+private fun TransferBanner(done: Long, total: Long) {
+    val known = total > 0L
+    Row(
+        Modifier.fillMaxWidth()
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.95f))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Sending", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Spacer(Modifier.width(8.dp))
+        TransferBar(if (known) (done.toFloat() / total.toFloat()).coerceIn(0f, 1f) else null, Modifier.weight(1f))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            when {
+                known && done >= total -> "Finishing\u2026"
+                known -> fileSize(done) + " of " + fileSize(total)
+                else -> "\u2026"
+            },
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
