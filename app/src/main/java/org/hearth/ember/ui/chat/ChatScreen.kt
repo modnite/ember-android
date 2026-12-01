@@ -233,6 +233,30 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
         }
     }
     val quick by app.prefs.quickReactions.collectAsState()
+    // Read incoming messages aloud, in order; anything that arrives mid-sentence waits its turn.
+    val readAloud by app.prefs.readAloud.collectAsState()
+    val reader = remember { org.hearth.ember.ui.Reader(context) }
+    DisposableEffect(Unit) { onDispose { reader.close() } }
+    val spokenTo = remember(roomId) { arrayOfNulls<String>(1) }
+    LaunchedEffect(messages, readAloud, roomId) {
+        if (!readAloud) { reader.hush(); spokenTo[0] = null; return@LaunchedEffect }
+        val current = room
+        if (current == null || messages.isEmpty()) return@LaunchedEffect
+        val newest = messages.last().id
+        val mark = spokenTo[0]
+        if (mark == null) { spokenTo[0] = newest; return@LaunchedEffect }
+        val at = messages.indexOfFirst { it.id == mark }
+        val fresh = if (at < 0) emptyList() else messages.subList(at + 1, messages.size)
+        spokenTo[0] = newest
+        for (m in fresh) {
+            if (m.userId == meId || m.deletedAt != null || m.body.isBlank()) continue
+            val plain = if (current.encrypted) app.repo.textOf(current.id, m.body) else m.body
+            if (plain.isNullOrBlank()) continue
+            val who = current.members.firstOrNull { it.id == m.userId }?.displayName
+                ?: m.user?.displayName ?: "Someone"
+            reader.say(who + " says: " + plain)
+        }
+    }
     val reactWith: suspend (Message, String) -> Unit = { m, e -> app.prefs.useEmoji(e); app.repo.react(m, e) }
     // Nudge as often as you like: the chat shakes every time. The server only turns the first one a minute into a notification. A nudge
     // is shown as a line in the chat ("You sent a nudge") but is never a message.

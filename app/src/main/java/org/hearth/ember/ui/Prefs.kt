@@ -213,6 +213,14 @@ class Prefs(context: Context) {
         _enter.value = on
     }
 
+    /** Read incoming messages aloud in the open chat, one at a time. Off by default. */
+    private val _readAloud = MutableStateFlow(p.getBoolean("readAloud", false))
+    val readAloud: StateFlow<Boolean> = _readAloud.asStateFlow()
+    fun setReadAloud(on: Boolean) {
+        p.edit().putBoolean("readAloud", on).apply()
+        _readAloud.value = on
+    }
+
     private val _dynamic = MutableStateFlow(p.getBoolean("dynamic", false))
 
     /** Use the phone's own wallpaper colours (Material You) instead of Ember orange. */

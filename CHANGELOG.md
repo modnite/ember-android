@@ -2,6 +2,10 @@
 
 One entry per release. All dates are 2026.
 
+## 1.15.0 (30 Nov)
+- A chat can be read aloud. Turn it on in Settings and each incoming message is spoken through the phone's own voice, introduced by who sent it.
+- A message that arrives while one is being spoken waits its turn instead of cutting in: the sentence in progress finishes first, then the queue follows in order.
+
 ## 1.14.0 (30 Nov)
 - Sending a file no longer shoves the chat around: the progress bar sits above the conversation, in the same place the in-app backup tracker uses, instead of appearing as a row inside the list.
 - The chat follows new messages only while you are at the bottom. Scrolling up pauses it, so a message, a nudge or a transfer cannot drag the list out from under you; coming back — by hand or with the Latest button — starts following again.

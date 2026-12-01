@@ -38,6 +38,7 @@ import androidx.compose.material.icons.filled.BugReport
 import androidx.compose.material.icons.filled.Cameraswitch
 import androidx.compose.material.icons.filled.Backup
 import androidx.compose.material.icons.filled.CameraAlt
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.DarkMode
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Call
@@ -358,6 +359,8 @@ private fun ChatsPage() {
     val enterSends by app.prefs.enterSends.collectAsState()
             SectionLabel("Typing")
             ToggleRow(Icons.Filled.Keyboard, "Enter sends", "Off: Enter adds a new line", enterSends) { app.prefs.setEnterSends(it) }
+    val readAloud by app.prefs.readAloud.collectAsState()
+    ToggleRow(Icons.Filled.PlayArrow, "Read messages aloud", "In the chat you have open, one at a time. New ones wait their turn.", readAloud) { app.prefs.setReadAloud(it) }
     val spellCheck by app.prefs.spellCheck.collectAsState()
     val spellAvailable = remember { val c = org.hearth.ember.ui.chat.SpellChecker(app); val ok = c.available(); c.close(); ok }
     ToggleRow(Icons.Filled.Keyboard, "Check spelling", if (spellAvailable) "Underline misspelt words in the message box" else "Switch on a spell checker in Android Settings, General management, Keyboard list and defaults, Spell checker", spellCheck) { on -> app.prefs.setSpellCheck(on) }
