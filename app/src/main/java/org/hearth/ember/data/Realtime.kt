@@ -60,6 +60,10 @@ class Realtime(
     fun nudge() {
         if (!wanted || _connected.value) return
         job?.cancel()
+        // A socket that is open on paper but not carrying anything would otherwise be left behind by
+        // the new one, and the old one would never report its own failure (lost() ignores it).
+        runCatching { socket?.close(1000, "reconnect") }
+        socket = null
         attempt = 0
         open()
     }
