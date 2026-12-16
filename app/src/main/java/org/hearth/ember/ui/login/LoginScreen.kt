@@ -1,5 +1,8 @@
 package org.hearth.ember.ui.login
 
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.border
+import androidx.compose.ui.unit.sp
 import org.hearth.ember.ui.settings.revealWhenFocused
 import androidx.compose.runtime.collectAsState
 import androidx.compose.foundation.background
@@ -44,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -106,7 +110,23 @@ fun LoginScreen() {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    val hybrid = org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid
+    // Read what the server offers, so the form can say so before anyone signs in.
+    var serverLine by remember { mutableStateOf<String?>(null) }
+    androidx.compose.runtime.LaunchedEffect(server) {
+        serverLine = null
+        if (server.length < 4 || !server.contains('.')) return@LaunchedEffect
+        kotlinx.coroutines.delay(600)
+        runCatching { app.api.serverInfoAt(server) }.getOrNull()?.let { i ->
+            val on = listOf("calls" to "calls", "backups" to "backups", "twoStep" to "two-step").filter { i.features[it.first] == true }.joinToString(", ") { it.second }
+            serverLine = (i.name ?: "Server") + (i.version?.let { " $it" } ?: "") + if (on.isNotEmpty()) " \u00B7 $on on" else ""
+        }
+    }
+    val bg = MaterialTheme.colorScheme.background
+    val dark = bg.luminance() < 0.3f
+    val skyTop = if (dark) androidx.compose.ui.graphics.Color(0xFF1B5F80) else androidx.compose.ui.graphics.Color(0xFF349CCD)
+    val skyMid = if (dark) androidx.compose.ui.graphics.Color(0xFF123D52) else androidx.compose.ui.graphics.Color(0xFF8FD0EE)
+    Box(Modifier.fillMaxSize().background(if (hybrid) androidx.compose.ui.graphics.Brush.verticalGradient(0f to skyTop, 0.22f to androidx.compose.ui.graphics.Color(0xFFA0D8F2), 0.45f to bg, 1f to bg) else androidx.compose.ui.graphics.Brush.verticalGradient(listOf(bg, bg)))) {
         Column(
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().imePadding().verticalScroll(rememberScrollState()).padding(horizontal = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -116,22 +136,30 @@ fun LoginScreen() {
             val compact = WindowInsets.isImeVisible || LocalConfiguration.current.screenHeightDp < 520
             Spacer(Modifier.height(if (compact) 8.dp else 32.dp))
             if (!compact) {
+                if (hybrid) androidx.compose.foundation.layout.Box(
+                    Modifier.size(104.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(Color.White)
+                        .border(4.dp, Color(0xFF3FB53F), androidx.compose.foundation.shape.RoundedCornerShape(16.dp)),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(androidx.compose.ui.res.painterResource(org.hearth.ember.R.drawable.ic_stat_ember), null, tint = Color(0xFF2F93C4), modifier = Modifier.size(64.dp)) }
+                else {
                 // The speech bubble with its flame, on its own in the accent colour.
-                Icon(androidx.compose.ui.res.painterResource(org.hearth.ember.R.drawable.ic_stat_ember), null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(96.dp))
+                Icon(androidx.compose.ui.res.painterResource(org.hearth.ember.R.drawable.ic_stat_ember), null, tint = if (hybrid) Color.White else MaterialTheme.colorScheme.primary, modifier = Modifier.size(96.dp))
+                }
                 Spacer(Modifier.height(20.dp))
             }
-            Text("Ember", style = if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.Bold)
+            Text(if (hybrid) (if (joining) "Create an account" else "Sign in") else "Ember", color = if (hybrid) Color(0xFF355A88) else Color.Unspecified, fontSize = if (hybrid) 26.sp else androidx.compose.ui.unit.TextUnit.Unspecified, style = if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineLarge, fontWeight = if (hybrid) FontWeight.Normal else FontWeight.Bold)
             if (!compact) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    if (joining) "Make an account on your friends' server." else "Private messaging on your own server.",
+                    if (hybrid && serverLine != null) serverLine!! else if (joining) "Make an account on your friends' server." else "Private messaging on your own server.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (hybrid) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
             }
             Spacer(Modifier.height(if (compact) 12.dp else 28.dp))
 
+            Column(if (hybrid) Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp, Color(0xFFD8E8F0), androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(12.dp) else Modifier.fillMaxWidth()) {
             OutlinedTextField(
                 value = server, onValueChange = { server = it }, label = { Text("Server") }, singleLine = true,
                 placeholder = { org.hearth.ember.ui.components.PlaceholderText("chat.example.com") },
@@ -181,17 +209,24 @@ fun LoginScreen() {
                     modifier = Modifier.fillMaxWidth().revealWhenFocused(),
                 )
             }
+            }
             if (error != null) {
                 Spacer(Modifier.height(12.dp))
                 Text(error!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
             }
             Spacer(Modifier.height(20.dp))
-            Button(onClick = { submit() }, enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp)) {
+            Button(onClick = { submit() }, enabled = !busy, shape = if (hybrid) androidx.compose.foundation.shape.RoundedCornerShape(20.dp) else androidx.compose.material3.ButtonDefaults.shape, modifier = if (hybrid) Modifier.height(44.dp).widthIn(min = 200.dp) else Modifier.fillMaxWidth().height(52.dp)) {
                 if (busy) CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp, color = MaterialTheme.colorScheme.onPrimary)
                 else Text(if (joining) "Create account" else "Sign in", style = MaterialTheme.typography.titleMedium)
             }
             Spacer(Modifier.height(8.dp))
-            TextButton(onClick = { joining = !joining; error = null }) {
+            if (hybrid && !joining) {
+                Column(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp, Color(0xFFD8E8F0), androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(12.dp)) {
+                    Text("New here? Create an account", color = Color(0xFF355A88), fontWeight = FontWeight.SemiBold)
+                    Text("If this server asks for an invite code or its house key, you will be asked for it. An open server asks for nothing.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { joining = true; error = null }) { Text("Create an account") }
+                }
+            } else TextButton(onClick = { joining = !joining; error = null }) {
                 Text(if (joining) "I already have an account" else "Create an account")
             }
             TextButton(onClick = { restoring = true }) { Text("Restore from a backup") }

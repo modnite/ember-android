@@ -13,6 +13,8 @@ import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -104,7 +106,7 @@ fun SettingsTab(nav: NavHostController) {
     val hybridSkin = org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid
     Column(Modifier.fillMaxSize().then(if (hybridSkin) Modifier else Modifier.statusBarsPadding())) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            org.hearth.ember.ui.components.SkyTop(onMeClick = { nav.navigate("profile") }) {
+            if (hybridSkin) org.hearth.ember.ui.components.SettingsHead { nav.navigate("profile") } else org.hearth.ember.ui.components.SkyTop(onMeClick = { nav.navigate("profile") }) {
                 TopAppBar(
                     title = { Text("Settings", fontWeight = FontWeight.Bold) },
                     colors = org.hearth.ember.ui.components.skyBarColors(),
@@ -136,7 +138,7 @@ fun SettingsTab(nav: NavHostController) {
                     Column(Modifier.weight(1f)) {
                 SectionLabel("Preferences")
                 ActionRow(Icons.Filled.Notifications, "Notifications and sounds", "Alerts, message sound, ringtone") { nav.navigate("settings/notifications") }
-                ActionRow(Icons.Filled.DarkMode, "Appearance", "Theme, accent colour, chat wallpaper") { nav.navigate("settings/appearance") }
+                ActionRow(Icons.Filled.DarkMode, "Appearance", if (hybridSkin) "Skin, theme, accent colour, chat wallpaper" else "Theme, accent colour, chat wallpaper") { nav.navigate("settings/appearance") }
                 ActionRow(Icons.Filled.Keyboard, "Chats and calls", "Typing, photos, nudges, camera, echo") { nav.navigate("settings/chats") }
                 ActionRow(Icons.Filled.Search, "GIFs and stickers", "Where to search, optional keys") { nav.navigate("settings/online") }
                     }
@@ -162,7 +164,7 @@ fun SettingsTab(nav: NavHostController) {
               Column(Modifier.fillMaxWidth()) {
                 SectionLabel("Preferences")
                 ActionRow(Icons.Filled.Notifications, "Notifications and sounds", "Alerts, message sound, ringtone") { nav.navigate("settings/notifications") }
-                ActionRow(Icons.Filled.DarkMode, "Appearance", "Theme, accent colour, chat wallpaper") { nav.navigate("settings/appearance") }
+                ActionRow(Icons.Filled.DarkMode, "Appearance", if (hybridSkin) "Skin, theme, accent colour, chat wallpaper" else "Theme, accent colour, chat wallpaper") { nav.navigate("settings/appearance") }
                 ActionRow(Icons.Filled.Keyboard, "Chats and calls", "Typing, photos, nudges, camera, echo") { nav.navigate("settings/chats") }
                 ActionRow(Icons.Filled.Search, "GIFs and stickers", "Where to search, optional keys") { nav.navigate("settings/online") }
                 SectionLabel("Account and security")
@@ -219,11 +221,13 @@ fun SettingsPage(nav: NavHostController, page: String) {
         else -> "Settings"
     }
     Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-            title = { Text(title, fontWeight = FontWeight.SemiBold) },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-        )
+        org.hearth.ember.ui.components.SkyBar {
+            TopAppBar(
+                navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                title = { Text(title, fontWeight = FontWeight.SemiBold) },
+                colors = org.hearth.ember.ui.components.skyBarColors(),
+            )
+        }
         // imePadding: the page ends above the keyboard, so a field being typed in is never behind it
         Column(Modifier.fillMaxSize().imePadding().verticalScroll(rememberScrollState())) {
             when (page) {
@@ -314,14 +318,18 @@ private fun SoundsPage() {
 
 @Composable
 private fun AppearancePage() {
+    SkinRows(true)
     val context = LocalContext.current
     val app = context.ember
     val theme by app.prefs.theme.collectAsState()
     val dynamic by app.prefs.dynamicColor.collectAsState()
     var themeDialog by remember { mutableStateOf(false) }
             ActionRow(Icons.Filled.DarkMode, "Theme", when (theme) { ThemeMode.System -> "Same as the phone"; ThemeMode.Light -> "Light"; ThemeMode.Dark -> "Dark"; ThemeMode.Black -> "Black (saves power on OLED)" }) { themeDialog = true }
-    SkinRows()
     AccentRow()
+            if (Build.VERSION.SDK_INT >= 31) {
+                ToggleRow(Icons.Filled.Palette, "Use phone colours", "Take colours from your phone instead of Ember orange", dynamic) { app.prefs.setDynamicColor(it) }
+            }
+    SkinRows(false)
     var wallpaperDialog by remember { mutableStateOf(false) }
     val wallpaperChoice by app.prefs.wallpaper.collectAsState()
     val wallpaperDoodles by app.prefs.doodles.collectAsState()
@@ -333,9 +341,6 @@ private fun AppearancePage() {
         onPickPhoto = { pickWallpaper.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) },
         onDismiss = { wallpaperDialog = false },
     )
-            if (Build.VERSION.SDK_INT >= 31) {
-                ToggleRow(Icons.Filled.Palette, "Use phone colours", "Take colours from your phone instead of Ember orange", dynamic) { app.prefs.setDynamicColor(it) }
-            }
     if (themeDialog) AlertDialog(
         onDismissRequest = { themeDialog = false },
         title = { Text("Theme") },
@@ -479,10 +484,13 @@ fun ProfileScreen(nav: NavHostController) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text("Profile") },
-                navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-            )
+            org.hearth.ember.ui.components.SkyBar {
+                TopAppBar(
+                    title = { Text("Profile") },
+                    navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                    colors = org.hearth.ember.ui.components.skyBarColors(),
+                )
+            }
         },
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -575,33 +583,90 @@ private fun SpellReportDialog(report: SpellReport, onClose: () -> Unit) {
 
 /** The look of the app: a skin, plus two switches that start from the skin but are always yours to change. */
 @Composable
-private fun SkinRows() {
+private fun SkinCards() {
     val app = LocalContext.current.ember
+    val skin by app.prefs.skin.collectAsState()
+    Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        for ((s, wash) in listOf(
+            org.hearth.ember.ui.theme.Skin.Hybrid to listOf(Color(0xFF49A9D6), Color(0xFFEAF5FB)),
+            org.hearth.ember.ui.theme.Skin.Ember to listOf(Color.White, Color(0xFFFFDBCB)),
+        )) Column(
+            Modifier.weight(1f).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surface)
+                .border(if (skin == s) 2.dp else 1.dp, if (skin == s) Color(0xFF2F93C4) else Color(0xFFD8E8F0), RoundedCornerShape(8.dp))
+                .clickable { app.prefs.setSkin(s) }.padding(10.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Box(Modifier.fillMaxWidth().height(70.dp).clip(RoundedCornerShape(8.dp)).background(androidx.compose.ui.graphics.Brush.verticalGradient(wash)))
+            Text(s.label, fontWeight = FontWeight.SemiBold)
+            Text(s.blurb, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+/** What goes with a skin when it is handed on: its name and the few choices on top of it, as one line of text a person can paste. */
+private fun skinExport(app: org.hearth.ember.EmberApp): String {
+    val o = org.json.JSONObject().put("ember-skin", 1).put("skin", app.prefs.skin.value.name)
+    app.prefs.saysCue.value?.let { o.put("saysCue", it) }; app.prefs.pictureTiles.value?.let { o.put("tiles", it) }; app.prefs.compactRows.value?.let { o.put("compact", it) }
+    return o.toString()
+}
+
+private fun skinImport(app: org.hearth.ember.EmberApp, text: String): Boolean = runCatching {
+    val o = org.json.JSONObject(text.trim())
+    if (o.optInt("ember-skin", 0) != 1) return false
+    app.prefs.setSkin(org.hearth.ember.ui.theme.Skin.valueOf(o.getString("skin")))
+    app.prefs.setSaysCue(if (o.has("saysCue")) o.getBoolean("saysCue") else null)
+    app.prefs.setPictureTiles(if (o.has("tiles")) o.getBoolean("tiles") else null)
+    app.prefs.setCompactRows(if (o.has("compact")) o.getBoolean("compact") else null)
+    true
+}.getOrDefault(false)
+
+@Composable
+private fun SkinRows(top: Boolean) {
+    val context = LocalContext.current
+    val app = context.ember
     val skin by app.prefs.skin.collectAsState()
     val saysCue by app.prefs.saysCue.collectAsState()
     val tiles by app.prefs.pictureTiles.collectAsState()
+    val compact by app.prefs.compactRows.collectAsState()
     val spec = org.hearth.ember.ui.theme.LocalEmberSkin.current
     var dialog by remember { mutableStateOf(false) }
-    ActionRow(Icons.Filled.Palette, "Skin", skin.label + ": " + skin.blurb) { dialog = true }
-    ToggleRow(Icons.Filled.Palette, "\"Name says:\" lines", "Show who is speaking above a run of messages", saysCue ?: spec.saysCue) { app.prefs.setSaysCue(it) }
-    ToggleRow(Icons.Filled.Palette, "Framed picture tiles", "Square pictures with a green ring when online, instead of round ones", tiles ?: spec.tiles) { app.prefs.setPictureTiles(it) }
-    if (saysCue != null || tiles != null) ActionRow(Icons.Filled.Refresh, "Follow the skin again", "Forget the two choices above and use what the skin says") {
-        app.prefs.setSaysCue(null); app.prefs.setPictureTiles(null)
+    var share by remember { mutableStateOf(false) }
+    var importNote by remember { mutableStateOf<String?>(null) }
+    if (top) { SkinCards(); ActionRow(Icons.Filled.Palette, "Skin", skin.label + " \u00B7 import or export a skin") { share = true } }
+    if (!top) {
+        ToggleRow(Icons.Filled.Palette, "\u201CName says:\u201D lines", "Who is speaking above a run of messages", saysCue ?: spec.saysCue) { app.prefs.setSaysCue(it) }
+        ToggleRow(Icons.Filled.Palette, "Framed picture tiles", "Square pictures, green ring when online", tiles ?: spec.tiles) { app.prefs.setPictureTiles(it) }
+        ToggleRow(Icons.Filled.Palette, "Compact rows", "Lists of people use 20 dp rows. Off gives roomier ones", compact ?: (skin == org.hearth.ember.ui.theme.Skin.Hybrid)) { app.prefs.setCompactRows(it) }
     }
-    if (dialog) AlertDialog(
-        onDismissRequest = { dialog = false },
+    if (top && share) AlertDialog(
+        onDismissRequest = { share = false; importNote = null },
         title = { Text("Skin") },
         text = {
             Column {
-                for (s in org.hearth.ember.ui.theme.Skin.entries) Row(
-                    Modifier.fillMaxWidth().clickable { app.prefs.setSkin(s); dialog = false }.padding(vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    RadioButton(selected = skin == s, onClick = { app.prefs.setSkin(s); dialog = false })
-                    Column { Text(s.label); Text(s.blurb, style = MaterialTheme.typography.bodySmall) }
-                }
+                Text("Export puts this skin and your choices on top of it into a line of text you can send. Import takes one from the clipboard.", style = MaterialTheme.typography.bodySmall)
+                importNote?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
             }
         },
-        confirmButton = { TextButton(onClick = { dialog = false }) { Text("Close") } },
+        confirmButton = {
+            TextButton(onClick = {
+                val clip = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                val text = clip.primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString().orEmpty()
+                importNote = if (skinImport(app, text)) "Skin imported from the clipboard." else "The clipboard has no skin in it."
+            }) { Text("Import from clipboard") }
+        },
+        dismissButton = {
+            Row {
+                TextButton(onClick = {
+                    val send = android.content.Intent(android.content.Intent.ACTION_SEND).setType("text/plain").putExtra(android.content.Intent.EXTRA_TEXT, skinExport(app))
+                    context.startActivity(android.content.Intent.createChooser(send, "Export skin").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
+                }) { Text("Export") }
+                TextButton(onClick = { share = false; importNote = null }) { Text("Close") }
+            }
+        },
     )
+    if (!top && (saysCue != null || tiles != null || compact != null)) ActionRow(Icons.Filled.Refresh, "Follow the skin again", "Forget the choices above that you changed") {
+        app.prefs.setSaysCue(null); app.prefs.setPictureTiles(null); app.prefs.setCompactRows(null)
+    }
+    if (!top) Text("Your choices always win over the skin. Switching skin never changes your accent, theme or wallpaper unless you ask.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp))
 }
+

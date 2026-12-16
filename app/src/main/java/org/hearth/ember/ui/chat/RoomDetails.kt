@@ -66,7 +66,7 @@ import org.hearth.ember.ui.components.UserAvatar
 /** Who is in a chat and what it is called. Groups can be renamed and left; a direct chat just shows the other person. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RoomDetailsScreen(nav: NavHostController, roomId: String) {
+fun RoomDetailsScreen(nav: NavHostController, roomId: String, embedded: Boolean = false) {
     val app = LocalContext.current.ember
     val rooms by app.repo.rooms.collectAsState()
     val me by app.repo.me.collectAsState()
@@ -96,8 +96,8 @@ fun RoomDetailsScreen(nav: NavHostController, roomId: String) {
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-            title = { Text(if (room?.isDm == true) "Contact" else "Group", fontWeight = FontWeight.SemiBold) },
+            navigationIcon = { if (!embedded) IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+            title = { Text(if (room?.isDm == true) (if (embedded) "Contact details" else "Contact") else (if (embedded) "Group details" else "Group"), fontWeight = FontWeight.SemiBold) },
             actions = { if (room != null && !room.isDm) IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, "Edit group") } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
         )

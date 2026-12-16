@@ -9,6 +9,7 @@ import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
@@ -85,6 +86,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -118,19 +120,22 @@ private fun tabLabel(label: String): String =
 val LocalOpenChat = staticCompositionLocalOf<(String) -> Unit> { {} }
 
 /** Wide enough to keep the list and the open chat side by side: a phone on its side, a tablet, a foldable. */
-private val WideBreakpoint = 1000.dp
+private val WideBreakpoint = 740.dp
+
+/** From here a third pane with the details of the open chat joins the list and the chat. */
+private val DetailsBreakpoint = 1000.dp
 
 @Composable
 fun HomeScreen(nav: NavHostController) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        if (maxWidth >= WideBreakpoint) WideHome(nav) else NarrowHome(nav)
+        if (maxWidth >= WideBreakpoint) WideHome(nav, withDetails = maxWidth >= DetailsBreakpoint, listWidth = if (maxWidth >= DetailsBreakpoint) 320.dp else if (maxWidth >= 840.dp) 300.dp else 260.dp) else NarrowHome(nav)
     }
 }
 
 /** Landscape and tablets: a rail of tabs, the list, and the chat open beside it, so nothing has to be left to read a reply. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun WideHome(nav: NavHostController) {
+private fun WideHome(nav: NavHostController, withDetails: Boolean, listWidth: androidx.compose.ui.unit.Dp) {
     val app = LocalContext.current.ember
     var tab by rememberSaveable { mutableIntStateOf(0) }
     val rooms by app.repo.rooms.collectAsState()
@@ -141,7 +146,9 @@ private fun WideHome(nav: NavHostController) {
     val waiting = contacts.incoming.size
     CompositionLocalProvider(LocalOpenChat provides { id -> app.selectedRoom.value = id }) {
         Row(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
-            NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxHeight().width(76.dp)) {
+            if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid) HybridRail(
+                tab = tab, onTab = { tab = it }, unread = unread, waiting = waiting, wide = withDetails,
+            ) else NavigationRail(containerColor = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.fillMaxHeight().width(76.dp)) {
                 Spacer(Modifier.weight(1f))
                 Tab.entries.forEachIndexed { i, t ->
                     val count = when (t) { Tab.Chats -> unread; Tab.Contacts -> waiting; else -> 0 }
@@ -155,7 +162,7 @@ private fun WideHome(nav: NavHostController) {
                 Spacer(Modifier.weight(1f))
             }
             Scaffold(
-                modifier = Modifier.width(320.dp).fillMaxHeight(),
+                modifier = Modifier.width(listWidth).fillMaxHeight(),
                 containerColor = MaterialTheme.colorScheme.background,
                 // The tab's own top bar already clears the status bar; counting it here too left a gap above the list.
                 contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
@@ -183,6 +190,10 @@ private fun WideHome(nav: NavHostController) {
                     Spacer(Modifier.height(12.dp))
                     Text("Pick a chat to start", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleMedium)
                 }
+            }
+            if (withDetails) selected?.takeIf { id -> rooms.any { it.id == id } }?.let { id ->
+                VerticalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                Box(Modifier.width(300.dp).fillMaxHeight().background(Color(0xFFF4F9FC))) { key(id) { org.hearth.ember.ui.chat.RoomDetailsScreen(nav, id, embedded = true) } }
             }
         }
     }
@@ -285,7 +296,14 @@ private fun ChatsTab(nav: NavHostController, connected: Boolean) {
         hits = found.values.sortedByDescending { it.second.createdAt }.take(40)
     }
 
+    val hybridHome = org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid
     Column(Modifier.fillMaxSize()) {
+        if (hybridHome) {
+            org.hearth.ember.ui.components.HybridHead(query, { query = it }, "Search chats and messages", "New group \uFF0B", title = "Chats") { nav.navigate("newgroup") }
+            org.hearth.ember.ui.components.HybridBanner(
+                if (connected) "Connected to " + app.store.server.removePrefix("https://").removePrefix("http://") else "Connecting\u2026",
+            )
+        } else
         org.hearth.ember.ui.components.SkyTop {
         TopAppBar(
             title = {
@@ -501,4 +519,31 @@ private fun preview(room: Room, last: Message?, meId: String, typingNames: List<
         else -> textOf(last.body) ?: "Encrypted message"
     }
     return (who + text.replace('\n', ' ')) to false
+}
+
+/** The rail down the side of the wide layouts as drawn: the signed-in person's tile, then the tabs written out, the open one in a pill. */
+@Composable
+private fun HybridRail(tab: Int, onTab: (Int) -> Unit, unread: Int, waiting: Int, wide: Boolean) {
+    val app = LocalContext.current.ember
+    val me by app.repo.me.collectAsState()
+    val dark = org.hearth.ember.ui.components.isDarkScheme()
+    val wash = if (dark) listOf(Color(0xFF1B2A34), Color(0xFF14202A)) else listOf(Color.White, Color(0xFFDBEEF7))
+    Column(
+        Modifier.fillMaxHeight().width(if (wide) 64.dp else 54.dp).background(androidx.compose.ui.graphics.Brush.verticalGradient(wash)).statusBarsPadding().padding(top = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        me?.let { org.hearth.ember.ui.components.UserAvatar(it.copy(status = if (it.status == "invisible") "offline" else it.status), if (wide) 38.dp else 34.dp, showStatus = true) }
+        Tab.entries.forEachIndexed { i, t ->
+            val count = when (t) { Tab.Chats -> unread; Tab.Contacts -> waiting; else -> 0 }
+            Box(
+                Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(if (tab == i) Color(0xFFBFE4F5) else Color.Transparent)
+                    .clickable { onTab(i) }.padding(horizontal = 3.dp, vertical = 3.dp),
+            ) {
+                Text(
+                    tabLabel(t.label) + if (count > 0) " $count" else "", fontSize = 10.5.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
+                    color = if (tab == i) Color(0xFF0A4A6B) else if (dark) Color(0xFFB9DDF0) else Color(0xFF355A88), maxLines = 1, softWrap = false,
+                )
+            }
+        }
+    }
 }

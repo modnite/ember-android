@@ -34,6 +34,11 @@ class Prefs(context: Context) {
     fun setSaysCue(v: Boolean?) { if (v == null) p.edit().remove("saysCue").apply() else p.edit().putBoolean("saysCue", v).apply(); _saysCue.value = v }
 
     /** Framed square picture tiles instead of round pictures. Null means follow the skin. */
+    /** Row height in lists of people: compact (the skin's own, 20 dp) or comfortable. Null follows the skin. */
+    private val _compact = MutableStateFlow(if (p.contains("compactRows")) p.getBoolean("compactRows", true) else null)
+    val compactRows: StateFlow<Boolean?> = _compact.asStateFlow()
+    fun setCompactRows(v: Boolean?) { if (v == null) p.edit().remove("compactRows").apply() else p.edit().putBoolean("compactRows", v).apply(); _compact.value = v }
+
     private val _tiles = MutableStateFlow(if (p.contains("pictureTiles")) p.getBoolean("pictureTiles", false) else null)
     val pictureTiles: StateFlow<Boolean?> = _tiles.asStateFlow()
     fun setPictureTiles(v: Boolean?) { if (v == null) p.edit().remove("pictureTiles").apply() else p.edit().putBoolean("pictureTiles", v).apply(); _tiles.value = v }
@@ -101,6 +106,7 @@ class Prefs(context: Context) {
         _skin.value = Skin.entries.getOrElse(p.getInt("skin", Skin.Hybrid.ordinal)) { Skin.Hybrid }
         _saysCue.value = if (p.contains("saysCue")) p.getBoolean("saysCue", false) else null
         _tiles.value = if (p.contains("pictureTiles")) p.getBoolean("pictureTiles", false) else null
+        _compact.value = if (p.contains("compactRows")) p.getBoolean("compactRows", true) else null
         _accent.value = if (p.contains("accent")) p.getInt("accent", 0) else null
         _notify.value = p.getBoolean("notify", true)
         _preview.value = p.getBoolean("preview", true)

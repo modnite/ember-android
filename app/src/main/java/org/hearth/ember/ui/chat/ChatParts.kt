@@ -124,6 +124,7 @@ fun SelectionBar(
     messages: List<Message>, meId: String, onClose: () -> Unit, onReply: () -> Unit, onCopy: () -> Unit, onForward: () -> Unit,
     onDelete: () -> Unit, onPin: () -> Unit, onEdit: () -> Unit,
 ) {
+    if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid) { HybridSelectionBar(messages, meId, onClose, onReply, onForward, onDelete); return }
     val single = messages.singleOrNull()
     val live = messages.all { it.deletedAt == null }
     val anyMine = messages.any { it.userId == meId }

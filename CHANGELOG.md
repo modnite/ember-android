@@ -2,6 +2,13 @@
 
 One entry per release. All dates are 2026.
 
+## 1.17.0 (15 Dec)
+- The Hearth look now follows the design boards screen by screen. Chats and Contacts open with your tile, status menu, personal message, a search pill and a yellow strip for the connection or waiting requests. Contacts has the compact buddy list, requests with Accept and Ignore, and your friend code with Copy and New code.
+- A conversation has the large framed tile, the name with its status, the encryption line, and Nudge, Voice and Video written out. The message box has a toolbar with Sticker, Attach, Mic and a Send pill. Attach opens a sheet of eight tiles and the HD or Standard choice.
+- Picking a message shows "1 selected" with Reply, Forward and Delete, and a list under it: pin, edit, copy, read aloud, who has read it, delete for everyone.
+- Sign-in reads the server first and shows what it offers. Settings starts with your profile and Edit profile, and every settings page has the sky bar. Appearance has Hearth and Ember skin cards, compact or roomy rows, and skins can be exported and imported as text.
+- On a phone held on its side the list and the open chat sit side by side with a rail of tabs; from 1000 dp a third pane shows the group's details. Call screens use the dark-blue ringing look.
+
 ## 1.16.0 (15 Dec)
 - Ember has skins. Hybrid is the new default look: a sky-blue header with your own picture and status under it, framed square picture tiles with a ring in the person's status colour, glossy bubbles with a tail, and a "name says:" line above each run of messages. The original Ember look is one tap away under Settings, Appearance, Skin.
 - The People tab is called Contacts in Hybrid and lists people by how they are right now: Available, Busy, Away, Offline.

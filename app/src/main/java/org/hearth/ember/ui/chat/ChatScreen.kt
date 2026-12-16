@@ -1,5 +1,6 @@
 package org.hearth.ember.ui.chat
 
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.horizontalScroll
@@ -448,7 +449,9 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
             onDelete = { confirmDelete = pickedMessages },
             onPin = { val m = pickedMessages.first(); picked = emptyList(); scope.launch { runCatching { app.repo.pin(m) } } },
             onEdit = { val m = pickedMessages.first(); picked = emptyList(); editing = m; replyTo = null; draft = m.body },
-        ) else if (emojiSearching && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500) Spacer(Modifier.statusBarsPadding()) else org.hearth.ember.ui.components.SkyBar { TopAppBar(
+        ) else if (emojiSearching && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500) Spacer(Modifier.statusBarsPadding()) else if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid && room != null) {
+            HybridChatHeader(nav, roomId, room, meId, embedded, typing, calls, sendNudge)
+        } else org.hearth.ember.ui.components.SkyBar { TopAppBar(
             navigationIcon = { if (!embedded) IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             title = {
                 if (room != null) Row(Modifier.clickable { nav.navigate("room/$roomId") }, verticalAlignment = Alignment.CenterVertically) {
@@ -680,6 +683,21 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
         )
     }
 
+    if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid) pickedMessages.singleOrNull()?.takeIf { it.deletedAt == null }?.let { m ->
+        val readNames = rooms.firstOrNull { it.id == roomId }?.reads.orEmpty().filter { it.userId != meId && it.lastReadAt >= m.createdAt }.joinToString(", ") { app.repo.userName(it.userId) }
+        HybridActionMenu(
+            message = m, mine = m.userId == meId, readBy = readNames,
+            onReply = { replyTo = m; editing = null; picked = emptyList() },
+            onForward = { forwardingAll = listOf(m) },
+            onPin = { picked = emptyList(); scope.launch { runCatching { app.repo.pin(m) } } },
+            onEdit = { picked = emptyList(); editing = m; replyTo = null; draft = m.body },
+            onCopy = { (context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("message", app.repo.textOf(roomId, m.body).orEmpty())); picked = emptyList() },
+            onReadAloud = { reader.say(app.repo.textOf(roomId, m.body).orEmpty()); picked = emptyList() },
+            onInfo = { notice = if (readNames.isNotBlank()) "Read by $readNames" else "Not read yet" ; picked = emptyList() },
+            onDelete = { confirmDelete = listOf(m) },
+        )
+    }
+
     stickerSheet?.let { a -> StickerSheet(a, roomId, onDismiss = { stickerSheet = null }) }
     videoViewer?.let { VideoViewer(it, roomId) { videoViewer = null } }
 
@@ -830,11 +848,13 @@ private fun Composer(
             androidx.compose.material3.TextButton(onClick = { ignored = ignored + word.lowercase() }) { Text("Ignore") }
         }
     }
-    Row(Modifier.fillMaxWidth().then(if (bottomInset) Modifier.navigationBarsPadding() else Modifier).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.Bottom) {
-        Surface(shape = RoundedCornerShape(26.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp, modifier = Modifier.weight(1f)) {
+    val hy = org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid
+    val compactBars = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500
+    Row(Modifier.fillMaxWidth().then(if (bottomInset && !hy) Modifier.navigationBarsPadding() else Modifier).padding(horizontal = 8.dp, vertical = 6.dp), verticalAlignment = Alignment.Bottom) {
+        Surface(shape = RoundedCornerShape(if (hy) 22.dp else 26.dp), color = MaterialTheme.colorScheme.surface, shadowElevation = 1.dp, modifier = Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 // Emoji, stickers and GIFs live behind the face at the left, as in the messengers you know.
-                IconButton(onClick = onEmoji, modifier = Modifier.size(width = 44.dp, height = buttonHeight)) {
+                if (hy) Spacer(Modifier.width(14.dp)) else IconButton(onClick = onEmoji, modifier = Modifier.size(width = 44.dp, height = buttonHeight)) {
                     Icon(if (panelOpen) Icons.Filled.Keyboard else Icons.Filled.EmojiEmotions, if (panelOpen) "Keyboard" else "Emoji, stickers and GIFs", tint = muted)
                 }
                 val fieldModifier = Modifier.weight(1f).heightIn(max = 160.dp).focusRequester(fieldFocus).onFocusChanged { if (it.isFocused) onFieldFocused() }.onPreviewKeyEvent { e ->
@@ -870,7 +890,7 @@ private fun Composer(
                         )
                     },
                 )
-                Box {
+                if (!hy) Box {
                     IconButton(onClick = { onAttachMenu(true) }, modifier = Modifier.size(width = 44.dp, height = buttonHeight)) { Icon(Icons.Filled.AttachFile, "Attach", tint = muted) }
                     DropdownMenu(expanded = attachMenu, onDismissRequest = { onAttachMenu(false) }) {
                         DropdownMenuItem(text = { Text("Photos and videos") }, leadingIcon = { Icon(Icons.Filled.PhotoLibrary, null) }, onClick = onPhoto)
@@ -880,7 +900,7 @@ private fun Composer(
                     }
                 }
                 // Nothing typed yet: the camera sits in the field, a thumb away.
-                if (text.isBlank()) Box {
+                if (text.isBlank() && !hy) Box {
                     IconButton(onClick = { cameraMenu = true }, modifier = Modifier.size(width = 44.dp, height = buttonHeight)) { Icon(Icons.Filled.PhotoCamera, "Camera", tint = muted) }
                     DropdownMenu(expanded = cameraMenu, onDismissRequest = { cameraMenu = false }) {
                         DropdownMenuItem(text = { Text("Take a photo") }, leadingIcon = { Icon(Icons.Filled.PhotoCamera, null) }, onClick = { cameraMenu = false; onCamera(false) })
@@ -889,14 +909,48 @@ private fun Composer(
                 }
             }
         }
-        Spacer(Modifier.width(8.dp))
+        if (!hy) Spacer(Modifier.width(8.dp))
         val hasText = text.isNotBlank()
-        Box(
+        if (hy && compactBars) {
+            // On its side there is no height for a second row: the toolbar sits beside the field, as drawn.
+            val inkC = if (MaterialTheme.colorScheme.background.luminance() < 0.3f) Color.White else Color(0xFF355A88)
+            Icon(if (panelOpen) Icons.Filled.Keyboard else Icons.Filled.EmojiEmotions, if (panelOpen) "Keyboard" else "Emoji", tint = inkC, modifier = Modifier.clickable(onClick = onEmoji).padding(8.dp))
+            Box {
+                Text("\uFF0B", color = inkC, fontSize = 20.sp, modifier = Modifier.clickable { onAttachMenu(true) }.padding(8.dp))
+                if (attachMenu) AttachSheet(onDismiss = { onAttachMenu(false) }, onPhoto = onPhoto, onCamera = onCamera, onFile = onFile, onVoice = onRecord, onNudge = onNudge, onEmoji = onEmoji)
+            }
+            Text(
+                "Send", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(bottom = 4.dp).clip(RoundedCornerShape(16.dp)).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF49A9D6), Color(0xFF2F93C4))))
+                    .clickable(enabled = !sending && hasText, onClick = onSend).padding(horizontal = 20.dp, vertical = 8.dp),
+            )
+        }
+        if (!hy) Box(
             Modifier.padding(bottom = 4.dp).size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable(enabled = !sending) { if (hasText) onSend() else onRecord() },
             contentAlignment = Alignment.Center,
         ) {
             // Nothing typed: the button is the microphone. Something typed: it sends.
             Icon(if (hasText) Icons.AutoMirrored.Filled.Send else Icons.Filled.Mic, if (hasText) "Send" else "Record a voice message", tint = MaterialTheme.colorScheme.onPrimary)
+        }
+    }
+    if (hy && !compactBars) {
+        // The toolbar under the field, as drawn: emoji, Sticker, Attach, Mic, and a gradient Send pill.
+        val hasTextHy = text.isNotBlank()
+        val linkInk = if (MaterialTheme.colorScheme.background.luminance() < 0.3f) Color.White else Color(0xFF355A88)
+        Row(Modifier.fillMaxWidth().then(if (bottomInset) Modifier.navigationBarsPadding() else Modifier).padding(start = 14.dp, end = 10.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Icon(if (panelOpen) Icons.Filled.Keyboard else Icons.Filled.EmojiEmotions, if (panelOpen) "Keyboard" else "Emoji", tint = linkInk, modifier = Modifier.clickable(onClick = onEmoji).padding(8.dp))
+            Text("Sticker", color = linkInk, fontSize = 13.sp, modifier = Modifier.clickable(onClick = onEmoji).padding(8.dp))
+            Box {
+                Text("+ Attach", color = linkInk, fontSize = 13.sp, modifier = Modifier.clickable { onAttachMenu(true) }.padding(8.dp))
+                if (attachMenu) AttachSheet(onDismiss = { onAttachMenu(false) }, onPhoto = onPhoto, onCamera = onCamera, onFile = onFile, onVoice = onRecord, onNudge = onNudge, onEmoji = onEmoji)
+            }
+            Text("Mic", color = linkInk, fontSize = 13.sp, modifier = Modifier.clickable(enabled = !sending, onClick = onRecord).padding(8.dp))
+            Spacer(Modifier.weight(1f))
+            Text(
+                "Send", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF49A9D6), Color(0xFF2F93C4))))
+                    .clickable(enabled = !sending && hasTextHy, onClick = onSend).padding(horizontal = 20.dp, vertical = 8.dp),
+            )
         }
     }
     }
