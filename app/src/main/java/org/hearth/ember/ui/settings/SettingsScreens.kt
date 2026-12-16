@@ -317,6 +317,7 @@ private fun AppearancePage() {
     val dynamic by app.prefs.dynamicColor.collectAsState()
     var themeDialog by remember { mutableStateOf(false) }
             ActionRow(Icons.Filled.DarkMode, "Theme", when (theme) { ThemeMode.System -> "Same as the phone"; ThemeMode.Light -> "Light"; ThemeMode.Dark -> "Dark"; ThemeMode.Black -> "Black (saves power on OLED)" }) { themeDialog = true }
+    SkinRows()
     AccentRow()
     var wallpaperDialog by remember { mutableStateOf(false) }
     val wallpaperChoice by app.prefs.wallpaper.collectAsState()
@@ -565,5 +566,39 @@ private fun SpellReportDialog(report: SpellReport, onClose: () -> Unit) {
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+    )
+}
+
+
+/** The look of the app: a skin, plus two switches that start from the skin but are always yours to change. */
+@Composable
+private fun SkinRows() {
+    val app = LocalContext.current.ember
+    val skin by app.prefs.skin.collectAsState()
+    val saysCue by app.prefs.saysCue.collectAsState()
+    val tiles by app.prefs.pictureTiles.collectAsState()
+    val spec = org.hearth.ember.ui.theme.LocalEmberSkin.current
+    var dialog by remember { mutableStateOf(false) }
+    ActionRow(Icons.Filled.Palette, "Skin", skin.label + ": " + skin.blurb) { dialog = true }
+    ToggleRow(Icons.Filled.Palette, "\"Name says:\" lines", "Show who is speaking above a run of messages", saysCue ?: spec.saysCue) { app.prefs.setSaysCue(it) }
+    ToggleRow(Icons.Filled.Palette, "Framed picture tiles", "Square pictures with a green ring when online, instead of round ones", tiles ?: spec.tiles) { app.prefs.setPictureTiles(it) }
+    if (saysCue != null || tiles != null) ActionRow(Icons.Filled.Refresh, "Follow the skin again", "Forget the two choices above and use what the skin says") {
+        app.prefs.setSaysCue(null); app.prefs.setPictureTiles(null)
+    }
+    if (dialog) AlertDialog(
+        onDismissRequest = { dialog = false },
+        title = { Text("Skin") },
+        text = {
+            Column {
+                for (s in org.hearth.ember.ui.theme.Skin.entries) Row(
+                    Modifier.fillMaxWidth().clickable { app.prefs.setSkin(s); dialog = false }.padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = skin == s, onClick = { app.prefs.setSkin(s); dialog = false })
+                    Column { Text(s.label); Text(s.blurb, style = MaterialTheme.typography.bodySmall) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { dialog = false }) { Text("Close") } },
     )
 }

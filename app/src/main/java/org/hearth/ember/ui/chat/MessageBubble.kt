@@ -121,15 +121,19 @@ fun MessageBubble(
     var bounds by remember { mutableStateOf(androidx.compose.ui.geometry.Rect.Zero) }
     val haptic = LocalHapticFeedback.current
     var drag by remember { mutableFloatStateOf(0f) }
+    val skin = org.hearth.ember.ui.theme.LocalEmberSkin.current
     val showName = !mine && !room.isDm && firstOfGroup
+    // The "name says:" cue: above the first bubble of a run, in direct chats too, when the skin or the person asks for it.
+    val showCue = skin.saysCue && firstOfGroup && (mine || room.isDm)
     // Round corners all the way round, with the corner at the bottom towards the sender tightened: the same shape as the web app's bubbles.
     val soft = 16.dp
-    val tail = 5.dp
+    val tail = skin.tail
     val shape = RoundedCornerShape(
         topStart = soft, topEnd = soft,
         bottomStart = if (!mine) tail else soft, bottomEnd = if (mine) tail else soft,
     )
     val base = if (mine) colors.bubbleMine else colors.bubbleTheirs
+    val glossy = mine && skin.mineBrush != null
     // A picked message is plainly marked: a tint over the bubble, a ring round it, and a faint wash across its row.
     val accent = MaterialTheme.colorScheme.primary
     val bubbleColor = if (selected || highlighted) accent.copy(alpha = if (selected) 0.32f else 0.22f).compositeOver(base) else base
@@ -212,16 +216,27 @@ fun MessageBubble(
                 }
             } else {
                 Surface(
-                    shape = shape, color = bubbleColor, contentColor = textColor, shadowElevation = 0.5.dp,
-                    border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, accent) else null,
+                    shape = shape, color = if (glossy && !selected && !highlighted) Color.Transparent else bubbleColor, contentColor = textColor, shadowElevation = 0.5.dp,
+                    border = if (selected) androidx.compose.foundation.BorderStroke(2.dp, accent)
+                        else if (!mine && skin.theirsBorder != null) androidx.compose.foundation.BorderStroke(1.dp, skin.theirsBorder) else null,
                     modifier = Modifier.widthIn(max = if (kind.hasMedia) MediaWidth + 6.dp else 320.dp).clip(shape).then(touch),
                 ) {
                     // A bubble that holds a picture or video hugs it (a thin frame), the way a photo bubble does in WhatsApp.
-                    Column(Modifier.padding(horizontal = if (kind.hasMedia) 3.dp else 10.dp, vertical = if (kind.hasMedia) 3.dp else 6.dp)) {
+                    Column(
+                        Modifier
+                            .then(if (glossy && !selected && !highlighted) Modifier.background(skin.mineBrush!!) else Modifier)
+                            .padding(horizontal = if (kind.hasMedia) 3.dp else 10.dp, vertical = if (kind.hasMedia) 3.dp else 6.dp),
+                    ) {
                         val inset = if (kind.hasMedia) Modifier.padding(horizontal = 7.dp) else Modifier
+                        if (showCue) {
+                            Text(
+                                if (mine) "You say:" else (message.user?.displayName ?: "Someone") + " says:", modifier = inset,
+                                color = textColor.copy(alpha = 0.6f), style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
                         if (showName) {
                             Text(
-                                message.user?.displayName ?: "Someone", modifier = inset.padding(top = if (kind.hasMedia) 3.dp else 0.dp),
+                                (message.user?.displayName ?: "Someone") + if (skin.saysCue) " says:" else "", modifier = inset.padding(top = if (kind.hasMedia) 3.dp else 0.dp),
                                 color = parseColor(message.user?.avatarColor ?: "#7c6cff").let { if (isSystemDark()) lighten(it) else it },
                                 fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.labelLarge,
                             )

@@ -111,6 +111,33 @@ private val DarkEmber = EmberColors(
 
 val LocalEmberColors = staticCompositionLocalOf { LightEmber }
 
+/** A skin is a look that sits on top of the colour scheme: bubble shape and shine, picture tiles, the "name says:" cue. */
+enum class Skin(val label: String, val blurb: String) {
+    Ember("Ember", "Flat bubbles, round pictures, the standard Ember look"),
+    Hybrid("Hybrid", "Sky blue, glossy bubbles, framed picture tiles and \"name says:\" lines"),
+}
+
+/**
+ * What a skin decides beyond colours. [saysCue] and [tiles] start from the skin but can each be switched by the person in Settings,
+ * so a skin never takes a choice away.
+ */
+@Immutable
+data class EmberSkin(
+    val skin: Skin,
+    val tail: androidx.compose.ui.unit.Dp,
+    val mineBrush: androidx.compose.ui.graphics.Brush?,
+    val theirsBorder: Color?,
+    val saysCue: Boolean,
+    val tiles: Boolean,
+    val tileRing: Color,
+)
+
+val LocalEmberSkin = staticCompositionLocalOf {
+    EmberSkin(Skin.Ember, 5.dp, null, null, saysCue = false, tiles = false, tileRing = Color(0xFF4CC04C))
+}
+
+private val HybridSky = Color(0xFF2F93C4)
+
 object EmberTheme {
     val colors: EmberColors @Composable get() = LocalEmberColors.current
 }
@@ -165,9 +192,15 @@ private fun blackened(c: ColorScheme) = c.copy(
 )
 
 @Composable
-fun EmberTheme(dark: Boolean = isSystemInDarkTheme(), dynamic: Boolean = false, accent: Int? = null, black: Boolean = false, content: @Composable () -> Unit) {
+fun EmberTheme(
+    dark: Boolean = isSystemInDarkTheme(), dynamic: Boolean = false, accent: Int? = null, black: Boolean = false,
+    skin: Skin = Skin.Ember, saysCue: Boolean? = null, tiles: Boolean? = null,
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
-    val custom = accent?.let { Color(it) }
+    val hybrid = skin == Skin.Hybrid
+    // The Hybrid skin has its own sky blue; an accent the person chose always wins over it.
+    val custom = (accent?.let { Color(it) }) ?: if (hybrid && !dynamic) HybridSky else null
     var scheme: ColorScheme = when {
         dynamic && Build.VERSION.SDK_INT >= 31 -> if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         custom != null -> accentScheme(custom, dark)
@@ -185,7 +218,17 @@ fun EmberTheme(dark: Boolean = isSystemInDarkTheme(), dynamic: Boolean = false, 
         chatBackground = hsl(h, 0.30f, 0.95f),
     )
     if (dark && black) colors = colors.copy(chatBackground = Color.Black, callBackground = Color.Black, bubbleTheirs = Color(0xFF1A1A1A))
-    CompositionLocalProvider(LocalEmberColors provides colors) {
+    if (hybrid && !dark) colors = colors.copy(bubbleTheirs = Color.White, chatBackground = Color(0xFFEAF5FB))
+    val accentNow = custom ?: EmberOrange
+    val skinSpec = if (hybrid) EmberSkin(
+        skin = skin, tail = 5.dp,
+        mineBrush = androidx.compose.ui.graphics.Brush.verticalGradient(
+            if (dark) listOf(accentNow.copy(alpha = 0.55f), accentNow.copy(alpha = 0.35f)) else listOf(Color(0xFFA6E0F7), Color(0xFF5DB6DF)),
+        ),
+        theirsBorder = if (dark) Color(0x33FFFFFF) else Color(0xFFCFE3EF),
+        saysCue = saysCue ?: true, tiles = tiles ?: true, tileRing = colors.online,
+    ) else EmberSkin(skin, 5.dp, null, null, saysCue = saysCue ?: false, tiles = tiles ?: false, tileRing = colors.online)
+    CompositionLocalProvider(LocalEmberColors provides colors, LocalEmberSkin provides skinSpec) {
         MaterialTheme(colorScheme = scheme, shapes = EmberShapes, content = content)
     }
 }

@@ -2,6 +2,7 @@ package org.hearth.ember.ui
 
 import android.os.Build
 import org.hearth.ember.ui.chat.Wallpapers
+import org.hearth.ember.ui.theme.Skin
 
 import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,21 @@ class Prefs(context: Context) {
         p.edit().putBoolean("appearanceSetupPending", false).apply()
         _appearanceSetup.value = false
     }
+
+    // Skin: Hybrid is the default look for everyone. Anyone who has chosen a skin keeps their choice; the Ember skin stays one tap away.
+    private val _skin = MutableStateFlow(Skin.entries.getOrElse(p.getInt("skin", Skin.Hybrid.ordinal)) { Skin.Hybrid })
+    val skin: StateFlow<Skin> = _skin.asStateFlow()
+    fun setSkin(s: Skin) { p.edit().putInt("skin", s.ordinal).apply(); _skin.value = s }
+
+    /** "Name says:" above a run of messages. Null means follow the skin. */
+    private val _saysCue = MutableStateFlow(if (p.contains("saysCue")) p.getBoolean("saysCue", false) else null)
+    val saysCue: StateFlow<Boolean?> = _saysCue.asStateFlow()
+    fun setSaysCue(v: Boolean?) { if (v == null) p.edit().remove("saysCue").apply() else p.edit().putBoolean("saysCue", v).apply(); _saysCue.value = v }
+
+    /** Framed square picture tiles instead of round pictures. Null means follow the skin. */
+    private val _tiles = MutableStateFlow(if (p.contains("pictureTiles")) p.getBoolean("pictureTiles", false) else null)
+    val pictureTiles: StateFlow<Boolean?> = _tiles.asStateFlow()
+    fun setPictureTiles(v: Boolean?) { if (v == null) p.edit().remove("pictureTiles").apply() else p.edit().putBoolean("pictureTiles", v).apply(); _tiles.value = v }
 
     private val _theme = MutableStateFlow(ThemeMode.entries.getOrElse(p.getInt("theme", 0)) { ThemeMode.System })
     val theme: StateFlow<ThemeMode> = _theme.asStateFlow()
@@ -82,6 +98,9 @@ class Prefs(context: Context) {
         e.apply()
         _theme.value = ThemeMode.entries.getOrElse(p.getInt("theme", 0)) { ThemeMode.System }
         _sounds.value = p.getBoolean("sounds", true)
+        _skin.value = Skin.entries.getOrElse(p.getInt("skin", Skin.Hybrid.ordinal)) { Skin.Hybrid }
+        _saysCue.value = if (p.contains("saysCue")) p.getBoolean("saysCue", false) else null
+        _tiles.value = if (p.contains("pictureTiles")) p.getBoolean("pictureTiles", false) else null
         _accent.value = if (p.contains("accent")) p.getInt("accent", 0) else null
         _notify.value = p.getBoolean("notify", true)
         _preview.value = p.getBoolean("preview", true)
