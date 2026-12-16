@@ -101,15 +101,18 @@ fun SettingsTab(nav: NavHostController) {
     var signOutDialog by remember { mutableStateOf(false) }
 
     // The title scrolls away with the list: sideways there is hardly any height to spare, and the rows should have it.
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    val hybridSkin = org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid
+    Column(Modifier.fillMaxSize().then(if (hybridSkin) Modifier else Modifier.statusBarsPadding())) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            TopAppBar(
-                title = { Text("Settings", fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                windowInsets = androidx.compose.foundation.layout.WindowInsets(0),
-            )
+            org.hearth.ember.ui.components.SkyTop(onMeClick = { nav.navigate("profile") }) {
+                TopAppBar(
+                    title = { Text("Settings", fontWeight = FontWeight.Bold) },
+                    colors = org.hearth.ember.ui.components.skyBarColors(),
+                    windowInsets = if (hybridSkin) TopAppBarDefaults.windowInsets else androidx.compose.foundation.layout.WindowInsets(0),
+                )
+            }
             val wide = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-            Row(
+            if (!hybridSkin) Row(
                 Modifier.fillMaxWidth().clickable { nav.navigate("profile") }.padding(horizontal = 20.dp, vertical = if (wide) 6.dp else 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -317,6 +320,7 @@ private fun AppearancePage() {
     val dynamic by app.prefs.dynamicColor.collectAsState()
     var themeDialog by remember { mutableStateOf(false) }
             ActionRow(Icons.Filled.DarkMode, "Theme", when (theme) { ThemeMode.System -> "Same as the phone"; ThemeMode.Light -> "Light"; ThemeMode.Dark -> "Dark"; ThemeMode.Black -> "Black (saves power on OLED)" }) { themeDialog = true }
+    SkinRows()
     AccentRow()
     var wallpaperDialog by remember { mutableStateOf(false) }
     val wallpaperChoice by app.prefs.wallpaper.collectAsState()
@@ -565,5 +569,39 @@ private fun SpellReportDialog(report: SpellReport, onClose: () -> Unit) {
             }
         },
         confirmButton = { TextButton(onClick = onClose) { Text("Close") } },
+    )
+}
+
+
+/** The look of the app: a skin, plus two switches that start from the skin but are always yours to change. */
+@Composable
+private fun SkinRows() {
+    val app = LocalContext.current.ember
+    val skin by app.prefs.skin.collectAsState()
+    val saysCue by app.prefs.saysCue.collectAsState()
+    val tiles by app.prefs.pictureTiles.collectAsState()
+    val spec = org.hearth.ember.ui.theme.LocalEmberSkin.current
+    var dialog by remember { mutableStateOf(false) }
+    ActionRow(Icons.Filled.Palette, "Skin", skin.label + ": " + skin.blurb) { dialog = true }
+    ToggleRow(Icons.Filled.Palette, "\"Name says:\" lines", "Show who is speaking above a run of messages", saysCue ?: spec.saysCue) { app.prefs.setSaysCue(it) }
+    ToggleRow(Icons.Filled.Palette, "Framed picture tiles", "Square pictures with a green ring when online, instead of round ones", tiles ?: spec.tiles) { app.prefs.setPictureTiles(it) }
+    if (saysCue != null || tiles != null) ActionRow(Icons.Filled.Refresh, "Follow the skin again", "Forget the two choices above and use what the skin says") {
+        app.prefs.setSaysCue(null); app.prefs.setPictureTiles(null)
+    }
+    if (dialog) AlertDialog(
+        onDismissRequest = { dialog = false },
+        title = { Text("Skin") },
+        text = {
+            Column {
+                for (s in org.hearth.ember.ui.theme.Skin.entries) Row(
+                    Modifier.fillMaxWidth().clickable { app.prefs.setSkin(s); dialog = false }.padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(selected = skin == s, onClick = { app.prefs.setSkin(s); dialog = false })
+                    Column { Text(s.label); Text(s.blurb, style = MaterialTheme.typography.bodySmall) }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = { dialog = false }) { Text("Close") } },
     )
 }

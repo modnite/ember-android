@@ -30,7 +30,7 @@ fun FirstLook() {
     val dynamic by prefs.dynamicColor.collectAsState()
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.widthIn(max = 560.dp).fillMaxSize().safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text("Make Ember yours", style = MaterialTheme.typography.headlineMedium)
+            Text("Make it yours", style = MaterialTheme.typography.headlineMedium)
             Text("Theme", style = MaterialTheme.typography.titleMedium)
             for (row in ThemeMode.entries.chunked(2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (mode in row) OutlinedButton(onClick = { prefs.setTheme(mode) }, modifier = Modifier.weight(1f), border = androidx.compose.foundation.BorderStroke(if (theme == mode) 2.dp else 1.dp, if (theme == mode) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)) {
@@ -40,7 +40,7 @@ fun FirstLook() {
             Text("Accent colour", style = MaterialTheme.typography.titleMedium)
             for (row in Accents.chunked(3)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceAround) {
                 for ((name, value) in row) Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(80.dp).clickable { prefs.setDynamicColor(false); prefs.setAccent(value) }.padding(4.dp)) {
-                    Spacer(Modifier.size(44.dp).clip(CircleShape).background(value?.let { Color(it) } ?: Color(0xFFE8590C)).border(if (value == accent && !dynamic) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape).semantics { contentDescription = name })
+                    Spacer(Modifier.size(44.dp).clip(CircleShape).background(value?.let { Color(it) } ?: if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid) org.hearth.ember.ui.theme.HybridSky else Color(0xFFE8590C)).border(if (value == accent && !dynamic) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, CircleShape).semantics { contentDescription = name })
                     Text(name, style = MaterialTheme.typography.labelSmall)
                 }
             }
@@ -48,7 +48,7 @@ fun FirstLook() {
                 Text("Phone colours", modifier = Modifier.weight(1f)); Switch(checked = dynamic, onCheckedChange = prefs::setDynamicColor)
             }
             Column(Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp)).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text("Ember", style = MaterialTheme.typography.titleMedium)
+                Text(if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid) "Hearth" else "Ember", style = MaterialTheme.typography.titleMedium)
                 Text("Hi there!", modifier = Modifier.clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceVariant).padding(12.dp))
                 Text("Hello!", color = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.align(Alignment.End).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primary).padding(12.dp))
             }

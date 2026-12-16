@@ -448,23 +448,23 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
             onDelete = { confirmDelete = pickedMessages },
             onPin = { val m = pickedMessages.first(); picked = emptyList(); scope.launch { runCatching { app.repo.pin(m) } } },
             onEdit = { val m = pickedMessages.first(); picked = emptyList(); editing = m; replyTo = null; draft = m.body },
-        ) else if (emojiSearching && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500) Spacer(Modifier.statusBarsPadding()) else TopAppBar(
+        ) else if (emojiSearching && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500) Spacer(Modifier.statusBarsPadding()) else org.hearth.ember.ui.components.SkyBar { TopAppBar(
             navigationIcon = { if (!embedded) IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             title = {
                 if (room != null) Row(Modifier.clickable { nav.navigate("room/$roomId") }, verticalAlignment = Alignment.CenterVertically) {
-                    RoomAvatar(room, meId, 38.dp, showStatus = false)
+                    RoomAvatar(room, meId, 38.dp, showStatus = org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid)
                     Spacer(Modifier.width(10.dp))
                     Column {
                         Text(room.title(meId), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         val typers = typing[roomId].orEmpty().filter { it != meId }
                         val sub = when {
                             typers.isNotEmpty() -> if (room.isDm) "typing…" else app.repo.userName(typers.first()) + " is typing…"
-                            room.isDm -> room.other(meId)?.let { if (it.isOnline) "online" else "" } ?: ""
+                            room.isDm -> room.other(meId)?.let { if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid) (if (it.statusMessage.isNotBlank()) org.hearth.ember.ui.components.statusLabel(it.status) + " · " + it.statusMessage else org.hearth.ember.ui.components.statusLabel(it.status)) else if (it.isOnline) "online" else "" } ?: ""
                             else -> "${room.members.size} members"
                         }
                         if (sub.isNotEmpty()) Text(
                             sub, style = MaterialTheme.typography.bodySmall, maxLines = 1,
-                            color = if (typers.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.9f) else if (typers.isNotEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -474,12 +474,12 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
                     val live = calls[roomId]
                     // The nudge sits where the video call button used to be, in the bar and clear of the messages.
                     val nudgeInBar by app.prefs.nudgeButton.collectAsState()
-                    if (nudgeInBar) IconButton(onClick = sendNudge) { Icon(Icons.Filled.WavingHand, "Nudge", tint = MaterialTheme.colorScheme.primary) }
+                    if (nudgeInBar) IconButton(onClick = sendNudge) { Icon(Icons.Filled.WavingHand, "Nudge", tint = if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.primary) }
                     // One call button, as in WhatsApp: a call already going is joined by a tap, otherwise it asks voice or video.
                     var callMenu by remember { mutableStateOf(false) }
                     Box {
                         IconButton(onClick = { if (live != null) nav.navigate("call/$roomId?video=false") else callMenu = true }) {
-                            Icon(Icons.Filled.Call, if (live != null) "Join call" else "Call", tint = if (live != null) EmberTheme.colors.online else MaterialTheme.colorScheme.onSurface)
+                            Icon(Icons.Filled.Call, if (live != null) "Join call" else "Call", tint = if (live != null) EmberTheme.colors.online else if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.onSurface)
                         }
                         DropdownMenu(expanded = callMenu, onDismissRequest = { callMenu = false }) {
                             DropdownMenuItem(text = { Text("Voice call") }, leadingIcon = { Icon(Icons.Filled.Call, null) }, onClick = { callMenu = false; nav.navigate("call/$roomId?video=false") })
@@ -498,8 +498,8 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
                     }
                 }
             },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
-        )
+            colors = org.hearth.ember.ui.components.skyBarColors(MaterialTheme.colorScheme.surface),
+        ) }
 
         // A call in this chat, as the web client's bar shows it: what state it is in and who is really in it, one tap to join. Nothing about who
         // placed it once it is going, and nothing at all while this phone is already in it (the bar across the top of the app returns to it).

@@ -2,6 +2,12 @@
 
 One entry per release. All dates are 2026.
 
+## 1.16.0 (15 Dec)
+- Ember has skins. Hybrid is the new default look: a sky-blue header with your own picture and status under it, framed square picture tiles with a ring in the person's status colour, glossy bubbles with a tail, and a "name says:" line above each run of messages. The original Ember look is one tap away under Settings, Appearance, Skin.
+- The People tab is called Contacts in Hybrid and lists people by how they are right now: Available, Busy, Away, Offline.
+- The "name says:" lines and the framed tiles can each be switched on or off on their own. A choice you make always wins over the skin, and "Follow the skin again" puts the skin's own setting back.
+- Accent colour has a "Skin default" choice that follows the skin; the chat header shows the other person's status and personal message.
+
 ## 1.15.0 (30 Nov)
 - A chat can be read aloud. Turn it on in Settings and each incoming message is spoken through the phone's own voice, introduced by who sent it.
 - A message that arrives while one is being spoken waits its turn instead of cutting in: the sentence in progress finishes first, then the queue follows in order.

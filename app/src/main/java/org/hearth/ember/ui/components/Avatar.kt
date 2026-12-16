@@ -45,7 +45,9 @@ private fun initials(name: String): String {
 fun Avatar(name: String, picture: String?, color: Color, size: Dp = 48.dp, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val server = context.ember.store.server
-    Box(modifier.size(size).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
+    val skin = org.hearth.ember.ui.theme.LocalEmberSkin.current
+    val shape = if (skin.tiles) androidx.compose.foundation.shape.RoundedCornerShape((size.value * 0.16f).dp) else CircleShape
+    Box(modifier.size(size).clip(shape).background(color), contentAlignment = Alignment.Center) {
         if (picture != null) {
             val url = if (picture.startsWith("http")) picture else server + picture
             val request = remember(url) { ImageRequest.Builder(context).data(url).crossfade(true).build() }
@@ -65,7 +67,12 @@ fun Avatar(name: String, picture: String?, color: Color, size: Dp = 48.dp, modif
 fun UserAvatar(user: User?, size: Dp = 48.dp, showStatus: Boolean = false, modifier: Modifier = Modifier) {
     Box(modifier) {
         Avatar(user?.displayName ?: "?", user?.avatar, user?.let { parseColor(it.avatarColor) } ?: Color.Gray, size)
-        if (showStatus && user != null && user.isOnline) {
+        val tiles = org.hearth.ember.ui.theme.LocalEmberSkin.current.tiles
+        if (tiles && showStatus && user != null && user.isOnline) {
+            // A framed tile: a ring in the person's status colour (green, red for busy, amber for away) takes the place of the round badge.
+            val ring = if (user.status == "online") EmberTheme.colors.online else statusColor(user.status)
+            Box(Modifier.matchParentSize().border((size.value * 0.05f).coerceAtLeast(2f).dp, ring, androidx.compose.foundation.shape.RoundedCornerShape((size.value * 0.16f).dp)))
+        } else if (showStatus && user != null && user.isOnline) {
             val badge = (size.value * 0.28f).dp
             Box(
                 Modifier

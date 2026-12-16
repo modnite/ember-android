@@ -76,6 +76,9 @@ class MainActivity : ComponentActivity() {
             val mode by app.prefs.theme.collectAsState()
             val dynamic by app.prefs.dynamicColor.collectAsState()
             val accent by app.prefs.accent.collectAsState()
+            val skin by app.prefs.skin.collectAsState()
+            val saysCue by app.prefs.saysCue.collectAsState()
+            val tiles by app.prefs.pictureTiles.collectAsState()
             val dark = when (mode) {
                 ThemeMode.System -> isSystemInDarkTheme()
                 ThemeMode.Light -> false
@@ -87,7 +90,7 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = !dark
                 }
             }
-            EmberTheme(dark = dark, dynamic = dynamic, accent = accent, black = mode == ThemeMode.Black) {
+            EmberTheme(dark = dark, dynamic = dynamic, accent = accent, black = mode == ThemeMode.Black, skin = skin, saysCue = saysCue, tiles = tiles) {
                 val overlays = remember { org.hearth.ember.ui.chat.OverlayHost() }
                 androidx.compose.runtime.CompositionLocalProvider(org.hearth.ember.ui.chat.LocalOverlayHost provides overlays) {
                     androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
