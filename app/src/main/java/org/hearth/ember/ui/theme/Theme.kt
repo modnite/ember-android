@@ -136,7 +136,7 @@ val LocalEmberSkin = staticCompositionLocalOf {
     EmberSkin(Skin.Ember, 5.dp, null, null, saysCue = false, tiles = false, tileRing = Color(0xFF4CC04C))
 }
 
-private val HybridSky = Color(0xFF2F93C4)
+val HybridSky = Color(0xFF2F93C4)
 
 object EmberTheme {
     val colors: EmberColors @Composable get() = LocalEmberColors.current

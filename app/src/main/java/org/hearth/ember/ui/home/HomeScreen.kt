@@ -109,6 +109,11 @@ private enum class Tab(val label: String, val icon: ImageVector, val selected: I
     Settings("Settings", Icons.Outlined.Settings, Icons.Filled.Settings),
 }
 
+/** The Hybrid skin calls the People tab Contacts, as Messenger did. */
+@androidx.compose.runtime.Composable
+private fun tabLabel(label: String): String =
+    if (label == "People" && org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid) "Contacts" else label
+
 /** Opens a chat: a new screen on a phone held upright, the pane beside the list on a wide screen. */
 val LocalOpenChat = staticCompositionLocalOf<(String) -> Unit> { {} }
 
@@ -143,7 +148,7 @@ private fun WideHome(nav: NavHostController) {
                     NavigationRailItem(
                         selected = tab == i, onClick = { tab = i },
                         icon = { BadgedBox(badge = { if (count > 0) Badge { Text(if (count > 99) "99+" else "$count") } }) { Icon(if (tab == i) t.selected else t.icon, t.label) } },
-                        label = { Text(t.label) },
+                        label = { Text(tabLabel(t.label)) },
                         alwaysShowLabel = false,
                     )
                 }
@@ -211,7 +216,7 @@ private fun NarrowHome(nav: NavHostController) {
                                 Icon(if (tab == i) t.selected else t.icon, t.label)
                             }
                         },
-                        label = if (landscape) null else ({ Text(t.label) }),
+                        label = if (landscape) null else ({ Text(tabLabel(t.label)) }),
                     )
                 }
             }
@@ -281,6 +286,7 @@ private fun ChatsTab(nav: NavHostController, connected: Boolean) {
     }
 
     Column(Modifier.fillMaxSize()) {
+        org.hearth.ember.ui.components.SkyTop {
         TopAppBar(
             title = {
                 if (searching) {
@@ -298,7 +304,7 @@ private fun ChatsTab(nav: NavHostController, connected: Boolean) {
                     )
                 } else {
                     Column {
-                        Text("Ember", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                        Text(if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid) "Hearth" else "Ember", fontWeight = FontWeight.Bold, color = if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.primary)
                         if (!connected) Text("Connecting…", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -318,8 +324,9 @@ private fun ChatsTab(nav: NavHostController, connected: Boolean) {
                     }
                 }
             },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            colors = org.hearth.ember.ui.components.skyBarColors(),
         )
+        }
         when {
             !loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator() }
             shown.isEmpty() && archivedRooms.isEmpty() && hits.isEmpty() -> EmptyChats(query.isNotBlank()) { nav.navigate("newchat") }

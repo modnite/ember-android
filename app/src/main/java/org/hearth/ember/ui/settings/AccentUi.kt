@@ -37,7 +37,7 @@ import org.hearth.ember.ember
 
 /** Ember's own orange plus a handful of others; a custom colour can be typed in as well. */
 internal val Accents = listOf(
-    "Ember" to null,
+    "Skin" to null,
     "Blue" to 0xFF2F6FED.toInt(),
     "Teal" to 0xFF0F9D8A.toInt(),
     "Green" to 0xFF2E9E4F.toInt(),
@@ -61,7 +61,7 @@ fun AccentRow() {
     val accent by app.prefs.accent.collectAsState()
     var open by remember { mutableStateOf(false) }
     var hex by remember { mutableStateOf("") }
-    val name = Accents.firstOrNull { it.second == accent }?.first ?: "Custom"
+    val name = if (accent == null) "Skin default" else Accents.firstOrNull { it.second == accent }?.first ?: "Custom"
     ActionRow(Icons.Filled.Palette, "Accent colour", name) { hex = ""; open = true }
     if (open) AlertDialog(
         onDismissRequest = { open = false },
@@ -71,7 +71,7 @@ fun AccentRow() {
                 for (row in Accents.chunked(5)) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         for ((label, argb) in row) {
-                            val shown = argb?.let { Color(it) } ?: Color(0xFFE8590C)
+                            val shown = argb?.let { Color(it) } ?: if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid) org.hearth.ember.ui.theme.HybridSky else Color(0xFFE8590C)
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                 Spacer(
                                     Modifier.size(44.dp).clip(CircleShape).background(shown)

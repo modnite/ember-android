@@ -101,15 +101,18 @@ fun SettingsTab(nav: NavHostController) {
     var signOutDialog by remember { mutableStateOf(false) }
 
     // The title scrolls away with the list: sideways there is hardly any height to spare, and the rows should have it.
-    Column(Modifier.fillMaxSize().statusBarsPadding()) {
+    val hybridSkin = org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid
+    Column(Modifier.fillMaxSize().then(if (hybridSkin) Modifier else Modifier.statusBarsPadding())) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-            TopAppBar(
-                title = { Text("Settings", fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-                windowInsets = androidx.compose.foundation.layout.WindowInsets(0),
-            )
+            org.hearth.ember.ui.components.SkyTop(onMeClick = { nav.navigate("profile") }) {
+                TopAppBar(
+                    title = { Text("Settings", fontWeight = FontWeight.Bold) },
+                    colors = org.hearth.ember.ui.components.skyBarColors(),
+                    windowInsets = if (hybridSkin) TopAppBarDefaults.windowInsets else androidx.compose.foundation.layout.WindowInsets(0),
+                )
+            }
             val wide = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-            Row(
+            if (!hybridSkin) Row(
                 Modifier.fillMaxWidth().clickable { nav.navigate("profile") }.padding(horizontal = 20.dp, vertical = if (wide) 6.dp else 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {

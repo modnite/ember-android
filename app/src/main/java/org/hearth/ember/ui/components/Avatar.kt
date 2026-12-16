@@ -69,8 +69,9 @@ fun UserAvatar(user: User?, size: Dp = 48.dp, showStatus: Boolean = false, modif
         Avatar(user?.displayName ?: "?", user?.avatar, user?.let { parseColor(it.avatarColor) } ?: Color.Gray, size)
         val tiles = org.hearth.ember.ui.theme.LocalEmberSkin.current.tiles
         if (tiles && showStatus && user != null && user.isOnline) {
-            // A framed tile: the green ring takes the place of the round badge.
-            Box(Modifier.matchParentSize().border((size.value * 0.05f).coerceAtLeast(2f).dp, EmberTheme.colors.online, androidx.compose.foundation.shape.RoundedCornerShape((size.value * 0.16f).dp)))
+            // A framed tile: a ring in the person's status colour (green, red for busy, amber for away) takes the place of the round badge.
+            val ring = if (user.status == "online") EmberTheme.colors.online else statusColor(user.status)
+            Box(Modifier.matchParentSize().border((size.value * 0.05f).coerceAtLeast(2f).dp, ring, androidx.compose.foundation.shape.RoundedCornerShape((size.value * 0.16f).dp)))
         } else if (showStatus && user != null && user.isOnline) {
             val badge = (size.value * 0.28f).dp
             Box(

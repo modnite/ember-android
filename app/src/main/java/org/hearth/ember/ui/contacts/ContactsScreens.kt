@@ -92,12 +92,15 @@ fun ContactsTab(nav: NavHostController) {
     }
     var busy by remember { mutableStateOf<String?>(null) }
 
+    val hybrid = org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid
     Column(Modifier.fillMaxSize()) {
+        org.hearth.ember.ui.components.SkyTop {
         TopAppBar(
-            title = { Text("People", fontWeight = FontWeight.Bold) },
+            title = { Text(if (hybrid) "Contacts" else "People", fontWeight = FontWeight.Bold) },
             actions = { IconButton(onClick = { adding = true }) { Icon(Icons.Filled.PersonAdd, "Add a contact") } },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
+            colors = org.hearth.ember.ui.components.skyBarColors(),
         )
+        }
         LazyColumn(Modifier.fillMaxSize()) {
             code?.let { c ->
                 item {
@@ -126,6 +129,25 @@ fun ContactsTab(nav: NavHostController) {
                     }
                 }
             }
+            if (hybrid) {
+                // The buddy list: people grouped by how they are right now, the way Messenger always did.
+                val order = listOf("Available" to { u: User -> u.status == "online" }, "Busy" to { u: User -> u.status == "busy" }, "Away" to { u: User -> u.status == "away" }, "Offline" to { u: User -> u.status != "online" && u.status != "busy" && u.status != "away" })
+                for ((label, test) in order) {
+                    val group = people.filter(test)
+                    if (group.isEmpty()) continue
+                    item("sec-$label") { SectionLabel("$label (${group.size})") }
+                    items(group, key = { "p-" + it.id }) { u ->
+                        PersonRow(
+                            u, subtitle = u.statusMessage.ifBlank { u.username },
+                            modifier = Modifier.combinedClickable(
+                                enabled = busy == null, onLongClick = { blocking = u },
+                                onClick = { busy = u.id; scope.launch { runCatching { app.repo.openDm(u.id) }.onSuccess { openChat(it.id) }; busy = null } },
+                            ),
+                        )
+                    }
+                }
+                if (people.isEmpty()) item { Text("Add someone by their username and they will see your request. You only see people you have added or share a chat with.", modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            } else {
             item { SectionLabel(if (people.isEmpty()) "No one here yet" else "Everyone you know (${people.size})") }
             if (people.isEmpty()) item {
                 Text(
@@ -149,6 +171,7 @@ fun ContactsTab(nav: NavHostController) {
                         },
                     ),
                 )
+            }
             }
             if (blocked.isNotEmpty()) {
                 item { SectionLabel("Blocked (${blocked.size})") }
@@ -174,8 +197,10 @@ fun ContactsTab(nav: NavHostController) {
 
 @Composable
 fun SectionLabel(text: String) {
+    val hybrid = org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid
     Text(
-        text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold,
+        text, style = if (hybrid) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelLarge,
+        color = if (hybrid) MaterialTheme.colorScheme.secondary else MaterialTheme.colorScheme.primary, fontWeight = if (hybrid) FontWeight.Normal else FontWeight.SemiBold,
         modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp),
     )
 }
