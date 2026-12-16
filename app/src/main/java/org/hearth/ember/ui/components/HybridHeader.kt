@@ -1,5 +1,10 @@
 package org.hearth.ember.ui.components
 
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.shadow
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.setValue
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.background
@@ -242,4 +247,38 @@ fun SettingsHead(onEdit: () -> Unit) {
             }
         }
     }
+}
+
+/** The bottom bar as drawn: the tabs written out, no icons, the open one in a pale pill; a number after a tab that has something waiting. */
+@Composable
+fun HybridTabBar(labels: List<String>, selected: Int, counts: List<Int>, compact: Boolean, onSelect: (Int) -> Unit) {
+    val dark = isDarkScheme()
+    val wash = if (dark) listOf(Color(0xFF1B2A34), Color(0xFF14202A)) else listOf(Color.White, Color(0xFFDBEEF7))
+    Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(wash))) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(1.dp).background(if (dark) Color(0xFF2B4252) else Color(0xFFCFE3EF)))
+        Row(
+            Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 8.dp, vertical = if (compact) 4.dp else 10.dp),
+            horizontalArrangement = androidx.compose.foundation.layout.Arrangement.SpaceAround,
+        ) {
+            labels.forEachIndexed { i, label ->
+                val on = i == selected
+                Text(
+                    label + if ((counts.getOrNull(i) ?: 0) > 0) " " + counts[i] else "", fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold,
+                    color = if (on) Color(0xFF0A4A6B) else if (dark) Color(0xFFB9DDF0) else Color(0xFF355A88),
+                    modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(12.dp)).background(if (on) Color(0xFFBFE4F5) else Color.Transparent)
+                        .clickable { onSelect(i) }.padding(horizontal = 14.dp, vertical = 4.dp),
+                )
+            }
+        }
+    }
+}
+
+/** The new-chat button as drawn: a rounded square with a blue wash and a plus. */
+@Composable
+fun HybridFab(onClick: () -> Unit) {
+    Box(
+        Modifier.size(56.dp).shadow(6.dp, androidx.compose.foundation.shape.RoundedCornerShape(18.dp)).clip(androidx.compose.foundation.shape.RoundedCornerShape(18.dp))
+            .background(Brush.verticalGradient(listOf(Color(0xFF49A9D6), Color(0xFF2F93C4)))).clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) { Text("+", color = Color.White, fontSize = 28.sp) }
 }

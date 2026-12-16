@@ -163,14 +163,17 @@ private fun WideHome(nav: NavHostController, withDetails: Boolean, listWidth: an
             }
             Scaffold(
                 modifier = Modifier.width(listWidth).fillMaxHeight(),
-                containerColor = MaterialTheme.colorScheme.background,
+                containerColor = if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid && !org.hearth.ember.ui.components.isDarkScheme()) Color.White else MaterialTheme.colorScheme.background,
                 // The tab's own top bar already clears the status bar; counting it here too left a gap above the list.
                 contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
                 floatingActionButton = {
-                    if (tab == 0) FloatingActionButton(
-                        onClick = { nav.navigate("newchat") },
-                        containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
-                    ) { Icon(Icons.Filled.Add, "New chat") }
+                    if (tab == 0) {
+                        if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid) org.hearth.ember.ui.components.HybridFab { nav.navigate("newchat") }
+                        else FloatingActionButton(
+                            onClick = { nav.navigate("newchat") },
+                            containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary,
+                        ) { Icon(Icons.Filled.Add, "New chat") }
+                    }
                 },
             ) { padding ->
                 Box(Modifier.padding(padding).fillMaxSize()) {
@@ -212,10 +215,13 @@ private fun NarrowHome(nav: NavHostController) {
 
     val landscape = androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
     Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid && !org.hearth.ember.ui.components.isDarkScheme()) Color.White else MaterialTheme.colorScheme.background,
         // The bars below add their own top inset; the content box only needs the sides and bottom.
         contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal),
         bottomBar = {
+            if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid) {
+                org.hearth.ember.ui.components.HybridTabBar(Tab.entries.map { tabLabel(it.label) }, tab, listOf(unread, waiting, 0), landscape) { tab = it }
+            } else
             NavigationBar(modifier = if (landscape) Modifier.height(60.dp + WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()) else Modifier, containerColor = MaterialTheme.colorScheme.surfaceContainer) {
                 Tab.entries.forEachIndexed { i, t ->
                     val count = when (t) { Tab.Chats -> unread; Tab.Contacts -> waiting; else -> 0 }
@@ -233,11 +239,14 @@ private fun NarrowHome(nav: NavHostController) {
             }
         },
         floatingActionButton = {
-            if (tab == 0) FloatingActionButton(
-                onClick = { nav.navigate("newchat") },
-                containerColor = MaterialTheme.colorScheme.primary,
-                contentColor = MaterialTheme.colorScheme.onPrimary,
-            ) { Icon(Icons.Filled.Add, "New chat") }
+            if (tab == 0) {
+                if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid) org.hearth.ember.ui.components.HybridFab { nav.navigate("newchat") }
+                else FloatingActionButton(
+                    onClick = { nav.navigate("newchat") },
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary,
+                ) { Icon(Icons.Filled.Add, "New chat") }
+            }
         },
     ) { padding ->
         CompositionLocalProvider(LocalOpenChat provides { id -> nav.navigate("chat/$id") }) {
@@ -300,9 +309,7 @@ private fun ChatsTab(nav: NavHostController, connected: Boolean) {
     Column(Modifier.fillMaxSize()) {
         if (hybridHome) {
             org.hearth.ember.ui.components.HybridHead(query, { query = it }, "Search chats and messages", "New group \uFF0B", title = "Chats") { nav.navigate("newgroup") }
-            org.hearth.ember.ui.components.HybridBanner(
-                if (connected) "Connected to " + app.store.server.removePrefix("https://").removePrefix("http://") else "Connecting\u2026",
-            )
+            if (!connected) org.hearth.ember.ui.components.HybridBanner("Connecting\u2026")
         } else
         org.hearth.ember.ui.components.SkyTop {
         TopAppBar(
@@ -348,7 +355,7 @@ private fun ChatsTab(nav: NavHostController, connected: Boolean) {
         when {
             !loaded -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { androidx.compose.material3.CircularProgressIndicator() }
             shown.isEmpty() && archivedRooms.isEmpty() && hits.isEmpty() -> EmptyChats(query.isNotBlank()) { nav.navigate("newchat") }
-            else -> LazyColumn(Modifier.fillMaxSize().imePadding()) {
+            else -> LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 80.dp)) {
                 if (hits.isNotEmpty() && shown.isNotEmpty()) item("chats-label") { SectionLabel("Chats") }
                 items(shown, key = { it.id }) { room ->
                     ChatRow(
@@ -442,17 +449,18 @@ private fun ChatRow(room: Room, meId: String, typingNames: List<String>, inCall:
     val app = LocalContext.current.ember
     val last = room.lastMessage
     val unread = room.unread
+    val hy = org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid
     Row(
-        Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(horizontal = 16.dp, vertical = 10.dp),
+        Modifier.fillMaxWidth().combinedClickable(onClick = onClick, onLongClick = onLongClick).padding(horizontal = 16.dp, vertical = if (hy) 8.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RoomAvatar(room, meId, 54.dp)
-        Spacer(Modifier.width(14.dp))
+        RoomAvatar(room, meId, if (hy) 52.dp else 54.dp)
+        Spacer(Modifier.width(if (hy) 11.dp else 14.dp))
         Column(Modifier.weight(1f)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     room.title(meId), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.titleMedium, fontWeight = if (unread > 0) FontWeight.Bold else FontWeight.Medium,
+                    style = if (hy) MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp) else MaterialTheme.typography.titleMedium, fontWeight = if (hy) FontWeight.SemiBold else if (unread > 0) FontWeight.Bold else FontWeight.Medium,
                 )
                 if (room.mutedUntil == -1L || (room.mutedUntil ?: 0L) > System.currentTimeMillis()) {
                     Icon(Icons.Filled.VolumeOff, "Muted", modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -462,7 +470,7 @@ private fun ChatRow(room: Room, meId: String, typingNames: List<String>, inCall:
                     Spacer(Modifier.width(4.dp))
                 }
                 if (last != null) Text(
-                    listTime(last.createdAt), style = MaterialTheme.typography.labelMedium,
+                    listTime(last.createdAt), style = if (hy) MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp) else MaterialTheme.typography.labelMedium,
                     color = if (unread > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -475,16 +483,16 @@ private fun ChatRow(room: Room, meId: String, typingNames: List<String>, inCall:
                 val preview = remember(room, last, typingNames, revision) { preview(room, last, meId, typingNames, { a -> if (a.encrypted != 0) app.e2ee.mimeOf(a.envelope) ?: a.mime else a.mime }) { app.repo.textOf(room.id, it) } }
                 Text(
                     preview.first, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = if (hy) MaterialTheme.typography.bodyMedium.copy(fontSize = 12.5.sp) else MaterialTheme.typography.bodyMedium,
                     color = if (preview.second) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (unread > 0) {
                     Spacer(Modifier.width(8.dp))
                     Box(
-                        Modifier.defaultMinSize(minWidth = 22.dp, minHeight = 22.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).padding(horizontal = 6.dp),
+                        Modifier.defaultMinSize(minWidth = if (hy) 18.dp else 22.dp, minHeight = if (hy) 18.dp else 22.dp).clip(if (hy) androidx.compose.foundation.shape.RoundedCornerShape(10.dp) else CircleShape).background(MaterialTheme.colorScheme.primary).padding(horizontal = if (hy) 5.dp else 6.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(if (unread > 99) "99+" else "$unread", color = MaterialTheme.colorScheme.onPrimary, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text(if (unread > 99) "99+" else "$unread", color = MaterialTheme.colorScheme.onPrimary, fontSize = if (hy) 11.sp else 12.sp, fontWeight = FontWeight.Bold)
                     }
                 }
             }
