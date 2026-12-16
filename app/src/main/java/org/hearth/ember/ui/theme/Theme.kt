@@ -113,8 +113,8 @@ val LocalEmberColors = staticCompositionLocalOf { LightEmber }
 
 /** A skin is a look that sits on top of the colour scheme: bubble shape and shine, picture tiles, the "name says:" cue. */
 enum class Skin(val label: String, val blurb: String) {
-    Ember("Ember", "Flat bubbles, round pictures, the standard Ember look"),
-    Hybrid("Hybrid", "Sky blue, glossy bubbles, framed picture tiles and \"name says:\" lines"),
+    Ember("Ember", "Flat bubbles, round pictures"),
+    Hybrid("Hearth", "Sky, glossy bubbles, tiles"),
 }
 
 /**
@@ -229,6 +229,18 @@ fun EmberTheme(
         saysCue = saysCue ?: true, tiles = tiles ?: true, tileRing = colors.online,
     ) else EmberSkin(skin, 5.dp, null, null, saysCue = saysCue ?: false, tiles = tiles ?: false, tileRing = colors.online)
     CompositionLocalProvider(LocalEmberColors provides colors, LocalEmberSkin provides skinSpec) {
-        MaterialTheme(colorScheme = scheme, shapes = EmberShapes, content = content)
+        // Hybrid: Messenger-style surfaces. Sheets, menus and cards take a pale sky tint and squarer corners; dialogs keep a clear frame.
+        val hybridScheme = if (hybrid) scheme.copy(
+            surfaceContainerLow = if (dark) scheme.surfaceContainerLow else Color(0xFFF1F8FC),
+            surfaceContainer = if (dark) scheme.surfaceContainer else Color(0xFFE6F2F9),
+            surfaceContainerHigh = if (dark) scheme.surfaceContainerHigh else Color(0xFFDCEDF7),
+            surfaceContainerHighest = if (dark) scheme.surfaceContainerHighest else Color(0xFFD2E8F4),
+            outlineVariant = if (dark) scheme.outlineVariant else Color(0xFFBFD9E8),
+        ) else scheme
+        val hybridShapes = if (hybrid) EmberShapes.copy(
+            extraSmall = RoundedCornerShape(3.dp), small = RoundedCornerShape(4.dp), medium = RoundedCornerShape(6.dp),
+            large = RoundedCornerShape(8.dp), extraLarge = RoundedCornerShape(10.dp),
+        ) else EmberShapes
+        MaterialTheme(colorScheme = hybridScheme, shapes = hybridShapes, content = content)
     }
 }

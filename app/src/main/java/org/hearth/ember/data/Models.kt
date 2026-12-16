@@ -233,7 +233,7 @@ data class ActiveCall(
 )
 
 @Serializable
-data class ServerInfo(val name: String? = null, val version: String? = null, val software: String? = null)
+data class ServerInfo(val name: String? = null, val version: String? = null, val software: String? = null, val features: Map<String, Boolean> = emptyMap())
 
 @Serializable
 data class AuthConfig(val registration: String = "invite", val twoStep: Boolean = false)

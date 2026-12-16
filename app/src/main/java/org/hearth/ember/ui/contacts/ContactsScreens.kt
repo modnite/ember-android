@@ -1,5 +1,8 @@
 package org.hearth.ember.ui.contacts
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -93,16 +96,24 @@ fun ContactsTab(nav: NavHostController) {
     var busy by remember { mutableStateOf<String?>(null) }
 
     val hybrid = org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid
+    var filter by remember { mutableStateOf("") }
+    val listState = androidx.compose.foundation.lazy.rememberLazyListState()
     Column(Modifier.fillMaxSize()) {
+        if (hybrid) {
+            org.hearth.ember.ui.components.HybridHead(filter, { filter = it }, "Search contacts", "Add \uFF0B", title = "Contacts") { adding = true }
+            if (contacts.incoming.isNotEmpty()) org.hearth.ember.ui.components.HybridBanner(
+                "${contacts.incoming.size} contact request${if (contacts.incoming.size == 1) " is" else "s are"} waiting.", "Review",
+            ) { scope.launch { listState.animateScrollToItem(listState.layoutInfo.totalItemsCount) } }
+        } else
         org.hearth.ember.ui.components.SkyTop {
         TopAppBar(
-            title = { Text(if (hybrid) "Contacts" else "People", fontWeight = FontWeight.Bold) },
+            title = { Text("People", fontWeight = FontWeight.Bold) },
             actions = { IconButton(onClick = { adding = true }) { Icon(Icons.Filled.PersonAdd, "Add a contact") } },
             colors = org.hearth.ember.ui.components.skyBarColors(),
         )
         }
-        LazyColumn(Modifier.fillMaxSize()) {
-            code?.let { c ->
+        LazyColumn(Modifier.fillMaxSize(), state = listState) {
+            code?.takeIf { !hybrid }?.let { c ->
                 item {
                     Text(
                         "Your friend code: $c. Share it so people can add you without knowing your username.",
@@ -111,7 +122,7 @@ fun ContactsTab(nav: NavHostController) {
                     )
                 }
             }
-            if (contacts.incoming.isNotEmpty()) {
+            if (!hybrid && contacts.incoming.isNotEmpty()) {
                 item { SectionLabel("Friend requests (${contacts.incoming.size})") }
                 items(contacts.incoming, key = { "in-" + it.id }) { u ->
                     PersonRow(u, subtitle = u.username) {
@@ -121,7 +132,7 @@ fun ContactsTab(nav: NavHostController) {
                     }
                 }
             }
-            if (contacts.outgoing.isNotEmpty()) {
+            if (!hybrid && contacts.outgoing.isNotEmpty()) {
                 item { SectionLabel("Waiting for an answer") }
                 items(contacts.outgoing, key = { "out-" + it.id }) { u ->
                     PersonRow(u, subtitle = u.username) {
@@ -130,23 +141,53 @@ fun ContactsTab(nav: NavHostController) {
                 }
             }
             if (hybrid) {
-                // The buddy list: people grouped by how they are right now, the way Messenger always did.
+                // The buddy list, as drawn: people by how they are right now, one 20 dp row each with a small presence square.
+                val q = filter.trim()
+                val shownPeople = if (q.isEmpty()) people else people.filter { it.displayName.contains(q, true) || it.username.contains(q, true) }
                 val order = listOf("Available" to { u: User -> u.status == "online" }, "Busy" to { u: User -> u.status == "busy" }, "Away" to { u: User -> u.status == "away" }, "Offline" to { u: User -> u.status != "online" && u.status != "busy" && u.status != "away" })
                 for ((label, test) in order) {
-                    val group = people.filter(test)
+                    val group = shownPeople.filter(test)
                     if (group.isEmpty()) continue
-                    item("sec-$label") { SectionLabel("$label (${group.size})") }
+                    item("sec-$label") { BuddySection(label, "${group.size}") }
                     items(group, key = { "p-" + it.id }) { u ->
-                        PersonRow(
-                            u, subtitle = u.statusMessage.ifBlank { u.username },
-                            modifier = Modifier.combinedClickable(
+                        BuddyRow(
+                            u, modifier = Modifier.combinedClickable(
                                 enabled = busy == null, onLongClick = { blocking = u },
                                 onClick = { busy = u.id; scope.launch { runCatching { app.repo.openDm(u.id) }.onSuccess { openChat(it.id) }; busy = null } },
                             ),
                         )
                     }
                 }
-                if (people.isEmpty()) item { Text("Add someone by their username and they will see your request. You only see people you have added or share a chat with.", modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (shownPeople.isEmpty()) item { Text("Add someone by their username or friend code and they will see your request. You only see people you have added or share a chat with.", modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                if (contacts.incoming.isNotEmpty() || contacts.outgoing.isNotEmpty()) {
+                    item("sec-requests") { BuddySection("Requests", "${contacts.incoming.size} in \u00B7 ${contacts.outgoing.size} sent") }
+                    items(contacts.incoming, key = { "in-" + it.id }) { u ->
+                        BuddyRow(u, showStatusText = false) {
+                            Button(onClick = { scope.launch { runCatching { app.repo.acceptContact(u.id) } } }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 2.dp), modifier = Modifier.height(30.dp)) { Text("Accept", fontSize = 12.sp) }
+                            Spacer(Modifier.width(6.dp))
+                            OutlinedButton(onClick = { scope.launch { runCatching { app.repo.removeContact(u.id) } } }, contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 2.dp), modifier = Modifier.height(30.dp)) { Text("Ignore", fontSize = 12.sp) }
+                        }
+                    }
+                    items(contacts.outgoing, key = { "out-" + it.id }) { u ->
+                        BuddyRow(u, showStatusText = false) {
+                            Text("sent by you", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            TextButton(onClick = { scope.launch { runCatching { app.repo.removeContact(u.id) } } }) { Text("Cancel", fontSize = 12.sp) }
+                        }
+                    }
+                }
+                code?.let { c ->
+                    item("sec-code") {
+                        val clipboard = androidx.compose.ui.platform.LocalClipboardManager.current
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text("My friend code", color = MaterialTheme.colorScheme.secondary, fontSize = 14.sp)
+                            Spacer(Modifier.width(8.dp))
+                            Text(c, fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace, fontSize = 14.sp)
+                            Spacer(Modifier.weight(1f))
+                            Text("Copy", color = androidx.compose.ui.graphics.Color(0xFF0066CC), fontSize = 12.sp, modifier = Modifier.clickable { clipboard.setText(androidx.compose.ui.text.AnnotatedString(c)) }.padding(8.dp))
+                            Text("New code", color = androidx.compose.ui.graphics.Color(0xFF0066CC), fontSize = 12.sp, modifier = Modifier.clickable { scope.launch { runCatching { app.api.newFriendCode() }.onSuccess { code = it.display } } }.padding(8.dp))
+                        }
+                    }
+                }
             } else {
             item { SectionLabel(if (people.isEmpty()) "No one here yet" else "Everyone you know (${people.size})") }
             if (people.isEmpty()) item {
@@ -399,5 +440,29 @@ fun NewGroupScreen(nav: NavHostController) {
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun BuddySection(label: String, count: String) {
+    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 2.dp), verticalAlignment = Alignment.Bottom) {
+        Text(label, color = MaterialTheme.colorScheme.secondary, fontSize = 15.sp)
+        Spacer(Modifier.width(6.dp))
+        Text("($count)", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(bottom = 1.dp))
+    }
+}
+
+/** One person in the buddy list: a small presence square, the name, and what they are doing, 20 dp tall as in Messenger. */
+@Composable
+private fun BuddyRow(user: User, modifier: Modifier = Modifier, showStatusText: Boolean = true, trailing: @Composable (() -> Unit)? = null) {
+    val compactPref by androidx.compose.ui.platform.LocalContext.current.ember.prefs.compactRows.collectAsState()
+    val compact = compactPref ?: true
+    Row(modifier.fillMaxWidth().heightIn(min = if (compact) 24.dp else 40.dp).padding(start = 24.dp, end = 12.dp, top = if (compact) 1.dp else 4.dp, bottom = if (compact) 1.dp else 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        androidx.compose.foundation.layout.Box(Modifier.size(10.dp).background(if (user.isOnline) org.hearth.ember.ui.components.statusColor(user.status) else androidx.compose.ui.graphics.Color(0xFFAAAAAA)))
+        Spacer(Modifier.width(8.dp))
+        Text(user.displayName.ifBlank { user.username }, fontSize = 15.sp, maxLines = 1)
+        if (showStatusText && user.statusMessage.isNotBlank()) { Spacer(Modifier.width(8.dp)); Text(user.statusMessage, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, modifier = Modifier.weight(1f, fill = false)) }
+        Spacer(Modifier.weight(1f))
+        trailing?.invoke()
     }
 }

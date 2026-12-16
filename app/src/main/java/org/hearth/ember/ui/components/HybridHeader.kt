@@ -1,6 +1,14 @@
 package org.hearth.ember.ui.components
 
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.background
+import kotlinx.coroutines.launch
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -35,7 +43,7 @@ private val Sky = Color(0xFF349CCD)
 private val SkyMid = Color(0xFF8FD0EE)
 
 @Composable
-private fun isDarkScheme() = MaterialTheme.colorScheme.background.luminance() < 0.3f
+fun isDarkScheme() = MaterialTheme.colorScheme.background.luminance() < 0.3f
 
 /** Top bar colours: the Hybrid skin lets its sky header show through; every other skin keeps the plain bar. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -103,4 +111,135 @@ fun SkyBar(content: @Composable () -> Unit) {
     val dark = isDarkScheme()
     val colors = if (dark) listOf(Color(0xFF1B5F80), Color(0xFF16506D)) else listOf(Sky, Color(0xFF5DB6DD))
     Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(colors))) { content() }
+}
+
+private val Navy = Color(0xFF1B3C5A)
+private val SkyLine = Color(0xFF8FB6CC)
+
+/**
+ * The Hybrid home header, as drawn in the mockups: the sky, your tile, your name with your status (tap to change it), your personal message
+ * (tap to write one), an action word on the right, and a search pill underneath.
+ */
+@Composable
+fun HybridHead(query: String, onQuery: (String) -> Unit, placeholder: String, action: String?, title: String = "", onAction: (() -> Unit)?) {
+    if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500) {
+        // The list pane beside a chat on a phone held on its side: a title and the search, no room for the person's own block.
+        val darkC = isDarkScheme()
+        val inkC = if (darkC) Color.White else Navy
+        val topC = if (darkC) listOf(Color(0xFF1B5F80), Color(0xFF14465F)) else listOf(Sky, Color(0xFFA0D8F2))
+        Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(topC)).statusBarsPadding().padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(6.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, color = inkC, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                if (action != null) Text(action, color = if (darkC) Color.White else Color(0xFF355A88), fontSize = 12.sp, modifier = Modifier.clickable(enabled = onAction != null) { onAction?.invoke() })
+            }
+            androidx.compose.foundation.text.BasicTextField(
+                value = query, onValueChange = onQuery, singleLine = true,
+                textStyle = androidx.compose.ui.text.TextStyle(fontSize = 12.sp, color = Color(0xFF222222)),
+                modifier = Modifier.fillMaxWidth(),
+                decorationBox = { inner ->
+                    Box(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).background(Color.White).border(1.dp, SkyLine, androidx.compose.foundation.shape.RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 4.dp)) {
+                        if (query.isEmpty()) Text(placeholder.substringBefore(" and "), color = Color(0xFF6D6D6D), fontSize = 12.sp); inner()
+                    }
+                },
+            )
+        }
+        return
+    }
+    val app = LocalContext.current.ember
+    val me by app.repo.me.collectAsState()
+    val dark = isDarkScheme()
+    val ink = if (dark) Color.White else Navy
+    val top = if (dark) listOf(Color(0xFF1B5F80), Color(0xFF14465F)) else listOf(Sky, Color(0xFFA0D8F2))
+    var statusMenu by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    var editing by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().background(Brush.verticalGradient(top)).statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 10.dp), verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            me?.let { UserAvatar(it.copy(status = if (it.status == "invisible") "offline" else it.status), 50.dp, showStatus = true) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(me?.displayName?.ifBlank { me?.username } ?: "", color = ink, fontSize = 19.sp, maxLines = 1)
+                    Spacer(Modifier.width(6.dp))
+                    androidx.compose.foundation.layout.Box {
+                        Text("(" + statusLabel(me?.status ?: "online") + ") ▾", color = ink, fontSize = 12.sp, modifier = Modifier.clickable { statusMenu = true }.padding(bottom = 2.dp))
+                        androidx.compose.material3.DropdownMenu(expanded = statusMenu, onDismissRequest = { statusMenu = false }) {
+                            for ((key, label) in listOf("online" to "Available", "busy" to "Busy", "away" to "Away", "invisible" to "Appear offline")) {
+                                androidx.compose.material3.DropdownMenuItem(
+                                    leadingIcon = { androidx.compose.foundation.layout.Box(Modifier.size(12.dp).background(if (key == "invisible") statusColor("offline") else statusColor(key))) },
+                                    text = { Text(label) },
+                                    onClick = { statusMenu = false; app.repo.realtime.setStatus(key, me?.statusMessage ?: "") },
+                                )
+                            }
+                        }
+                    }
+                }
+                Text(
+                    (me?.statusMessage?.ifBlank { null } ?: "Share what is on your mind") + " ▾", color = ink, fontSize = 12.5.sp, maxLines = 1,
+                    modifier = Modifier.clickable { editing = true },
+                )
+            }
+            if (action != null) Text(action, color = if (dark) Color.White else Color(0xFF355A88), fontSize = 12.sp, modifier = Modifier.clickable(enabled = onAction != null) { onAction?.invoke() }.padding(8.dp))
+        }
+        androidx.compose.foundation.text.BasicTextField(
+            value = query, onValueChange = onQuery, singleLine = true,
+            textStyle = androidx.compose.ui.text.TextStyle(fontSize = 13.sp, color = Color(0xFF222222)),
+            modifier = Modifier.fillMaxWidth(),
+            decorationBox = { inner ->
+                Box(
+                    Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).background(Color.White)
+                        .border(1.dp, SkyLine, androidx.compose.foundation.shape.RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 8.dp),
+                ) { if (query.isEmpty()) Text(placeholder, color = Color(0xFF6D6D6D), fontSize = 13.sp); inner() }
+            },
+        )
+    }
+    if (editing) {
+        var text by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(me?.statusMessage ?: "") }
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { editing = false },
+            title = { Text("Personal message") },
+            text = { androidx.compose.material3.OutlinedTextField(value = text, onValueChange = { text = it.take(160) }, singleLine = true, supportingText = { Text("${text.length} of 160") }) },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { editing = false; scope.launch { runCatching { app.repo.updateProfile(null, text) } } }) { Text("Save") } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { editing = false }) { Text("Cancel") } },
+        )
+    }
+}
+
+/** The yellow strip under the header: connection state, or a count of waiting requests. */
+@Composable
+fun HybridBanner(text: String, link: String? = null, onLink: (() -> Unit)? = null) {
+    if (androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500) return
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(Color(0xFFFFFBC6))
+            .border(1.dp, Color(0xFFE8D88A), androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+    ) {
+        Text(text, color = Color(0xFF3A3A3A), fontSize = 12.5.sp)
+        if (link != null) { Spacer(Modifier.width(6.dp)); Text(link, color = Color(0xFF0066CC), fontSize = 12.5.sp, modifier = Modifier.clickable { onLink?.invoke() }) }
+    }
+}
+
+/** The top of the Settings tab as drawn: the signed-in person's tile, name and handle with their status, and an Edit profile button. */
+@Composable
+fun SettingsHead(onEdit: () -> Unit) {
+    val app = androidx.compose.ui.platform.LocalContext.current.ember
+    val me by app.repo.me.collectAsState()
+    val dark = isDarkScheme()
+    val colors = if (dark) listOf(Color(0xFF1B5F80), Color(0xFF16506D)) else listOf(Color(0xFF349CCD), Color(0xFFA0D8F2))
+    val ink = if (dark) Color.White else Color(0xFF0E2A3B)
+    Row(
+        Modifier.fillMaxWidth().background(Brush.verticalGradient(colors)).statusBarsPadding().padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        me?.let { u ->
+            UserAvatar(u.copy(status = if (u.status == "invisible") "offline" else u.status), 60.dp, showStatus = true)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(u.displayName.ifBlank { u.username }, color = ink, fontSize = 20.sp, maxLines = 1)
+                Text("@" + u.username + " \u00B7 " + statusLabel(u.status) + " \u25BE", color = ink.copy(alpha = 0.85f), fontSize = 12.5.sp, maxLines = 1)
+            }
+            Box(Modifier.clip(RoundedCornerShape(4.dp)).background(Color(0xFFF4FAFE)).border(1.dp, Color(0xFF8FB6CC), RoundedCornerShape(4.dp)).clickable(onClick = onEdit).padding(horizontal = 12.dp, vertical = 6.dp)) {
+                Text("Edit profile", color = Color(0xFF1B3C5A), fontSize = 13.sp)
+            }
+        }
+    }
 }

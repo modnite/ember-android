@@ -104,6 +104,13 @@ class Api(private val store: SessionStore, val client: OkHttpClient) {
     /** What the server says about itself (its name and version), before and after sign-in. */
     suspend fun serverInfo(): ServerInfo = get("/api/server/info")
 
+    /** What a server offers, asked before anyone has signed in to it: the address is whatever was typed on the sign-in form. */
+    suspend fun serverInfoAt(address: String): ServerInfo {
+        val a = address.trim().trimEnd('/')
+        val full = if (a.startsWith("http://") || a.startsWith("https://")) a else "https://$a"
+        return get("$full/api/server/info")
+    }
+
     /** The key that seals this account's backups (the server makes it the first time it is asked for). */
     suspend fun backupKey(): BackupKeyResponse = get("/api/backup/key")
 
