@@ -171,6 +171,16 @@ private fun HearthLobby(controller: CallController, state: CallState, answering:
     val askCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok && !controller.state.value.camOn) controller.toggleCamera() }
     var outputs by remember { mutableStateOf(false) }
     fun audio() { if (state.outputs.size > 2) outputs = true else controller.toggleSpeaker() }
+    // The level bar: the lobby has no call audio yet, so it listens on its own while the mic is on, and lets go before joining.
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val meter = remember { org.hearth.ember.call.LobbyMicMeter(scope) }
+    val listen = state.micOn && state.phase == Phase.Lobby &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
+    androidx.compose.runtime.DisposableEffect(listen) {
+        if (listen) meter.start() else meter.stop()
+        onDispose { meter.stop() }
+    }
+    val micLevel by meter.level.collectAsState()
     PreCallView(
         state = PreCallState(
             title = state.title,
@@ -179,6 +189,7 @@ private fun HearthLobby(controller: CallController, state: CallState, answering:
             audioRoute = state.output?.label ?: "Speaker",
             cameraAllowed = state.lenses.isNotEmpty(),
             micOn = state.micOn,
+            micLevel = micLevel,
             cameraOn = state.camOn,
             error = state.error,
             joinLabel = if (answering) "Answer" else if (controller.liveCallExists(state.roomId)) "Join call" else "Start call",
@@ -188,8 +199,8 @@ private fun HearthLobby(controller: CallController, state: CallState, answering:
         onLens = { id -> state.lenses.firstOrNull { it.id == id }?.let(controller::selectLens) },
         onAudioOutput = { audio() },
         // One kind of call: joining with the camera off is the same call with the camera switched off first.
-        onJoinCameraOff = { if (state.camOn) controller.toggleCamera(); controller.go(answer = answering) },
-        onJoin = { controller.go(answer = answering) },
+        onJoinCameraOff = { meter.stop(); if (state.camOn) controller.toggleCamera(); controller.go(answer = answering) },
+        onJoin = { meter.stop(); controller.go(answer = answering) },
         preview = {
             if (state.camOn && state.preview != null) {
                 VideoView(controller.room, state.preview, Modifier.fillMaxSize(), mirror = mirrorSelf && state.lens?.front == true)

@@ -2,6 +2,9 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta3 (19 Dec, test build, not released)
+- The microphone bar before joining a call moves with your voice. It never did: before the call connects there was no sound to measure, so the screen now listens on its own until you join.
+
 ## 1.20.0-beta2 (19 Dec, test build, not released)
 - Nudge, Call and More in a chat's header have finger-sized tap areas, and only the picture and name open the details. A tap a little off a word used to open the details instead.
 - The attach sheet and the emoji, GIF and sticker drawer slide in, follow the finger when dragged down, close when let go far enough, and spring back otherwise.
