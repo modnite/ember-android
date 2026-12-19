@@ -1,6 +1,7 @@
 package org.hearth.ember.ui.hearth.home
 
 import androidx.compose.foundation.background
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Lock
@@ -62,6 +63,11 @@ fun PictureFill(p: Picture, modifier: Modifier = Modifier) {
     }
 }
 
+/** Header looks being compared (che, Dec 19: the faded sky "doesn't feel right"). */
+enum class HeaderStyle { Fade, Bar, White, Band }
+
+val LocalHeaderStyle = androidx.compose.runtime.compositionLocalOf { HeaderStyle.Fade }
+
 /** The sky header shared by Chats and Contacts: my tile, name and status, personal message, an optional word at the right, the search pill. */
 @Composable
 fun SkyHeader(
@@ -69,17 +75,26 @@ fun SkyHeader(
     onStatus: () -> Unit, onMessage: () -> Unit, onPicture: () -> Unit,
     corner: (@Composable () -> Unit)? = null,
 ) {
-    Column(Modifier.fillMaxWidth().sky().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val style = LocalHeaderStyle.current
+    val ink = if (style == HeaderStyle.Bar) Color.White else H.Text
+    val soft = if (style == HeaderStyle.Bar) Color.White.copy(alpha = 0.8f) else H.TextSoft
+    val back = when (style) {
+        HeaderStyle.Fade -> Modifier.sky()
+        HeaderStyle.Bar -> Modifier.background(H.bar)
+        HeaderStyle.White -> Modifier.background(Color.White).drawBehind { drawLine(H.Line, androidx.compose.ui.geometry.Offset(0f, size.height - 0.5f), androidx.compose.ui.geometry.Offset(size.width, size.height - 0.5f), 1.dp.toPx()) }
+        HeaderStyle.Band -> Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(H.Sky2, H.Sky3))).drawBehind { drawLine(H.Line, androidx.compose.ui.geometry.Offset(0f, size.height - 0.5f), androidx.compose.ui.geometry.Offset(size.width, size.height - 0.5f), 1.dp.toPx()) }
+    }
+    Column(Modifier.fillMaxWidth().then(back).statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FramedTile(50.dp, me.presence != Presence.Offline, Modifier.clickable(onClick = onPicture)) { PictureFill(me.picture) }
             Column(Modifier.weight(1f)) {
                 Row(Modifier.clickable(onClick = onStatus), verticalAlignment = Alignment.Bottom) {
-                    Text(me.name, style = H.body.copy(fontSize = 19.sp, lineHeight = 24.sp), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    Text(" (${me.statusWord}) ▾", style = H.body.copy(fontSize = 12.sp, lineHeight = 22.sp), maxLines = 1)
+                    Text(me.name, style = H.body.copy(fontSize = 19.sp, lineHeight = 24.sp, color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Text(" (${me.statusWord}) ▾", style = H.body.copy(fontSize = 12.sp, lineHeight = 22.sp, color = ink), maxLines = 1)
                 }
                 Text(
                     (me.personalMessage.ifEmpty { "Share a quick message" }) + " ▾",
-                    style = H.body.copy(fontSize = 12.5.sp, lineHeight = 17.sp, color = if (me.personalMessage.isEmpty()) H.TextSoft else H.Text),
+                    style = H.body.copy(fontSize = 12.5.sp, lineHeight = 17.sp, color = if (me.personalMessage.isEmpty()) soft else ink),
                     maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.clickable(onClick = onMessage),
                 )
             }

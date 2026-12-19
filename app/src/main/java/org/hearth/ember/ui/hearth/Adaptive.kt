@@ -56,5 +56,10 @@ fun safeEdges(): PaddingValues = LocalSafeEdges.current
 fun sideEdges(): Pair<Dp, Dp> {
     val e = safeEdges()
     val dir = androidx.compose.ui.platform.LocalLayoutDirection.current
-    return e.calculateStartPadding(dir) to e.calculateEndPadding(dir)
+    // A side with a cutout or a side bar gets a little extra room, so words never sit right against the camera hole.
+    val s = e.calculateStartPadding(dir); val t = e.calculateEndPadding(dir)
+    return (if (s > 0.dp) s + CutoutGap else s) to (if (t > 0.dp) t + CutoutGap else t)
 }
+
+/** Breathing room beyond the cutout inset (che, Dec 19: chats in landscape were clipped by the camera hole). */
+val CutoutGap = 12.dp

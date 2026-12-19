@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -44,12 +46,15 @@ class LandscapeShotTest {
 
     /** The S23's punch-hole sits about 26 dp in from the long edge; Android reports a cutout inset of ~30 dp on that side. */
     @Composable
-    private fun S23(content: @Composable () -> Unit) {
-        CompositionLocalProvider(LocalSafeEdges provides PaddingValues(start = 30.dp)) {
+    private fun S23(right: Boolean = false, content: @Composable () -> Unit) {
+        CompositionLocalProvider(LocalSafeEdges provides if (right) PaddingValues(end = 30.dp) else PaddingValues(start = 30.dp)) {
             HearthTheme {
                 Box(Modifier.fillMaxSize()) {
                     content()
-                    Box(Modifier.offset(x = 9.dp, y = 168.dp).size(12.dp).clip(CircleShape).background(Color.Black))
+                    // The camera hole, with a red ring so it is easy to spot in the render.
+                    Box(Modifier.align(if (right) androidx.compose.ui.Alignment.TopEnd else androidx.compose.ui.Alignment.TopStart)
+                        .offset(x = if (right) (-5).dp else 5.dp, y = 164.dp).size(20.dp).clip(CircleShape)
+                        .border(2.dp, Color(0xFFE53935), CircleShape).padding(4.dp).clip(CircleShape).background(Color.Black))
                 }
             }
         }
@@ -66,6 +71,27 @@ class LandscapeShotTest {
 
     @Test fun chatLandscape() = shot("l2-chat", 780, 360) {
         S23 {
+            Column(Modifier.fillMaxSize().background(Color.White)) {
+                ShortChatHeader(ChatHead("mira", "Available", true, Picture(fallback = Color(0xFF6C8EBF)), true, null, true, true), {}, {}, {}, {})
+                Transcript(SampleLines, "mira is writing a message…", modifier = Modifier.weight(1f), attachmentFor = { m ->
+                    if (m.key == "m4") ({ Box(Modifier.width(190.dp).height(90.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Color(0xFFBFE0C8), Color(0xFF8FB89E))))) }) else null
+                })
+                ShortComposer("", {}, {}, {}, {}, {}, {})
+            }
+        }
+    }
+
+    @Test fun chatsLandscapeRight() = shot("l1r-chats", 780, 360) {
+        S23(right = true) {
+            Column(Modifier.fillMaxSize().background(Color.White)) {
+                ShortHomeHeader(me, "", {}, "Search chats and messages", listOf("Chats", "Contacts", "Settings"), 0, {}, {}, {}, onNewChat = {})
+                ChatsList(SampleChats, 2, {}, {}, {}, {}, Modifier.weight(1f), showNewChat = false)
+            }
+        }
+    }
+
+    @Test fun chatLandscapeRight() = shot("l2r-chat", 780, 360) {
+        S23(right = true) {
             Column(Modifier.fillMaxSize().background(Color.White)) {
                 ShortChatHeader(ChatHead("mira", "Available", true, Picture(fallback = Color(0xFF6C8EBF)), true, null, true, true), {}, {}, {}, {})
                 Transcript(SampleLines, "mira is writing a message…", modifier = Modifier.weight(1f), attachmentFor = { m ->
