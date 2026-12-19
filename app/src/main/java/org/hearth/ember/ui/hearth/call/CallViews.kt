@@ -29,7 +29,6 @@ import androidx.compose.material.icons.filled.Call
 import androidx.compose.material.icons.filled.CallEnd
 import androidx.compose.material.icons.filled.Mic
 import androidx.compose.material.icons.filled.MicOff
-import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.filled.VideocamOff
 import androidx.compose.material3.Icon
@@ -170,7 +169,6 @@ fun InCallView(
     onMute: () -> Unit,
     onCamera: () -> Unit,
     onAudio: () -> Unit,
-    onPip: () -> Unit,
     onLeave: () -> Unit,
     modifier: Modifier = Modifier,
     /** Draws a participant's video over the tile; leave empty for the plain tile. */
@@ -202,7 +200,6 @@ fun InCallView(
             if (state.cameraOn) RoundCallButton("Camera", Icons.Filled.Videocam, PanelEdge, 56.dp, onCamera)
             else RoundCallButton("Camera", Icons.Filled.VideocamOff, PanelEdge, 56.dp, onCamera)
             RoundCallButton("Audio", Icons.AutoMirrored.Filled.VolumeUp, PanelEdge, 56.dp, onAudio)
-            if (state.pipAvailable) RoundCallButton("PiP", Icons.Filled.PictureInPictureAlt, PanelEdge, 56.dp, onPip)
             RoundCallButton("Leave", Icons.Filled.CallEnd, RedDecline, 56.dp, onLeave)
         }
     }

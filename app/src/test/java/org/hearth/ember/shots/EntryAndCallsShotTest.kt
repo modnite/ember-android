@@ -86,7 +86,7 @@ class EntryAndCallsShotTest {
                     ),
                     elapsedSeconds = 252, notice = "jonas's battery is at 15%",
                 ),
-                {}, {}, {}, {}, {}, {}, {}, {}, {}, {},
+                {}, {}, {}, {}, {}, {}, {}, {}, {},
             )
         }
     }

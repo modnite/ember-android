@@ -49,7 +49,6 @@ data class InCallState(
     val sharingScreen: Boolean = false,
     val fitVideo: Boolean = true,
     val qualityLabel: String = "Everyday",
-    val pipAvailable: Boolean = true,
 ) {
     val connected: Int get() = participants.size
     val elapsedText: String
