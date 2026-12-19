@@ -152,7 +152,6 @@ import org.hearth.ember.ui.hearth.fitFor
 import org.hearth.ember.ui.hearth.pictureOf
 import org.hearth.ember.ui.hearth.sideEdges
 import org.hearth.ember.ui.hearth.statusWord
-import org.hearth.ember.ui.hearth.wall
 import org.hearth.ember.ui.sameDay
 import java.io.File
 
@@ -336,21 +335,23 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
     }
 
     // Follow the newest message only while the reader is at the bottom; scrolling up pauses it, coming back resumes it.
+    // The transcript list is drawn newest first from the bottom (Transcript uses reverseLayout, as the old ChatScreen did): item 0 is the newest
+    // line, so the bottom stays anchored when the keyboard opens, the screen turns, or the chat comes back from its details.
     var following by remember(roomId) { mutableStateOf(true) }
-    val atBottom by remember { derivedStateOf { !listState.canScrollForward } }
+    val atBottom by remember { derivedStateOf { listState.firstVisibleItemIndex == 0 && listState.firstVisibleItemScrollOffset == 0 } }
     LaunchedEffect(listState.isScrollInProgress) { if (!listState.isScrollInProgress) following = atBottom }
     val newestKey = lines.lastOrNull()?.key
     LaunchedEffect(newestKey, uploading, following) {
-        if (following && !listState.isScrollInProgress && lines.isNotEmpty()) listState.scrollToItem(lines.lastIndex)
+        if (following && !listState.isScrollInProgress && lines.isNotEmpty()) listState.scrollToItem(0)
     }
-    LaunchedEffect(listState, messages.size) {
-        snapshotFlow { listState.firstVisibleItemIndex }.collect { first ->
-            if (messages.isNotEmpty() && first <= 4) app.repo.loadOlder(roomId)
+    LaunchedEffect(listState, lines.size) {
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }.collect { oldestShown ->
+            if (messages.isNotEmpty() && oldestShown >= lines.size - 5) app.repo.loadOlder(roomId)
         }
     }
     fun jumpTo(id: String) {
         val target = lines.indexOfFirst { it is Line.Msg && it.key == id }
-        if (target >= 0) scope.launch { following = false; listState.animateScrollToItem(target); highlight = id; delay(1200); highlight = null }
+        if (target >= 0) scope.launch { following = false; listState.animateScrollToItem(lines.lastIndex - target); highlight = id; delay(1200); highlight = null }
     }
 
     // Pictures, videos and files wait for a look before they go: from the gallery, the camera or the file picker.
@@ -446,6 +447,12 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
 
     val pickedMessages = remember(messages, picked) { picked.mapNotNull { byId[it] } }
 
+    // Calls are a server feature: /api/server/info lists it under features (the sign-in screen reads the same list). Hide Call only when the
+    // server says calls are off; a server that cannot be reached, or does not list it, keeps Call as before.
+    val callsOff by produceState(CallsFeature.offFor(server), server) {
+        value = runCatching { app.api.serverInfo() }.getOrNull()?.let { CallsFeature.remember(server, it.features["calls"] == false) } ?: CallsFeature.offFor(server)
+    }
+
     // The header's facts.
     val other = room?.other(meId)?.let { users[it.id] ?: it }
     val head = if (room == null) null else ChatHead(
@@ -455,7 +462,7 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
         picture = pictureOf(room.copy(members = room.members.map { users[it.id] ?: it }), meId, server),
         encrypted = room.encrypted,
         line = if (room.isDm) other?.statusMessage?.ifBlank { null } else "${room.members.size} members",
-        canCall = true, showNudge = nudgeInBar,
+        canCall = !callsOff, showNudge = nudgeInBar,
     )
     val typingLine = when {
         typers.isEmpty() -> null
@@ -473,7 +480,10 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
     val wallPhoto = remember(wallChoice, wallVersion) {
         if (wallChoice == Wallpapers.PHOTO) android.graphics.BitmapFactory.decodeFile(Wallpapers.photoFile(context).path)?.asImageBitmap() else null
     }
-    val wallModifier = if (wallPhoto != null) Modifier.drawBehind { paintWallpaper(Wallpapers.PHOTO, false, wallPhoto, wallDim, H.Accent, H.Wall) } else Modifier.wall()
+    val wallDoodles by app.prefs.doodles.collectAsState()
+    val accentArgb by app.prefs.accent.collectAsState()
+    val wallInk = accentArgb?.let { Color(it) } ?: H.Accent
+    val wallModifier = Modifier.drawBehind { hearthWallpaper(wallChoice, wallDoodles, wallPhoto, wallDim, wallInk) }
 
     BoxWithConstraints(Modifier.fillMaxSize().background(H.Wall)) {
         val fit = fitFor(maxWidth, maxHeight)
@@ -506,7 +516,7 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                 if (!atBottom && lines.isNotEmpty()) Box(
                     Modifier.align(Alignment.BottomEnd).padding(end = 14.dp + sideEdges().second, bottom = 12.dp).size(38.dp).clip(CircleShape)
                         .background(Color.White).border(1.dp, H.InLine, CircleShape)
-                        .clickable { following = true; scope.launch { listState.animateScrollToItem(lines.lastIndex) } },
+                        .clickable { following = true; scope.launch { listState.animateScrollToItem(0) } },
                     contentAlignment = Alignment.Center,
                 ) { Text("↓", style = H.bold.copy(color = H.Section, fontSize = 18.sp)) }
             }
@@ -536,11 +546,17 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                 val single = pickedMessages.singleOrNull()
                 val canDelete = pickedMessages.any { it.userId == meId && it.deletedAt == null }
                 val actions = if (single != null && single.deletedAt == null) actionsFor(app, single, roomId, meId, pinnedIds) else emptyList()
-                // The menu goes under the picked bubble, or at the top when the bubble is low down.
-                val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == single?.id }
-                val itemTop = item?.let { with(density) { it.offset.toDp() } }
-                val itemBottom = item?.let { with(density) { (it.offset + it.size).toDp() } }
-                val menuTop = 51.dp + if (itemTop == null || itemBottom == null || itemTop > viewportHeight / 3) 8.dp else itemBottom + 8.dp
+                // The menu sits next to the picked bubble (under it, or over it when there is no room below). The transcript is drawn from the
+                // bottom (reverseLayout), so an item's offset counts up from the bottom edge of the list; turn it into a distance from the top.
+                val info = listState.layoutInfo
+                val item = info.visibleItemsInfo.firstOrNull { it.key == single?.id }
+                val anchor = item?.let {
+                    val listH = info.viewportSize.height
+                    val fromBottom = it.offset - info.viewportStartOffset
+                    val topPx = (listH - fromBottom - it.size).coerceIn(0, listH)
+                    val bottomPx = (listH - fromBottom).coerceIn(0, listH)
+                    with(density) { BubbleAnchor(topPx.toDp(), bottomPx.toDp(), single?.userId == meId) }
+                }
                 MessageActionsView(
                     selectedCount = pickedMessages.size,
                     reactions = if (single != null && single.deletedAt == null) quick else emptyList(),
@@ -576,7 +592,7 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                             "Delete" -> confirmDelete = listOf(m)
                         }
                     },
-                    modifier = Modifier.weight(1f), menuTop = menuTop,
+                    modifier = Modifier.weight(1f), menuTop = 59.dp, anchor = anchor,
                     behind = { TranscriptArea(Modifier.fillMaxSize()) },
                 )
             } else {
@@ -984,10 +1000,11 @@ private fun Bar(fraction: Float, modifier: Modifier) {
 @Composable
 private fun UploadStrip(done: Long, total: Long, modifier: Modifier) {
     val known = total > 0L
+    val (s0, s1) = sideEdges()
     Row(
         modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.95f)).drawBehind {
             drawLine(H.Line, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height), 1.dp.toPx())
-        }.padding(horizontal = 12.dp, vertical = 6.dp),
+        }.padding(start = 12.dp + s0, end = 12.dp + s1, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Text("Sending", style = H.tiny)
@@ -1027,7 +1044,8 @@ private fun RecordingRow(recorder: VoiceRecorder, onDiscard: () -> Unit, onSend:
 /** Shown in place of the message box in an encrypted chat this phone cannot read yet. */
 @Composable
 private fun EncryptionGate(status: org.hearth.ember.data.E2eeStatus, onTry: (createKey: Boolean) -> Unit) {
-    Box(Modifier.fillMaxWidth().background(H.composer).navigationBarsPadding().padding(12.dp)) {
+    val (s0, s1) = sideEdges()
+    Box(Modifier.fillMaxWidth().background(H.composer).navigationBarsPadding().padding(start = 12.dp + s0, end = 12.dp + s1, top = 12.dp, bottom = 12.dp)) {
         HearthCard {
             Text(
                 when (status) {
@@ -1223,4 +1241,24 @@ private fun buzz(context: Context) {
     val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator ?: return
     if (android.os.Build.VERSION.SDK_INT >= 26) vibrator.vibrate(android.os.VibrationEffect.createWaveform(longArrayOf(0, 90, 60, 90, 60, 160), -1))
     else @Suppress("DEPRECATION") vibrator.vibrate(longArrayOf(0, 90, 60, 90, 60, 160), -1)
+}
+
+/** What each server last said about calls, kept for the life of the process so a chat opens with the right header straight away. */
+private object CallsFeature {
+    private val off = java.util.concurrent.ConcurrentHashMap<String, Boolean>()
+    fun offFor(server: String): Boolean = off[server] == true
+    fun remember(server: String, isOff: Boolean): Boolean { off[server] = isOff; return isOff }
+}
+
+/**
+ * The chat wallpaper in Hearth style, from the same prefs the Appearance page sets: "default" is the board's .wall sky wash, "accent" a light
+ * wash of the accent colour, "photo" the saved photo. The old doodles (ui/chat/Wallpaper.kt) go over either wash when switched on, in the
+ * accent colour, and the dimming darkens everything. A photo that is missing falls back to the sky wash.
+ */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.hearthWallpaper(choice: String, doodles: Boolean, photo: androidx.compose.ui.graphics.ImageBitmap?, dim: Int, ink: Color) {
+    if (choice == Wallpapers.PHOTO && photo != null) { paintWallpaper(Wallpapers.PHOTO, false, photo, dim, ink, H.Wall); return }
+    if (choice == Wallpapers.ACCENT) drawRect(org.hearth.ember.ui.chat.washColor(Wallpapers.ACCENT, ink, Color.White))
+    else drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to H.Wall, 0.4f to Color.White))
+    // paintWallpaper with a see-through light background draws only the doodles and the dimming over the wash above.
+    paintWallpaper(Wallpapers.DEFAULT, doodles, null, dim, ink, Color.White.copy(alpha = 0f))
 }

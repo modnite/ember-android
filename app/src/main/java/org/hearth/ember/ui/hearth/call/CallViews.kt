@@ -23,6 +23,9 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -72,7 +75,7 @@ fun IncomingCallView(state: IncomingCallState, onDecline: () -> Unit, onAnswer: 
     // A phone on its side has little height: the picture and the gaps shrink so Answer and Decline stay on screen.
     val short = maxHeight < 480.dp
     Column(
-        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
+        Modifier.fillMaxSize().statusBarsPadding().windowInsetsPadding(BottomBar).padding(sideInsets()),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(if (short) 16.dp else 120.dp))
@@ -124,23 +127,18 @@ fun PreCallView(
     BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF27303F), H.Dark)))) {
         // Short windows (a phone on its side) give the preview what is left after the controls.
         val previewHeight = (maxHeight - 300.dp).coerceIn(110.dp, 330.dp)
-        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(sideInsets())) {
+        Column(Modifier.fillMaxSize().statusBarsPadding().windowInsetsPadding(BottomBar).padding(sideInsets())) {
             Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(32.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBackIos, "Back", tint = H.DarkText, modifier = Modifier.size(12.dp))
                 }
                 Text(state.title, style = H.bold.copy(color = H.DarkText), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            val lens = state.lenses.firstOrNull { it.id == state.selectedLensId }
             Box(
                 Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth().height(previewHeight).clip(RoundedCornerShape(20.dp))
                     .background(PanelDark).border(2.dp, H.Accent, RoundedCornerShape(20.dp)),
             ) {
                 preview()
-                if (lens != null && state.cameraOn) Text(
-                    "Camera preview · ${if (lens.front) "front" else "rear"} lens",
-                    style = H.body.copy(fontSize = 12.sp, lineHeight = 16.sp, color = H.DarkText), modifier = Modifier.align(Alignment.BottomStart).padding(12.dp),
-                )
             }
             if (state.lenses.size > 1 && state.cameraOn) Row(
                 Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
@@ -183,7 +181,11 @@ fun PreCallView(
     }
 }
 
-/** Room at the sides for the camera cutout and side bars (a phone on its side). */
+/** The navigation bar when it runs along the bottom; at the sides it is already in [sideInsets], so it is not counted twice. */
+private val BottomBar: androidx.compose.foundation.layout.WindowInsets
+    @Composable get() = androidx.compose.foundation.layout.WindowInsets.navigationBars.only(androidx.compose.foundation.layout.WindowInsetsSides.Bottom)
+
+/** Room at the sides for the camera cutout and side bars (a phone on its side), on both sides. */
 @Composable
 private fun sideInsets(): PaddingValues {
     val (start, end) = org.hearth.ember.ui.hearth.sideEdges()
@@ -242,13 +244,13 @@ fun InCallView(
             RoundCallButton("Audio", Icons.AutoMirrored.Filled.VolumeUp, PanelEdge, size, onAudio)
             RoundCallButton("Leave", Icons.Filled.CallEnd, RedDecline, size, onLeave)
         }
-        if (!short) Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+        if (!short) Column(Modifier.fillMaxSize().statusBarsPadding().windowInsetsPadding(BottomBar).padding(sideInsets())) {
             header(Modifier.padding(horizontal = 12.dp, vertical = 10.dp))
             if (state.notice != null) NoticeStrip(state.notice, onClose = onDismissNotice)
             Tiles(state.participants, state.featuredId, video, onTileClick, onTileLongClick, false, Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) { pills() }
             Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 14.dp, bottom = 26.dp), horizontalArrangement = Arrangement.SpaceAround) { buttons(56.dp) }
-        } else Row(Modifier.fillMaxSize().padding(org.hearth.ember.ui.hearth.safeEdges()).navigationBarsPadding()) {
+        } else Row(Modifier.fillMaxSize().padding(org.hearth.ember.ui.hearth.safeEdges()).windowInsetsPadding(BottomBar)) {
             // A phone on its side: one row across the top, the tiles under it, the round buttons standing at the right edge.
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
