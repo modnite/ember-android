@@ -74,6 +74,14 @@ class WebDav(private val client: OkHttpClient, url: String, private val user: St
         }
     }
 
+    /** Make this folder if it is not there yet (a server that already has it answers 405). */
+    fun makeFolder() {
+        need()
+        client.newCall(request("$base/").method("MKCOL", null).build()).execute().use { r ->
+            if (!r.isSuccessful && r.code != 405 && r.code != 301) fail(r.code, r.message)
+        }
+    }
+
     fun latest(): ByteArray {
         need()
         val listing = client.newCall(request("$base/").header("Depth", "1").method("PROPFIND", "".toRequestBody("text/xml".toMediaType())).build()).execute().use { r ->

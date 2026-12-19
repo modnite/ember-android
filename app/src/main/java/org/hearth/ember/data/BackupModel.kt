@@ -62,7 +62,7 @@ class BackupKeyResponse(val key: String, val id: String)
 
 /** What the last backup to a destination did. */
 @Serializable
-data class BackupRun(val at: Long, val ok: Boolean, val message: String, val bytes: Long = 0)
+data class BackupRun(val at: Long, val ok: Boolean, val message: String, val bytes: Long = 0, val tookMs: Long = 0)
 
 /** A file found in a backup destination. */
 data class RemoteEntry(val name: String, val modified: Long, val size: Long)
@@ -245,6 +245,19 @@ class BackupSettings(context: Context) {
         set(v) { prefs.edit().putString("runs", json.encodeToString(MapSerializer(String.serializer(), BackupRun.serializer()), v)).apply(); changed() }
 
     fun record(destination: String, run: BackupRun) { lastRuns = lastRuns + (destination to run) }
+
+    /** When the alarm for the next automatic backup is set to ring (0 when none is). */
+    var nextAt: Long
+        get() = prefs.getLong("nextAt", 0L)
+        set(v) { prefs.edit().putLong("nextAt", v).apply(); changed() }
+
+    /**
+     * When the backup that is running started, 0 when none is. Written before a backup starts and cleared when it ends however it ends, so a
+     * value found when the app starts means Android ended the app in the middle of one: that is recorded as a failure (see BackupService).
+     */
+    var runningSince: Long
+        get() = prefs.getLong("runningSince", 0L)
+        set(v) { prefs.edit().putLong("runningSince", v).commit() }
 
 
 }

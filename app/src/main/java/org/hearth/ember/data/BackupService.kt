@@ -148,7 +148,7 @@ class BackupService(private val app: EmberApp, private val context: Context) {
         else -> DavTarget(app.client, d)
     }
 
-    private fun workDir() = File(context.cacheDir, "backups").also { it.mkdirs(); it.listFiles()?.forEach { f -> f.delete() } }
+    private fun workDir() = File(context.cacheDir, "backups").also { it.deleteRecursively(); it.mkdirs() }
 
     /** Back up now to every destination. One destination failing does not stop the others; each gets its own result, remembered for the settings page. */
     /** [force] makes a fresh chat archive even when no chat changed: "Back up now" always gives a complete backup, only the scheduled ones skip an archive that would be identical. */
@@ -156,46 +156,87 @@ class BackupService(private val app: EmberApp, private val context: Context) {
         // What this backup is doing is published for every screen to show, and the running job is kept so Cancel can stop it.
         val progress: (String) -> Unit = { text -> _activity.value = BackupActivity(false, text, true); onProgress(text) }
         activeJob = currentCoroutineContext()[kotlinx.coroutines.Job]
-        progress("Starting…")
+        progress("Starting\u2026")
         val destinations = settings.destinations
-        if (destinations.isEmpty()) throw BackupException("Add a place to back up to first.")
-        val key = key()
+        if (destinations.isEmpty()) { activeJob = null; _activity.value = null; throw BackupException("Add a place to back up to first.") }
         val now = System.currentTimeMillis()
+        settings.runningSince = now
         val dir = workDir()
         try {
-            progress("Preparing…")
+            val key = key()
+            progress("Preparing\u2026")
             val core = File(dir, BackupNames.core(now)).also { it.writeBytes(make(key)) }
-            // The archive is the big one. When no chat has anything new since the last complete one (and a week has not gone by) it is not made again.
+            // The archive (the chats as text) is made again only when a chat has something new since the last complete one (or a week went by),
+            // or a place has not had a good backup yet.
             val stamp = archiveStamp()
-            val unchanged = !force && settings.includeHistory && stamp == settings.archiveStamp && stamp.isNotEmpty() && settings.lastRuns.values.all { it.ok }
+            val runs = settings.lastRuns
+            val unchanged = !force && settings.includeHistory && stamp == settings.archiveStamp && stamp.isNotEmpty() && destinations.all { runs[it.id]?.ok == true }
+            val cipher = ArchiveCipher.keyed(key.bytes, key.id, envelopeFor(key))
+            val history = HistoryArchive(app)
+            var media: List<HistoryArchive.MediaRef>? = null
             val archive = if (settings.includeHistory && !unchanged) File(dir, BackupNames.archive(now)).also {
-                HistoryArchive(app).build(it, ArchiveCipher.keyed(key.bytes, key.id, envelopeFor(key)), settings.includeMedia, progress)
+                media = history.build(it, cipher, settings.includeMedia, progress).takeIf { settings.includeMedia }
             } else null
+            val mediaCache = File(dir, "media").also { it.mkdirs() }
             val results = destinations.map { d ->
                 currentCoroutineContext().ensureActive()
-                val run = runCatching {
-                    progress("Saving to ${d.label}…")
+                val started = System.currentTimeMillis()
+                val run = try {
+                    progress("Saving to ${d.label}\u2026")
                     val t = target(d)
                     t.put(core.name, core)
                     archive?.let { t.put(it.name, it) }
+                    // The pictures and files: each kept once in the place, so only new ones travel.
+                    val (sent, lost) = media?.let { history.syncMedia(t.media(), it, cipher, mediaCache, progress) } ?: (0 to 0)
                     prune(t)
-                    BackupRun(now, true, when {
+                    BackupRun(now, lost == 0, when {
+                        lost > 0 -> "Backed up, but $lost ${if (lost == 1) "picture or file" else "pictures and files"} could not be downloaded from the server."
                         !settings.includeHistory -> "Backed up key and settings only. Chat history is switched off."
                         unchanged -> "Backed up. No chat changed since the last archive, so that one was kept."
+                        sent > 0 -> "Backed up, with $sent new ${if (sent == 1) "picture or file" else "pictures and files"}"
                         else -> "Backed up"
-                    }, core.length() + (archive?.length() ?: if (settings.includeHistory) settings.archiveBytes else 0L))
-                }.getOrElse { if (it is kotlinx.coroutines.CancellationException) throw it; BackupRun(now, false, it.message ?: "The backup failed.") }
+                    }, core.length() + (archive?.length() ?: if (settings.includeHistory) settings.archiveBytes else 0L), System.currentTimeMillis() - started)
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) {
+                    BackupRun(now, false, e.message ?: "The backup failed.", tookMs = System.currentTimeMillis() - started)
+                }
                 settings.record(d.id, run)
                 d to run
             }
             if (archive != null && results.all { it.second.ok }) { settings.archiveStamp = stamp; settings.archiveAt = now; settings.archiveBytes = archive.length() }
             results
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Nothing reached any place (no key, the chats could not be read): every place shows why, so a failure is never silent.
+            val reason = e.message ?: "The backup failed."
+            for (d in destinations) settings.record(d.id, BackupRun(now, false, reason, tookMs = System.currentTimeMillis() - now))
+            throw if (e is BackupException) e else BackupException(reason)
         } finally {
+            settings.runningSince = 0L
             activeJob = null
             _activity.value = null
-            dir.listFiles()?.forEach { it.delete() }
+            dir.deleteRecursively()
         }
     } }
+
+    /**
+     * Called when the app starts: a backup that was running when Android ended the app never got to say how it went. Each place it did not
+     * reach is marked failed, and the notification says so. True when one was found.
+     */
+    fun noteInterrupted(): Boolean {
+        // A backup that is running now (the alarm that started this process) is not an interrupted one.
+        if (!runLock.tryLock()) return false
+        try { return noteInterruptedLocked() } finally { runLock.unlock() }
+    }
+
+    private fun noteInterruptedLocked(): Boolean {
+        val since = settings.runningSince
+        if (since == 0L) return false
+        settings.runningSince = 0L
+        val runs = settings.lastRuns
+        for (d in settings.destinations) if ((runs[d.id]?.at ?: 0L) < since) settings.record(d.id, BackupRun(since, false, "Android stopped the backup before it finished."))
+        return true
+    }
 
     /** Two backups at once would share one working folder: a second waits for the first. */
     private val runLock = kotlinx.coroutines.sync.Mutex()

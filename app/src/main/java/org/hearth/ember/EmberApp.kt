@@ -74,7 +74,11 @@ class EmberApp : Application(), ImageLoaderFactory {
         org.hearth.ember.data.UpdateWorker.schedule(this)
         // An old "update ready" notice does not outlive the update itself.
         if (!org.hearth.ember.data.Versions.isNewer(updater.lastNotified, BuildConfig.VERSION_NAME)) org.hearth.ember.data.UpdateNotice.clear(this)
-        scope.launch(kotlinx.coroutines.Dispatchers.Default) { org.hearth.ember.data.BackupScheduler.apply(this@EmberApp, backup.settings) }
+        scope.launch(kotlinx.coroutines.Dispatchers.Default) {
+            // A backup Android ended half way is recorded and announced, then the alarm for the next one is set.
+            if (backup.noteInterrupted()) org.hearth.ember.data.BackupProblem.show(this@EmberApp, "Android stopped the backup before it finished. Tap Try again, or it runs again at the next scheduled time.")
+            org.hearth.ember.data.BackupScheduler.apply(this@EmberApp, backup.settings)
+        }
         scope.launch { repo.ring.collect { if (it != null) ringer.start() else ringer.stop() } }
         // A nudge reaches you wherever you are in the app, not only in the chat it came from: the phone buzzes and plays the sound (louder, and on the
         // loudspeaker, during a call: someone whose phone is put down in the house can then be found). In the open chat itself the chat does it.
