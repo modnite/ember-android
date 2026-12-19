@@ -236,7 +236,7 @@ private fun AppearanceBinder(nav: NavHostController) {
         onReset = {
             app.prefs.setTheme(ThemeMode.System); app.prefs.setDynamicColor(false); app.prefs.setAccent(null)
             app.prefs.setSaysCue(null); app.prefs.setPictureTiles(null); app.prefs.setCompactRows(null)
-            app.prefs.setWallpaper(Wallpapers.DEFAULT); app.prefs.setDoodles(false); app.prefs.setWallpaperDim(0)
+            app.prefs.setWallpaper(Wallpapers.DEFAULT); app.prefs.setDoodles(true); app.prefs.setWallpaperDim(0)
         },
     )
 

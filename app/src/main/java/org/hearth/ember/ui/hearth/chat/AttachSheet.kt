@@ -43,7 +43,7 @@ fun AttachSheet(
     val drag = rememberSheetDrag(onDismiss)
     Box(modifier.fillMaxSize()) {
         behind()
-        Box(Modifier.fillMaxSize().padding(top = 51.dp).graphicsLayer { alpha = drag.shown }.background(H.Scrim).clickable { drag.dismiss() })
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = drag.shown }.background(H.Scrim).clickable { drag.dismiss() })
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().sheetOffset(drag).sheetHandle(drag).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(H.Surface)
                 .navigationBarsPadding().padding(start = 16.dp + sideEdges().first, end = 16.dp + sideEdges().second, top = 14.dp, bottom = 28.dp),

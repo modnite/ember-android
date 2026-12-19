@@ -878,24 +878,26 @@ private fun lineOf(
         key = m.id, mine = mine, who = if (!first) null else if (org.hearth.ember.ui.hearth.HearthLook.says) (if (mine) "You say:" else "$name says:") else if (!mine && !room.isDm) name else null,
         text = text, time = clockTime(m.createdAt), ticks = ticks, edited = m.editedAt != null && m.deletedAt == null,
         forwarded = m.forwarded, pinned = pinned, quote = quote, chips = chips, selected = selected, deleted = m.deletedAt != null,
-        rich = if (!encrypted && text.isNotEmpty()) richText(text, if (room.isDm) emptyList() else room.members.map { users[it.id] ?: it }, meId) else null,
+        rich = if (!encrypted && text.isNotEmpty()) richText(text, if (room.isDm) emptyList() else room.members.map { users[it.id] ?: it }, meId, mine) else null,
         bare = m.deletedAt == null && text.isBlank() && quote == null && !m.forwarded && m.attachments.isNotEmpty() && m.attachments.all { it.isSticker },
     )
 }
 
 /** The words with links that open and @names that stand out (yours more). */
-private fun richText(text: String, members: List<User>, meId: String): AnnotatedString = buildAnnotatedString {
+private fun richText(text: String, members: List<User>, meId: String, mine: Boolean = false): AnnotatedString = buildAnnotatedString {
+    // In my own bubble the accent-tinted link colour would sit on the same tint, so links and names there take the bubble's ink.
+    val linkInk = if (mine) H.OutText else H.Link
     fun plain(part: String) {
         for (piece in Mentions.split(part, members)) {
             val person = piece.person
             if (person == null) append(piece.text)
-            else withStyle(SpanStyle(color = H.Link, fontWeight = FontWeight.SemiBold, background = if (person.id == meId) H.SelBottom else Color.Unspecified)) { append(piece.text) }
+            else withStyle(SpanStyle(color = linkInk, fontWeight = FontWeight.SemiBold, background = if (person.id == meId) H.SelBottom else Color.Unspecified)) { append(piece.text) }
         }
     }
     var last = 0
     for (match in UrlPattern.findAll(text)) {
         plain(text.substring(last, match.range.first))
-        withLink(LinkAnnotation.Url(match.value, TextLinkStyles(SpanStyle(color = H.Link, textDecoration = TextDecoration.Underline)))) { append(match.value) }
+        withLink(LinkAnnotation.Url(match.value, TextLinkStyles(SpanStyle(color = linkInk, textDecoration = TextDecoration.Underline)))) { append(match.value) }
         last = match.range.last + 1
     }
     plain(text.substring(last))

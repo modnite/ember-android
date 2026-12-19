@@ -2,6 +2,11 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta5 (19 Dec, test build, not released)
+- Links and names in your own bubbles use the bubble's text colour, so they stay readable with any accent.
+- The attach sheet dims the whole screen, the strip behind the status bar too.
+- Reset to Hearth defaults leaves the wallpaper doodles on, as a fresh install has them.
+
 ## 1.20.0-beta4 (19 Dec, test build, not released)
 - Appearance works on the new screens: Light, Dark and Black themes, the accent colour and "Use phone colours" now colour the headers, bubbles, buttons, tabs and lists together, in the Hearth look.
 - "Name says:" lines, framed picture tiles and Compact density take effect. With tiles off, pictures are plain with a small status square.
