@@ -71,7 +71,12 @@ private fun Picture(bytes: ByteArray?, modifier: Modifier) {
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun SignalPicker(signal: SignalStickers, query: String, tile: Dp, gridMax: Dp, onSend: (ByteArray, String, String) -> Unit, onKeep: (ByteArray) -> Unit) {
+fun SignalPicker(
+    signal: SignalStickers, query: String, tile: Dp, gridMax: Dp, onSend: (ByteArray, String, String) -> Unit, onKeep: (ByteArray) -> Unit,
+    /** With these the open pack has an Add / Remove button and press-and-hold favourites go to the account (by reference). */
+    followed: ((String) -> Boolean)? = null, onFollow: ((SignalPack, String, Boolean) -> Unit)? = null,
+    onFavourite: ((SignalPack, Int, String) -> Unit)? = null,
+) {
     var open by remember { mutableStateOf<SignalPack?>(null) }
     var packs by remember { mutableStateOf<Packs>(Packs.Loading) }
     LaunchedEffect(query) {
@@ -97,6 +102,12 @@ fun SignalPicker(signal: SignalStickers, query: String, tile: Dp, gridMax: Dp, o
                 Text(manifest?.title?.ifBlank { null } ?: "Sticker pack", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 manifest?.author?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
             }
+            if (followed != null && onFollow != null && manifest != null) {
+                val on = followed(pack.id)
+                org.hearth.ember.ui.hearth.PillButton(if (on) "Remove" else "Add", if (on) org.hearth.ember.ui.hearth.ButtonKind.Plain else org.hearth.ember.ui.hearth.ButtonKind.Primary, Modifier.padding(end = 8.dp)) {
+                    onFollow(pack, manifest.title, !on)
+                }
+            }
         }
         val stickers = manifest?.stickers
         val failed = loaded?.exceptionOrNull()
@@ -121,7 +132,7 @@ fun SignalPicker(signal: SignalStickers, query: String, tile: Dp, gridMax: Dp, o
                 else Picture(b, Modifier.size(tile).clip(RoundedCornerShape(14.dp)).combinedClickable(
                     enabled = b != null,
                     onClick = { if (b != null) onSend(b, "sticker-signal-${pack.id.take(8)}-${s.id}.${SignalFormat.extension(b)}", if (SignalFormat.extension(b) == "png") "image/png" else "image/webp") },
-                    onLongClick = { if (b != null) onKeep(b) },
+                    onLongClick = { if (onFavourite != null) onFavourite(pack, s.id, s.emoji) else if (b != null) onKeep(b) },
                 ))
             }
         }

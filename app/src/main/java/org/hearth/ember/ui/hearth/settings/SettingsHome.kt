@@ -73,7 +73,7 @@ fun SettingsHomeView(
             SettingRow("Notifications and sounds", onClick = onNotifications)
             SettingRow("Appearance", onClick = onAppearance)
             SettingRow("Chats and calls", onClick = onChatsAndCalls)
-            SettingRow("GIFs and stickers", onClick = onGifs)
+            SettingRow("Stickers", onClick = onGifs)
             CapsTitle("Account and security")
             SettingRow("Username and password", onClick = onAccount)
             SettingRow("Two-step sign-in", onClick = onTwoStep)

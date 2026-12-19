@@ -1,83 +1,47 @@
 package org.hearth.ember
 
+import org.hearth.ember.data.EmberJson
+import org.hearth.ember.data.GifPage
 import org.hearth.ember.data.MediaKind
-import org.hearth.ember.data.OnlineItem
 import org.hearth.ember.data.OnlineMedia
 import org.hearth.ember.data.OnlineParsing
+import org.hearth.ember.data.ServerStickers
+import org.hearth.ember.data.StickerState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 class OnlineParsingTest {
-    private val giphy = """{"data":[
-        {"id":"abc","title":"cat","images":{
-          "fixed_width_small":{"url":"https://m/abc/100w.gif","webp":"https://m/abc/100w.webp"},
-          "fixed_width":{"url":"https://m/abc/200w.gif","webp":"https://m/abc/200w.webp"},
-          "fixed_height":{"url":"https://m/abc/200.gif","webp":"https://m/abc/200.webp"},
-          "downsized_medium":{"url":"https://m/abc/giphy.gif"},
-          "original":{"url":"https://m/abc/original.gif"}}},
-        {"id":"nowebp","title":"x","images":{"fixed_height":{"url":"https://m/n/200.gif"},"original":{"url":"https://m/n/o.gif"}}},
-        {"title":"no id"}],"meta":{"status":200}}"""
+    private val page = EmberJson.decodeFromString<GifPage>(
+        """{"items":[
+            {"id":"cat-wave","title":"Cat wave","preview":{"url":"https://static.klipy.com/a-sm.webp","width":100,"height":75},"full":{"url":"https://static.klipy.com/a.gif","width":200,"height":150,"mime":"image/gif"}},
+            {"id":"sticker","preview":{"url":"https://static.klipy.com/s.webp"},"full":{"url":"https://static.klipy.com/s.webp","mime":"image/webp"}},
+            {"id":"bad","preview":{"url":"http://insecure/x.gif"},"full":{"url":"http://insecure/x.gif"}}
+        ],"page":1,"hasNext":true}""",
+    )
 
-    @Test fun giphyGifsUseTheMediumGif() {
-        val items = OnlineParsing.giphy(giphy, MediaKind.Gif)
-        assertEquals(listOf("abc", "nowebp"), items.map { it.id })
-        assertEquals("https://m/abc/giphy.gif", items[0].sendUrl)
-        assertEquals("https://m/abc/100w.gif", items[0].previewUrl)
+    @Test fun serverResultsBecomeItems() {
+        val items = OnlineParsing.hearth(page, MediaKind.Gif)
+        assertEquals(listOf("cat-wave", "sticker"), items.map { it.id })
         assertEquals("gif", items[0].ext)
-        assertEquals("https://m/n/200.gif", items[1].sendUrl)
+        assertEquals("webp", items[1].ext)
+        assertEquals("sticker-sticker.webp", OnlineMedia.fileName(items[1], MediaKind.Sticker))
+        assertEquals("image/webp", OnlineMedia.mime(items[1]))
     }
 
-    @Test fun giphyStickersAreAnimatedWebpAndSkipWhatHasNone() {
-        val items = OnlineParsing.giphy(giphy, MediaKind.Sticker)
-        assertEquals(listOf("abc"), items.map { it.id })
-        assertEquals("https://m/abc/200.webp", items[0].sendUrl)
-        assertEquals("webp", items[0].ext)
+    @Test fun stickerStateReadsSignalReferences() {
+        val s = EmberJson.decodeFromString<StickerState>(
+            """{"rev":3,"packs":[{"id":"noto-faces","title":"Animated faces","count":1,"stickers":[{"id":"abcdefghijklmn","emoji":"😀","url":"/api/stickers/files/abcdefghijklmn","thumb":"/api/stickers/files/abcdefghijklmn?size=160"}]}],
+               "favourites":[],"recents":[],"mine":[],"signalPacks":[{"id":"${"a".repeat(32)}","key":"${"b".repeat(64)}","title":"Cats"}],
+               "signalFavourites":[{"packId":"${"a".repeat(32)}","key":"${"b".repeat(64)}","stickerId":3,"emoji":"🐱"}]}""",
+        )
+        assertEquals(3L, s.rev)
+        assertEquals("sticker-abcdefghijklmn.webp", s.packs[0].stickers[0].fileName)
+        assertEquals(3, s.signalFavourites[0].stickerId)
     }
 
-    @Test fun badJsonGivesNothing() {
-        assertEquals(emptyList<OnlineItem>(), OnlineParsing.giphy("not json", MediaKind.Gif))
-        assertEquals(emptyList<OnlineItem>(), OnlineParsing.imgur("{}"))
-        assertEquals(emptyList<OnlineItem>(), OnlineParsing.commons("{\"batchcomplete\":\"\"}"))
-    }
-
-    @Test fun imgurKeepsOnlyAnimatedGifsFromPostsAndAlbums() {
-        val json = """{"data":[
-          {"id":"album1","title":"Album","images":[
-            {"id":"i1","type":"image/gif","animated":true,"link":"http://i.imgur.com/i1.gif","size":500000},
-            {"id":"i2","type":"image/jpeg","animated":false,"link":"https://i.imgur.com/i2.jpg","size":1000},
-            {"id":"i3","type":"image/gif","animated":true,"link":"https://i.imgur.com/i3.gif","size":99000000}]},
-          {"id":"post2","title":"Post","type":"image/gif","animated":true,"link":"https://i.imgur.com/post2.gif","size":1000},
-          {"id":"post3","type":"image/png","animated":false,"link":"https://i.imgur.com/post3.png"},
-          {"id":"i1","type":"image/gif","animated":true,"link":"https://i.imgur.com/i1.gif","size":1}],"success":true,"status":200}"""
-        val items = OnlineParsing.imgur(json)
-        assertEquals(listOf("i1", "post2"), items.map { it.id })
-        assertEquals("https://i.imgur.com/i1.gif", items[0].sendUrl) // http is upgraded
-    }
-
-    @Test fun commonsKeepsGifsOnly() {
-        val json = """{"query":{"pages":{
-          "1":{"pageid":1,"title":"File:Spinning cat.gif","imageinfo":[{"size":2000,"mime":"image/gif","url":"https://u/cat.gif","thumburl":"https://u/t/cat.gif"}]},
-          "2":{"pageid":2,"title":"File:Photo.jpg","imageinfo":[{"size":2000,"mime":"image/jpeg","url":"https://u/p.jpg"}]},
-          "3":{"pageid":3,"title":"File:Huge.gif","imageinfo":[{"size":900000000,"mime":"image/gif","url":"https://u/h.gif"}]}}}}"""
-        val items = OnlineParsing.commons(json)
-        assertEquals(1, items.size)
-        assertEquals("Spinning cat", items[0].title)
-        assertEquals("https://u/t/cat.gif", items[0].previewUrl)
-    }
-
-    @Test fun emojiCodesBecomeEmoji() {
-        assertEquals("\uD83D\uDE00", OnlineParsing.glyph("1f600"))
-        assertEquals("\u2764\uFE0F", OnlineParsing.glyph("2764_fe0f"))
-        assertEquals(listOf("1f600" to "grinning face"), OnlineParsing.animatedEmoji(listOf("1f600\tgrinning face", "", "junk")))
-    }
-
-    @Test fun sentFilesKeepTheNamesEveryClientReads() {
-        val item = OnlineItem("a/b c", null, "https://x/y.webp", "webp")
-        assertEquals("sticker-abc.webp", OnlineMedia.fileName(item, MediaKind.Sticker))
-        assertEquals("gif-abc.webp", OnlineMedia.fileName(item, MediaKind.Gif))
-        assertEquals("image/webp", OnlineMedia.mime(item))
-        assertEquals("image/gif", OnlineMedia.mime(item.copy(ext = "gif")))
-        assertNull(item.glyph)
+    @Test fun stickerNamesLeadBackToTheServer() {
+        assertEquals("abcdefghijklmn", ServerStickers.STICKER_NAME.matchEntire("sticker-abcdefghijklmn.webp")?.groupValues?.get(1))
+        assertNull(ServerStickers.STICKER_NAME.matchEntire("sticker-signal-1234abcd-3.webp.png"))
     }
 }

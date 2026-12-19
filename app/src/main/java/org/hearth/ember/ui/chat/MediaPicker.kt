@@ -64,8 +64,8 @@ private sealed interface Results {
 }
 
 /**
- * Stickers or GIFs: the ones you keep, and a search of the places that have them. A tap sends, a long press keeps a result among your
- * favourites. Giphy and Imgur need a free key of your own (Settings → GIFs and stickers); the other places work as they are.
+ * GIFs (and stickers on a server without its own): the ones you keep, and KLIPY search through the Hearth server (no key on the phone).
+ * A tap sends, a long press keeps a result among your favourites.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -74,6 +74,7 @@ fun MediaPicker(
     availableHeight: androidx.compose.ui.unit.Dp? = null, onSearching: (Boolean) -> Unit = {},
 ) {
     val context = LocalContext.current
+    LaunchedEffect(Unit) { org.hearth.ember.data.GifSearch.refresh((context.applicationContext as org.hearth.ember.EmberApp).repo.api) }
     val app = context.ember
     val scope = rememberCoroutineScope()
     val sources = remember(kind) { app.online.sourcesFor(kind) }
@@ -158,16 +159,6 @@ fun MediaPicker(
             return@Column
         }
         if (!compact) searchField(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
-        if (!source.ready()) {
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp)) {
-                Text(
-                    "${source.label} needs a free key of your own before it can be searched. It takes a minute to get one.",
-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                TextButton(onClick = onOpenSettings) { Text("Add your key") }
-            }
-            return@Column
-        }
         if (source is org.hearth.ember.data.SignalSource) {
             SignalPicker(source.signal, query, tile, gridMax, onSendBytes, ::keepBytes)
             return@Column
