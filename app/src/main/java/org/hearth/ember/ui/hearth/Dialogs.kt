@@ -1,0 +1,89 @@
+package org.hearth.ember.ui.hearth
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+
+/*
+ * Hearth's dialogs and menus. Every one closes on a tap outside or Back, as che asked of every popup.
+ * Menus are small cards of plain rows, the same on a phone and in DeX, where they also open from a right-click.
+ */
+
+@Immutable
+data class MenuItem(val label: String, val danger: Boolean = false, val checked: Boolean = false, val onClick: () -> Unit)
+
+private val CardShape = RoundedCornerShape(14.dp)
+
+@Composable
+private fun DialogCard(content: @Composable () -> Unit) {
+    Column(
+        Modifier.widthIn(min = 260.dp, max = 400.dp).shadow(12.dp, CardShape).clip(CardShape)
+            .background(Color.White).border(1.dp, H.CardLine, CardShape),
+    ) { content() }
+}
+
+/** A list of choices, such as a chat's long-press menu or the status menu. */
+@Composable
+fun HearthMenu(title: String?, items: List<MenuItem>, onDismiss: () -> Unit) {
+    Dialog(onDismissRequest = onDismiss) {
+        DialogCard {
+            if (title != null) Text(title, style = H.bold.copy(color = H.Section), modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 6.dp))
+            items.forEach { item ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { onDismiss(); item.onClick() }.padding(horizontal = 18.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(item.label, style = H.body.copy(color = if (item.danger) H.Danger else H.Text), modifier = Modifier.weight(1f))
+                    if (item.checked) Text("✓", style = H.bold.copy(color = H.Accent))
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+    }
+}
+
+/** A question with a confirm button; [body] can hold a text field. */
+@Composable
+fun HearthDialog(
+    title: String,
+    confirm: String,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit,
+    text: String? = null,
+    danger: Boolean = false,
+    confirmEnabled: Boolean = true,
+    body: (@Composable () -> Unit)? = null,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        DialogCard {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(title, style = H.section)
+                if (text != null) Text(text, style = H.body)
+                body?.invoke()
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
+                    PillButton("Cancel", ButtonKind.Plain, onClick = onDismiss)
+                    PillButton(confirm, if (danger) ButtonKind.Danger else ButtonKind.Primary, enabled = confirmEnabled, onClick = { onConfirm(); onDismiss() })
+                }
+            }
+        }
+    }
+}

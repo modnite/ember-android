@@ -303,7 +303,7 @@ private fun EmberRoot(pendingRoom: androidx.compose.runtime.MutableState<String?
 @Composable
 private fun EmberNav(nav: NavHostController) {
     NavHost(navController = nav, startDestination = "home") {
-        composable("home") { HomeScreen(nav) }
+        composable("home") { org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.home.HearthHome(nav) } }
         composable("chat/{roomId}") { entry ->
             val id = entry.arguments?.getString("roomId") ?: ""
             // On a wide screen a chat opens in the pane beside the list, so a request for one (a notification, a new chat) just selects it.

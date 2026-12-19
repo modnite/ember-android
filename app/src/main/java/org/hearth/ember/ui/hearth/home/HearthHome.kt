@@ -1,0 +1,210 @@
+package org.hearth.ember.ui.hearth.home
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
+import kotlinx.coroutines.launch
+import org.hearth.ember.BuildConfig
+import org.hearth.ember.data.Room
+import org.hearth.ember.data.User
+import org.hearth.ember.ember
+import org.hearth.ember.ui.hearth.Fit
+import org.hearth.ember.ui.hearth.H
+import org.hearth.ember.ui.hearth.HearthDialog
+import org.hearth.ember.ui.hearth.HearthField
+import org.hearth.ember.ui.hearth.HearthMenu
+import org.hearth.ember.ui.hearth.MenuItem
+import org.hearth.ember.ui.hearth.PillTabs
+import org.hearth.ember.ui.hearth.ShortHomeHeader
+import org.hearth.ember.ui.hearth.StatusChoices
+import org.hearth.ember.ui.hearth.TitleBar
+import org.hearth.ember.ui.hearth.buddyOf
+import org.hearth.ember.ui.hearth.chatItem
+import org.hearth.ember.ui.hearth.fitFor
+import org.hearth.ember.ui.hearth.isMuted
+import org.hearth.ember.ui.hearth.meHeader
+import org.hearth.ember.ui.hearth.requestsOf
+import org.hearth.ember.ui.hearth.settings.SettingsHomeView
+import org.hearth.ember.ui.hearth.settings.SettingsProfile
+import org.hearth.ember.ui.hearth.sortedChats
+
+private val Tabs = listOf("Chats", "Contacts", "Settings")
+
+/**
+ * The Hearth home: Chats, Contacts and Settings over Ember's live data.
+ * Phone: one screen with tabs at the bottom. Phone on its side: one screen, one-row header with the tabs in it.
+ * From 840 dp (tablets, DeX windows): the list and the open chat side by side.
+ */
+@Composable
+fun HearthHome(nav: NavHostController) {
+    val app = LocalContext.current.ember
+    val scope = rememberCoroutineScope()
+    val clipboard = LocalClipboardManager.current
+    val server = app.store.server
+
+    val me by app.repo.me.collectAsState()
+    val rooms by app.repo.rooms.collectAsState()
+    val users by app.repo.users.collectAsState()
+    val contacts by app.repo.contacts.collectAsState()
+    val typing by app.repo.typing.collectAsState()
+    val calls by app.repo.calls.collectAsState()
+    val selected by app.selectedRoom.collectAsState()
+    val meId = me?.id ?: ""
+
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    var query by rememberSaveable { mutableStateOf("") }
+    var showArchived by rememberSaveable { mutableStateOf(false) }
+    var friendCode by remember { mutableStateOf<String?>(null) }
+    var menuRoom by remember { mutableStateOf<Room?>(null) }
+    var menuUser by remember { mutableStateOf<User?>(null) }
+    var statusMenu by remember { mutableStateOf(false) }
+    var editMessage by remember { mutableStateOf<String?>(null) }
+    var confirmRemove by remember { mutableStateOf<User?>(null) }
+    var confirmSignOut by remember { mutableStateOf(false) }
+
+    LaunchedEffect(tab) { if (tab == 1 && friendCode == null) runCatching { app.api.friendCode() }.onSuccess { friendCode = it.display } }
+
+    val header = meHeader(me, server)
+    val matching = remember(rooms, query, meId) {
+        val q = query.trim()
+        if (q.isEmpty()) rooms else rooms.filter { it.title(meId).contains(q, true) || (it.lastMessage?.body?.contains(q, true) == true) }
+    }
+    val shownRooms = remember(matching, showArchived) { sortedChats(matching.filter { it.archived == showArchived }) }
+    val archivedCount = remember(matching) { matching.count { it.archived } }
+    val items = shownRooms.map { r ->
+        chatItem(
+            r, meId, users, typing[r.id].orEmpty(), calls.containsKey(r.id), server,
+            mimeOf = { a -> if (a.encrypted != 0) app.e2ee.mimeOf(a.envelope) ?: a.mime else a.mime },
+            textOf = { app.repo.textOf(r.id, it) },
+        )
+    }
+    val dmTyping = remember(rooms, typing, meId) {
+        rooms.filter { it.isDm }.mapNotNull { r -> r.other(meId)?.id?.takeIf { typing[r.id]?.contains(it) == true } }.toSet()
+    }
+    val buddies = contacts.contacts.mapNotNull { users[it] }
+        .filter { query.isBlank() || it.displayName.contains(query, true) || it.username.contains(query, true) }
+        .sortedBy { it.displayName.ifBlank { it.username }.lowercase() }
+        .map { buddyOf(it, it.id in dmTyping) }
+
+    fun openRoom(id: String, wide: Boolean) { if (wide) app.selectedRoom.value = id else nav.navigate("chat/$id") }
+    fun openDm(userId: String, wide: Boolean) = scope.launch { runCatching { app.repo.openDm(userId) }.onSuccess { openRoom(it.id, wide) } }
+
+    @Composable
+    fun ListPane(fit: Fit, modifier: Modifier) {
+        val wide = fit == Fit.TwoPane || fit == Fit.ThreePane
+        val hint = if (tab == 0) "Search chats and messages" else "Search contacts"
+        Column(modifier.background(androidx.compose.ui.graphics.Color.White)) {
+            if (tab == 2) {
+                SettingsHomeView(
+                    profile = SettingsProfile(header.name, "@" + (me?.username ?: ""), header.statusWord, me?.isOnline == true, header.picture),
+                    sendCrashReports = app.prefs.crashReports.collectAsState().value, version = BuildConfig.VERSION_NAME,
+                    onEditProfile = { nav.navigate("profile") }, onStatus = { statusMenu = true },
+                    onNotifications = { nav.navigate("settings/notifications") }, onAppearance = { nav.navigate("settings/appearance") },
+                    onChatsAndCalls = { nav.navigate("settings/chats") }, onGifs = { nav.navigate("settings/online") },
+                    onAccount = { nav.navigate("settings/account") }, onTwoStep = { nav.navigate("settings/twostep") }, onBackup = { nav.navigate("settings/backup") },
+                    onAbout = { nav.navigate("settings/about") }, onSendCrashReports = { app.prefs.setCrashReports(it) },
+                    onSignOut = { confirmSignOut = true }, onTab = { tab = it }, tabs = Tabs,
+                )
+                return@Column
+            }
+            if (fit == Fit.PhoneLandscape) ShortHomeHeader(
+                header, query, { query = it }, hint, Tabs, tab, { tab = it },
+                onStatus = { statusMenu = true }, onPicture = { nav.navigate("profile") },
+                onNewChat = if (tab == 0) ({ nav.navigate("newchat") }) else null,
+            ) else SkyHeader(header, query, { query = it }, hint, onStatus = { statusMenu = true }, onMessage = { editMessage = me?.statusMessage ?: "" }, onPicture = { nav.navigate("profile") })
+            if (tab == 0 && showArchived) TitleBar("Archived", onBack = { showArchived = false })
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (tab == 0) ChatsList(
+                    items, if (showArchived) 0 else archivedCount,
+                    onOpen = { openRoom(it.id, wide) }, onMenu = { item -> menuRoom = rooms.firstOrNull { it.id == item.id } },
+                    onArchived = { showArchived = true }, onNewChat = { nav.navigate("newchat") },
+                    showNewChat = fit != Fit.PhoneLandscape, selected = if (wide) selected else null,
+                ) else ContactsList(
+                    buddies, requestsOf(contacts.incoming, contacts.outgoing), friendCode, null,
+                    onOpen = { openDm(it.id, wide) }, onMenu = { b -> menuUser = users[b.id] },
+                    onAccept = { r -> scope.launch { runCatching { app.repo.acceptContact(r.id) } } },
+                    onIgnore = { r -> scope.launch { runCatching { app.repo.removeContact(r.id) } } },
+                    onCancel = { r -> scope.launch { runCatching { app.repo.removeContact(r.id) } } },
+                    onCopyCode = { friendCode?.let { clipboard.setText(AnnotatedString(it)) } },
+                    onNewCode = { scope.launch { runCatching { app.api.newFriendCode() }.onSuccess { friendCode = it.display } } },
+                )
+            }
+            if (fit != Fit.PhoneLandscape) PillTabs(Tabs, tab, { tab = it })
+        }
+    }
+
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val fit = fitFor(maxWidth, maxHeight)
+        if (fit == Fit.TwoPane || fit == Fit.ThreePane) {
+            Row(Modifier.fillMaxSize()) {
+                ListPane(fit, Modifier.width(if (fit == Fit.ThreePane) 360.dp else 330.dp).fillMaxHeight())
+                Box(Modifier.width(1.dp).fillMaxHeight().background(H.Line))
+                Box(Modifier.weight(1f).fillMaxHeight().background(H.Sky3)) {
+                    val id = selected
+                    if (id != null && rooms.any { it.id == id }) key(id) { org.hearth.ember.ui.chat.ChatScreen(nav, id, embedded = true) }
+                }
+            }
+        } else ListPane(fit, Modifier.fillMaxSize())
+    }
+
+    menuRoom?.let { r ->
+        val muted = isMuted(r)
+        HearthMenu(r.title(meId), listOfNotNull(
+            MenuItem("Open") { openRoom(r.id, false) },
+            MenuItem(if (muted) "Unmute" else "Mute") { scope.launch { runCatching { app.repo.setMuted(r.id, if (muted) null else -1L) } } },
+            MenuItem(if (r.archived) "Move out of the archive" else "Archive") { scope.launch { runCatching { app.repo.archive(r.id, !r.archived) } } },
+            MenuItem("Details") { nav.navigate("room/${r.id}") },
+        ), onDismiss = { menuRoom = null })
+    }
+    menuUser?.let { u ->
+        HearthMenu(u.displayName.ifBlank { u.username }, listOf(
+            MenuItem("Send a message") { openDm(u.id, false) },
+            MenuItem("Remove from contacts", danger = true) { confirmRemove = u },
+            MenuItem("Block", danger = true) { scope.launch { runCatching { app.repo.block(u.id) } } },
+        ), onDismiss = { menuUser = null })
+    }
+    confirmRemove?.let { u ->
+        HearthDialog(
+            "Remove ${u.displayName.ifBlank { u.username }}?", "Remove", danger = true,
+            onConfirm = { scope.launch { runCatching { app.repo.removeContact(u.id) } } }, onDismiss = { confirmRemove = null },
+        )
+    }
+    if (confirmSignOut) HearthDialog(
+        "Sign out?", "Sign out", danger = true,
+        onConfirm = { org.hearth.ember.notify.ReceiverService.stop(app); app.notifier.cancelAll(); app.repo.signOut() },
+        onDismiss = { confirmSignOut = false },
+    )
+    if (statusMenu) HearthMenu(null, StatusChoices.map { (key, word) ->
+        MenuItem(word, checked = me?.status == key) { app.repo.realtime.setStatus(key, me?.statusMessage ?: "") }
+    }, onDismiss = { statusMenu = false })
+    editMessage?.let { text ->
+        HearthDialog(
+            "Personal message", "Save",
+            onConfirm = { scope.launch { runCatching { app.repo.updateProfile(null, text.trim()) } } },
+            onDismiss = { editMessage = null },
+        ) { HearthField(text, { editMessage = it.take(160) }, "What's on your mind?") }
+    }
+}
