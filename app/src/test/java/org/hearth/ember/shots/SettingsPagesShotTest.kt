@@ -61,6 +61,7 @@ class SettingsPagesShotTest {
             BackupSettingsView(
                 BackupState(4096, 1024, 903, true, "Daily at 03:00 \u00B7 only on Wi-Fi", true, true, 3, "AES-256-GCM"),
                 n, n, n, n, n, n, n, sw, n, sw, sw, n, n, n,
+                status = org.hearth.ember.ui.settings.BackupStatus(org.hearth.ember.ui.settings.BackupStatus.Kind.Ok, "Last backup finished", "Today at 3:02 AM to this server, took 41 s", "Next automatic backup tomorrow at 3:00 AM", false),
             )
         }
     }

@@ -223,6 +223,10 @@ fun HearthBackupPage(nav: NavHostController) {
             if (settings.destinations.isEmpty()) say("Add a place to keep backups first.") else if (!busy) backUpNow()
         },
         onCancelBackup = { BackupScheduler.cancel(context) },
+        status = org.hearth.ember.ui.settings.BackupStatus.of(settings.destinations, settings.lastRuns, activity, settings.nextAt, settings.schedule != Schedule.Off, BackupScheduler.exactAllowed(context)),
+        onAllowExact = {
+            if (android.os.Build.VERSION.SDK_INT >= 31) runCatching { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, android.net.Uri.parse("package:" + context.packageName))) }
+        },
         onEncryption = { scope.launch { runCatching { app.e2ee.init(createIfMissing = e2ee == E2eeStatus.None) } } },
     )
 

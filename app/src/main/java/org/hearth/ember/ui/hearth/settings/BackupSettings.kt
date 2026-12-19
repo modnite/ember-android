@@ -1,5 +1,10 @@
 package org.hearth.ember.ui.hearth.settings
 
+import org.hearth.ember.ui.settings.BackupStatus.Kind as K
+
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,8 +65,10 @@ fun BackupSettingsView(
     onSchedule: (Boolean) -> Unit, onScheduleEdit: () -> Unit, onChatHistory: (Boolean) -> Unit, onMedia: (Boolean) -> Unit,
     onKeepLast: () -> Unit, onKey: () -> Unit, onRestore: () -> Unit,
     onPlace: (Int) -> Unit = {}, onBackUpNow: (() -> Unit)? = null, onCancelBackup: () -> Unit = {}, onEncryption: () -> Unit = {},
+    status: org.hearth.ember.ui.settings.BackupStatus? = null, onAllowExact: () -> Unit = {},
 ) {
     SettingsPage("Backup and encryption", onBack) {
+        if (status != null) BackupStatusBlock(status, onAllowExact)
         if (state.quotaMb > 0) Column(
             Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFFE6F2F9))
                 .border(1.dp, H.CardLine, RoundedCornerShape(10.dp)).padding(horizontal = 13.dp, vertical = 11.dp),
@@ -104,5 +111,33 @@ fun BackupSettingsView(
         SettingRow("Backup key", state.keyCipher, onClick = onKey)
         if (state.encryption != null) SettingRow("End-to-end encryption", state.encryption, onClick = onEncryption)
         SettingRow("Restore", onClick = onRestore)
+    }
+}
+
+/** Did the last backup finish, when, and when the next one starts: always at the top, so it never needs babysitting. */
+@Composable
+fun BackupStatusBlock(status: org.hearth.ember.ui.settings.BackupStatus, onAllowExact: () -> Unit) {
+    val (mark, ink, fill) = when (status.kind) {
+        K.Ok -> Triple(H.SqOnline, Color(0xFF256B25), Color(0xFFEAF7EA))
+        K.Failed -> Triple(H.SqBusy, H.Danger, Color(0xFFFBE9E7))
+        K.Running -> Triple(H.Accent, H.Section, Color(0xFFE6F2F9))
+        K.None -> Triple(H.SqOffline, H.Text, Color(0xFFF2F5F7))
+    }
+    Column(
+        Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(fill)
+            .border(1.dp, mark.copy(alpha = 0.45f), RoundedCornerShape(10.dp)).padding(horizontal = 13.dp, vertical = 11.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Box(Modifier.size(10.dp).background(mark, RoundedCornerShape(2.dp)))
+            Spacer(Modifier.width(8.dp))
+            Text(status.title, style = H.bold.copy(color = ink))
+        }
+        if (status.detail.isNotBlank()) Text(status.detail, style = H.small.copy(color = if (status.kind == K.Failed) ink else H.TextSoft))
+        status.next?.let { Text(it, style = H.small) }
+        if (status.inexact) Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Text("Android may start it late", style = H.small.copy(color = H.Danger), modifier = Modifier.weight(1f))
+            Text("Allow alarms", style = H.small.copy(color = H.Link), modifier = Modifier.clickable(onClick = onAllowExact).padding(6.dp))
+        }
     }
 }
