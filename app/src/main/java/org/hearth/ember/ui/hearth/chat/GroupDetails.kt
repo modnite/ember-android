@@ -42,17 +42,23 @@ fun GroupDetailsView(
     onBlock: (() -> Unit)? = null, showInvite: Boolean = true, error: String? = null,
 ) {
     Column(modifier.fillMaxSize().background(Color.White)) {
-        TitleBar(g.name, onBack) { if (!g.dm) BarWord("Edit", onEdit) }
+        // As a side pane (desktop / DeX) the chat header beside it already names the chat, so no title bar:
+        // the picture band takes the sky look and the header's height instead.
+        val pane = onBack == null
+        if (!pane) TitleBar(g.name, onBack) { if (!g.dm) BarWord("Edit", onEdit) }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Row(
-                Modifier.fillMaxWidth().background(Color(0xFFE6F2F9)).padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().then(if (pane) Modifier.sky().heightIn(min = 117.dp) else Modifier.background(Color(0xFFE6F2F9))).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 FramedTile(72.dp, true) { PictureFill(g.picture) }
                 Column {
                     Text(g.name, style = H.bold.copy(fontSize = 17.sp, lineHeight = 22.sp))
                     if (!g.topic.isNullOrBlank()) Text(if (g.dm) g.topic else "Topic: ${g.topic}", style = H.small.copy(color = H.ReplyText))
-                    if (!g.dm) Box(Modifier.padding(top = 4.dp)) { SmallPill("Change picture", onChangePicture) }
+                    if (!g.dm) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        SmallPill("Change picture", onChangePicture)
+                        if (pane) SmallPill("Edit", onEdit)
+                    }
                 }
             }
             if (!g.dm) {

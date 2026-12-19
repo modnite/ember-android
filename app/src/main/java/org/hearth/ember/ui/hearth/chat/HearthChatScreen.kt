@@ -166,7 +166,7 @@ private val UrlPattern = Regex("""https?://[^\s<>"']+[^\s<>"'.,;:!?)]""")
 private val MediaWidth = 220.dp
 
 @Composable
-fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false) {
+fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false, onDetails: (() -> Unit)? = null) {
     val context = LocalContext.current
     val app = context.ember
     val scope = rememberCoroutineScope()
@@ -598,8 +598,8 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
             } else {
                 if (head != null) {
                     val onBack: (() -> Unit)? = if (embedded) null else ({ nav.popBackStack(); Unit })
-                    if (short) ShortChatHeader(head, onBack, onDetails = { nav.navigate("room/$roomId") }, onNudge = sendNudge, onCall = { call() }, onMore = { moreMenu = true })
-                    else ConversationHeader(head, onBack, onDetails = { nav.navigate("room/$roomId") }, onNudge = sendNudge, onCall = { call() }, onMore = { moreMenu = true })
+                    if (short) ShortChatHeader(head, onBack, onDetails = onDetails ?: { nav.navigate("room/$roomId") }, onNudge = sendNudge, onCall = { call() }, onMore = { moreMenu = true })
+                    else ConversationHeader(head, onBack, onDetails = onDetails ?: { nav.navigate("room/$roomId") }, onNudge = sendNudge, onCall = { call() }, onMore = { moreMenu = true })
                 } else Box(Modifier.fillMaxWidth().height(if (short) 44.dp else 118.dp).background(H.Sky))
 
                 calls[roomId]?.takeIf { !inCallHere }?.let { c ->

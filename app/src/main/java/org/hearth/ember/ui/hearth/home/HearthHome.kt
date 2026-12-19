@@ -10,6 +10,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusable
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isCtrlPressed
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.material3.Text
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.width
@@ -80,6 +88,7 @@ fun HearthHome(nav: NavHostController) {
     val meId = me?.id ?: ""
 
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var showDetails by rememberSaveable { mutableStateOf(true) }
     var query by rememberSaveable { mutableStateOf("") }
     var showArchived by rememberSaveable { mutableStateOf(false) }
     var friendCode by remember { mutableStateOf<String?>(null) }
@@ -173,15 +182,40 @@ fun HearthHome(nav: NavHostController) {
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    // Keyboard (DeX, desktop windows, keyboard covers): Esc closes the open chat, Ctrl+N starts a chat,
+    // Ctrl+1/2/3 switch tabs, Ctrl+I shows or hides the details pane.
+    val keys = remember { androidx.compose.ui.focus.FocusRequester() }
+    LaunchedEffect(Unit) { runCatching { keys.requestFocus() } }
+    BoxWithConstraints(Modifier.fillMaxSize().focusRequester(keys).focusable().onPreviewKeyEvent { e ->
+        if (e.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+        when {
+            e.key == Key.Escape && selected != null -> { app.selectedRoom.value = null; true }
+            e.isCtrlPressed && e.key == Key.N -> { nav.navigate("newchat"); true }
+            e.isCtrlPressed && e.key == Key.One -> { tab = 0; true }
+            e.isCtrlPressed && e.key == Key.Two -> { tab = 1; true }
+            e.isCtrlPressed && e.key == Key.Three -> { tab = 2; true }
+            e.isCtrlPressed && e.key == Key.I -> { showDetails = !showDetails; true }
+            else -> false
+        }
+    }) {
         val fit = fitFor(maxWidth, maxHeight)
         if (fit == Fit.TwoPane || fit == Fit.ThreePane) {
+            val id = selected?.takeIf { s -> rooms.any { it.id == s } }
+            val three = fit == Fit.ThreePane && showDetails && id != null
             Row(Modifier.fillMaxSize()) {
                 ListPane(fit, Modifier.width(if (fit == Fit.ThreePane) 360.dp else 330.dp).fillMaxHeight())
                 Box(Modifier.width(1.dp).fillMaxHeight().background(H.Line))
                 Box(Modifier.weight(1f).fillMaxHeight().background(H.Sky3)) {
-                    val id = selected
-                    if (id != null && rooms.any { it.id == id }) key(id) { org.hearth.ember.ui.hearth.chat.HearthChatScreen(nav, id, embedded = true) }
+                    if (id != null) key(id) {
+                        org.hearth.ember.ui.hearth.chat.HearthChatScreen(nav, id, embedded = true,
+                            onDetails = if (fit == Fit.ThreePane) ({ showDetails = !showDetails }) else null)
+                    }
+                }
+                if (three) {
+                    Box(Modifier.width(1.dp).fillMaxHeight().background(H.Line))
+                    Box(Modifier.width(340.dp).fillMaxHeight()) {
+                        key(id) { org.hearth.ember.ui.hearth.chat.HearthRoomDetails(nav, id!!, embedded = true) }
+                    }
                 }
             }
         } else ListPane(fit, Modifier.fillMaxSize())
