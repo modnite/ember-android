@@ -183,6 +183,14 @@ fun BackupRows() {
         if (uri != null) scope.launch { runCatching { withContext(Dispatchers.IO) { app.backup.readUri(uri) } }.onSuccess { restoreBytes(it, settings.passphrase.ifEmpty { null }) }.onFailure { problem(it) } }
     }
 
+    // Did the last backup finish, when, and when is the next one: the first thing on the page, so nobody has to watch a backup to know.
+    @Suppress("UNUSED_EXPRESSION") revision
+    BackupStatusCard(
+        BackupStatus.of(settings.destinations, settings.lastRuns, activity, settings.nextAt, settings.schedule != Schedule.Off, BackupScheduler.exactAllowed(context)),
+        onAllowExact = {
+            if (android.os.Build.VERSION.SDK_INT >= 31) runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + context.packageName))) }
+        },
+    )
     Section("Automatic")
     val auto = settings.schedule != Schedule.Off
     ToggleRow(
@@ -312,7 +320,7 @@ fun BackupRows() {
                         Text(clock(settings.atMinute), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary, modifier = Modifier.widthIn(min = 64.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
                         TextButton(onClick = { settings.atMinute = ((hour + 1) % 24) * 60; reschedule() }) { Text("+") }
                     }
-                    Text("Android may run it a little later when the phone is asleep.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
+                    Text("It starts at this time, also while the phone is asleep.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
                     Row(Modifier.fillMaxWidth().clickable { settings.wifiOnly = !settings.wifiOnly; reschedule() }.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                         Text("Only on Wi-Fi", Modifier.weight(1f))
                         androidx.compose.material3.Switch(settings.wifiOnly, { settings.wifiOnly = it; reschedule() })
