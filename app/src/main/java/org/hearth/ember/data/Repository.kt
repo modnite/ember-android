@@ -68,6 +68,10 @@ class Repository(
     /** Someone nudged a chat (room id, who): the open chat shakes. */
     val nudges: kotlinx.coroutines.flow.SharedFlow<Pair<String, String>> = _nudges
 
+    /** The account's sticker picker changed on the server (another device, or this one): its new revision. */
+    private val _stickerChanges = kotlinx.coroutines.flow.MutableSharedFlow<Long>(extraBufferCapacity = 4)
+    val stickerChanges: kotlinx.coroutines.flow.SharedFlow<Long> = _stickerChanges
+
     private val _nudgeNotes = MutableStateFlow<Map<String, List<NudgeNote>>>(emptyMap())
     /** The nudge lines of each chat ("B sent a nudge ×17", see [NudgeNotes]). Kept while the app lives; a nudge is never a message. */
     val nudgeNotes: StateFlow<Map<String, List<NudgeNote>>> = _nudgeNotes.asStateFlow()
@@ -334,6 +338,9 @@ class Repository(
         applyMessage(message, mine = true)
     }
 
+    /** A message the server already made for us (a sticker from the server's packs). */
+    fun applySent(message: Message) = applyMessage(message, mine = true)
+
     suspend fun edit(message: Message, text: String) = applyUpdate(api.editMessage(message.id, sealIfNeeded(message.roomId, text)))
     suspend fun delete(message: Message) = api.deleteMessage(message.id)
     suspend fun react(message: Message, emoji: String) = applyUpdate(api.react(message.id, emoji))
@@ -501,6 +508,7 @@ class Repository(
                 if (from != myId) { noteNudge(room, from); _nudges.tryEmit(room to from) }
             }
             "contacts.changed" -> refreshPeople()
+            "stickers.changed" -> _stickerChanges.tryEmit(frame["rev"]?.jsonPrimitive?.longOrNull ?: 0L)
             "call.active" -> callOf(frame)?.let { call ->
                 _calls.update { it + (call.roomId to call) }
             }

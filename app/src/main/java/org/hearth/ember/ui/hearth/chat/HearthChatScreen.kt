@@ -391,6 +391,7 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
         }
     }
     fun sendFavourite(file: File, mime: String) = sendWith { app.repo.sendBytes(roomId, file.readBytes(), file.name, mime, onProgress = onUpload) }
+    fun sendServerSticker(sticker: org.hearth.ember.data.Sticker) = sendWith { app.serverStickers.send(roomId, sticker) }
     fun sendReady(bytes: ByteArray, name: String, mime: String) = sendWith { app.repo.sendBytes(roomId, bytes, name, mime, onProgress = onUpload) }
     fun sendOnline(item: org.hearth.ember.data.OnlineItem, kind: MediaKind) = sendWith {
         val (bytes, name, mime) = app.online.fetchForSending(item, kind)
@@ -678,6 +679,7 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                     else draft += e
                 },
                 onSticker = { sendFavourite(it, "image/webp") }, onGif = { sendFavourite(it, "image/gif") },
+                onServerSticker = { sendServerSticker(it) },
                 onOnline = { item, kind -> sendOnline(item, kind) }, onBytes = { b, n, m -> sendReady(b, n, m) },
                 onSettings = { panel = false; nav.navigate("settings/online") },
             )
@@ -803,10 +805,22 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
             }
         }
         val favourites by app.stickers.items.collectAsState()
+        val server by app.serverStickers.state.collectAsState()
+        val onServer by app.serverStickers.supported.collectAsState()
         val b = bytes
-        val saved = remember(b, favourites) { b != null && app.stickers.has(b) }
-        HearthMenu("Sticker", if (b == null) listOf(MenuItem("…") {}) else listOf(
-            MenuItem(if (saved) "Remove from favourites" else "Add to favourites") { if (saved) app.stickers.remove(b) else app.stickers.add(b) },
+        // A sticker from the server's packs is favourited by its id; any other picture becomes one of the account's own stickers.
+        val known = remember(a.filename, server) { if (onServer) app.serverStickers.stickerFor(a.filename) else null }
+        val saved = remember(b, favourites, server) {
+            if (onServer) known != null && app.serverStickers.isFavourite(known.id) else b != null && app.stickers.has(b)
+        }
+        HearthMenu("Sticker", if (b == null && known == null) listOf(MenuItem("…") {}) else listOf(
+            MenuItem(if (saved) "Remove from favourites" else "Add to favourites") {
+                when {
+                    onServer && known != null -> app.serverStickers.favourite(known, !saved)
+                    onServer && b != null -> scope.launch { runCatching { app.serverStickers.keep(b, a.mime.ifBlank { "image/webp" }) }.onFailure { notice = it.message } }
+                    b != null -> if (saved) app.stickers.remove(b) else app.stickers.add(b)
+                }
+            },
         ), onDismiss = { stickerFor = null })
     }
 
@@ -1192,6 +1206,7 @@ private fun DrawerPanel(
     height: Dp, tab: Int, onTab: (Int) -> Unit, reacting: Boolean, onEmoji: (String) -> Unit,
     onSticker: (File) -> Unit, onGif: (File) -> Unit, onOnline: (org.hearth.ember.data.OnlineItem, MediaKind) -> Unit,
     onBytes: (ByteArray, String, String) -> Unit, onSettings: () -> Unit,
+    onServerSticker: (org.hearth.ember.data.Sticker) -> Unit = {},
 ) {
     val context = LocalContext.current
     val recentPrefs = remember { context.getSharedPreferences("ember_emoji", Context.MODE_PRIVATE) }
@@ -1219,7 +1234,7 @@ private fun DrawerPanel(
             tabs, current, onTab, query, { query = it }, items, pick, modifier = Modifier.height(height), sections = sections,
             body = when (current) {
                 1 -> ({ MediaPicker(MediaKind.Gif, onGif, { onOnline(it, MediaKind.Gif) }, onBytes, onSettings, height - 60.dp) })
-                2 -> ({ MediaPicker(MediaKind.Sticker, onSticker, { onOnline(it, MediaKind.Sticker) }, onBytes, onSettings, height - 60.dp) })
+                2 -> ({ org.hearth.ember.ui.chat.StickerPicker(onServerSticker, { onOnline(it, MediaKind.Sticker) }, onBytes, onSticker, onSettings, height - 60.dp) })
                 else -> null
             },
         )

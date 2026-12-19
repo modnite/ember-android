@@ -75,12 +75,4 @@ class SignalStickersTest {
         assertEquals(3, SignalFormat.search(packs, "").size)
         assertEquals(emptyList<SignalPack>(), SignalFormat.search(packs, "zebra"))
     }
-
-    @Test fun nekosReactionsBecomeGifs() {
-        val json = """{"results":[{"anime_name":"Noragami","url":"https://nekos.best/api/v2/hug/c08992e3.gif","dimensions":{"width":498,"height":258}}]}"""
-        val items = OnlineParsing.nekos(json, "hug")
-        assertEquals("c08992e3", items[0].id)
-        assertEquals("gif", items[0].ext)
-        assertEquals("hug · Noragami", items[0].title)
-    }
 }

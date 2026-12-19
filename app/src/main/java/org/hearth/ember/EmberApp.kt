@@ -39,6 +39,7 @@ class EmberApp : Application(), ImageLoaderFactory {
     val share = kotlinx.coroutines.flow.MutableStateFlow<org.hearth.ember.ui.chat.SharePayload?>(null)
     val ringer by lazy { org.hearth.ember.notify.HeadsetRinger(this) }
     val stickers by lazy { org.hearth.ember.data.Favourites(this, org.hearth.ember.data.Favourites.Kind.Sticker) }
+    val serverStickers by lazy { org.hearth.ember.data.ServerStickers(this) }
     val gifs by lazy { org.hearth.ember.data.Favourites(this, org.hearth.ember.data.Favourites.Kind.Gif) }
     @Volatile private var lastNudgeBuzz = 0L
     val online by lazy { org.hearth.ember.data.OnlineMedia(this, client) }
@@ -107,7 +108,8 @@ class EmberApp : Application(), ImageLoaderFactory {
         .memoryCache { MemoryCache.Builder(this).maxSizePercent(0.2).build() }
         .diskCache { DiskCache.Builder().directory(cacheDir.resolve("images")).maxSizeBytes(150L * 1024 * 1024).build() }
         .components {
-            // Animated pictures: GIFs everywhere, and animated WebP stickers where the phone can decode them.
+            // Animated pictures: APNG (Signal stickers), GIFs everywhere, and animated WebP stickers where the phone can decode them.
+            add(org.hearth.ember.data.ApngDecoder.Factory())
             if (android.os.Build.VERSION.SDK_INT >= 28) add(coil.decode.ImageDecoderDecoder.Factory()) else add(coil.decode.GifDecoder.Factory())
         }
         .crossfade(true)

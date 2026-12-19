@@ -562,24 +562,8 @@ private fun AccountBinder(nav: NavHostController) {
 
 @Composable
 private fun OnlineBinder(nav: NavHostController) {
-    val context = LocalContext.current
-    val settings = context.ember.online.settings
-    var giphy by remember { mutableStateOf(settings.giphyKey) }
-    var imgur by remember { mutableStateOf(settings.imgurId) }
-    val keys = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false)
-
-    SettingsPage("GIFs and stickers", { nav.popBackStack() }) {
-        CapsTitle("Giphy")
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            HearthField(giphy, { giphy = it; settings.giphyKey = it }, "Giphy API key", Modifier.revealWhenFocused(), keyboard = keys)
-        }
-        SettingRow("Get a free Giphy key", onClick = { open(context, "https://developers.giphy.com/dashboard/") })
-        CapsTitle("Imgur")
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            HearthField(imgur, { imgur = it; settings.imgurId = it }, "Imgur client ID", Modifier.revealWhenFocused(), keyboard = keys)
-        }
-        SettingRow("Register for a free Imgur client ID", onClick = { open(context, "https://api.imgur.com/oauth2/addclient") })
-    }
+    // Sticker packs: the server's (add, remove, order) and Signal's. GIF search needs nothing here: the server holds the key.
+    org.hearth.ember.ui.chat.StickerStore(onClose = { nav.popBackStack() })
 }
 
 // ---------------------------------------------------------------------------------------------------------------- about
