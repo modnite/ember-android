@@ -8,7 +8,7 @@ No crashes on either emulator, so there is no logcat excerpt.
 
 - Pre-call, ringing, incoming, answer, in-call and leave all work in portrait.
 - Permission prompts no longer close the call. The microphone is asked for first, and each prompt was left open for 5 seconds or more.
-- Video arrived in both directions. Voice tracks were published by both sides, and bob's app subscribed to tester's. The emulators ran without sound, so nobody has listened to it.
+- Video arrived in both directions. Each app published its voice track and subscribed to the other's. The emulators ran without sound, so nobody has listened to it.
 
 ## Broken
 
@@ -28,4 +28,4 @@ No crashes on either emulator, so there is no logcat excerpt.
 
 ## Fixed since run 1
 
-Landscape header clear of the status bar and its tabs tappable, cutout margins on both sides, landscape message box width, doodle wallpaper, sign-in tile and form jump, app name in permission prompts, light status bar icons on call screens, message menu next to the message, newest message kept in view with the keyboard open, Add in Contacts.
+Landscape header clear of the status bar and its tabs tappable, cutout margins on both sides, landscape message box width, doodle wallpaper, sign-in tile and form jump, app name in permission prompts, light status bar icons on call screens, message menu next to the message, newest message kept in view with the keyboard open and after rotating (shot 26), Add in Contacts.
