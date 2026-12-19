@@ -45,9 +45,7 @@ import org.hearth.ember.ui.hearth.home.PictureFill
  */
 
 /** The short sky: the same blues as the tall one, pressed into one row. */
-fun Modifier.skyShort(): Modifier = drawBehind {
-    drawRect(Brush.verticalGradient(0f to H.Sky, 0.55f to H.Sky2, 1f to H.Sky3))
-}
+fun Modifier.skyShort(): Modifier = sky()
 
 /** Home on its side: my tile, name and status, the search pill, and the three tabs, all on one row. */
 @Composable

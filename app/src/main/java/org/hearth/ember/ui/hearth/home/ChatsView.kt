@@ -63,11 +63,6 @@ fun PictureFill(p: Picture, modifier: Modifier = Modifier) {
     }
 }
 
-/** Header looks being compared (che, Dec 19: the faded sky "doesn't feel right"). */
-enum class HeaderStyle { Fade, Bar, White, Band }
-
-val LocalHeaderStyle = androidx.compose.runtime.compositionLocalOf { HeaderStyle.Fade }
-
 /** The sky header shared by Chats and Contacts: my tile, name and status, personal message, an optional word at the right, the search pill. */
 @Composable
 fun SkyHeader(
@@ -75,16 +70,9 @@ fun SkyHeader(
     onStatus: () -> Unit, onMessage: () -> Unit, onPicture: () -> Unit,
     corner: (@Composable () -> Unit)? = null,
 ) {
-    val style = LocalHeaderStyle.current
-    val ink = if (style == HeaderStyle.Bar) Color.White else H.Text
-    val soft = if (style == HeaderStyle.Bar) Color.White.copy(alpha = 0.8f) else H.TextSoft
-    val back = when (style) {
-        HeaderStyle.Fade -> Modifier.sky()
-        HeaderStyle.Bar -> Modifier.background(H.bar)
-        HeaderStyle.White -> Modifier.background(Color.White).drawBehind { drawLine(H.Line, androidx.compose.ui.geometry.Offset(0f, size.height - 0.5f), androidx.compose.ui.geometry.Offset(size.width, size.height - 0.5f), 1.dp.toPx()) }
-        HeaderStyle.Band -> Modifier.background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(H.Sky2, H.Sky3))).drawBehind { drawLine(H.Line, androidx.compose.ui.geometry.Offset(0f, size.height - 0.5f), androidx.compose.ui.geometry.Offset(size.width, size.height - 0.5f), 1.dp.toPx()) }
-    }
-    Column(Modifier.fillMaxWidth().then(back).statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    val ink = H.Text
+    val soft = H.TextSoft
+    Column(Modifier.fillMaxWidth().sky().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FramedTile(50.dp, me.presence != Presence.Offline, Modifier.clickable(onClick = onPicture)) { PictureFill(me.picture) }
             Column(Modifier.weight(1f)) {

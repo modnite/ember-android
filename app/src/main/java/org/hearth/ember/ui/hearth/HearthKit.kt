@@ -51,8 +51,9 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
 
 /** .sky: #349CCD at the top, #8FD0EE at 90 dp, #E8F5FB at 170 dp, white from 260 dp, whatever the box's height. */
 fun Modifier.sky(): Modifier = drawBehind {
-    val end = 260.dp.toPx()
-    drawRect(Brush.verticalGradient(0f to H.Sky, 90f / 260f to H.Sky2, 170f / 260f to H.Sky3, 1f to Color.White, startY = 0f, endY = end))
+    // The sky band (che, Dec 19): a light sky that ends on a crisp line where the list starts, no fade to white.
+    drawRect(Brush.verticalGradient(listOf(H.Sky2, H.Sky3)))
+    drawLine(H.Line, androidx.compose.ui.geometry.Offset(0f, size.height - 0.5f), androidx.compose.ui.geometry.Offset(size.width, size.height - 0.5f), 1.dp.toPx())
 }
 
 /** .wall: the chat background, a pale wash fading to white. */

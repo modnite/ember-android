@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import org.hearth.ember.ui.hearth.ButtonKind
 import org.hearth.ember.ui.hearth.FramedTile
 import org.hearth.ember.ui.hearth.H
+import org.hearth.ember.ui.hearth.sideEdges
 import org.hearth.ember.ui.hearth.HearthCard
 import org.hearth.ember.ui.hearth.HearthCheck
 import org.hearth.ember.ui.hearth.HearthField
@@ -193,7 +194,7 @@ fun FirstLookView(
 ) {
     val (e0, e1) = org.hearth.ember.ui.hearth.sideEdges()
     Column(modifier.fillMaxSize().background(Color.White)) {
-        TitleBar("Make it yours", onBack = null) { if (onSkip != null) org.hearth.ember.ui.hearth.BarWord("Skip", onSkip) }
+        Box(Modifier.fillMaxWidth().background(H.bar)) { TitleBar("Make it yours", onBack = null, modifier = Modifier.padding(start = sideEdges().first, end = sideEdges().second)) { if (onSkip != null) org.hearth.ember.ui.hearth.BarWord("Skip", onSkip) } }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 14.dp + e0, end = 14.dp + e1, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SettingRow("Theme", state.themeValue, onClick = onTheme)
             SettingRow("Accent colour", state.accentValue, onClick = onAccent)
@@ -233,7 +234,7 @@ fun RestoreView(
 ) {
     val (e0, e1) = org.hearth.ember.ui.hearth.sideEdges()
     Column(modifier.fillMaxSize().background(Color.White)) {
-        TitleBar("Restore a backup", onBack = null)
+        Box(Modifier.fillMaxWidth().background(H.bar)) { TitleBar("Restore a backup", onBack = null, modifier = Modifier.padding(start = sideEdges().first, end = sideEdges().second)) }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 14.dp + e0, end = 14.dp + e1, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFFE6F2F9)).border(1.dp, H.CardLine, RoundedCornerShape(10.dp))

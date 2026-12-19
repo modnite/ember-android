@@ -149,7 +149,7 @@ fun HearthHome(nav: NavHostController) {
             ) else SkyHeader(header, query, { query = it }, hint, onStatus = { statusMenu = true }, onMessage = { editMessage = me?.statusMessage ?: "" }, onPicture = { nav.navigate("profile") },
                 corner = if (tab == 1) ({ Text("Add +", style = H.body.copy(fontSize = 14.sp, color = H.Accent), modifier = Modifier.clickable { finding = true }.padding(8.dp)) }) else null,
             )
-            if (tab == 0 && showArchived) TitleBar("Archived", onBack = { showArchived = false })
+            if (tab == 0 && showArchived) Box(Modifier.fillMaxWidth().background(H.bar)) { TitleBar("Archived", onBack = { showArchived = false }, modifier = Modifier.padding(start = org.hearth.ember.ui.hearth.sideEdges().first, end = org.hearth.ember.ui.hearth.sideEdges().second)) }
             val (e0, e1) = org.hearth.ember.ui.hearth.sideEdges()
             Box(Modifier.weight(1f).fillMaxWidth().then(if (tab == 0) Modifier else Modifier.padding(start = e0, end = e1))) {
                 if (tab == 2) SettingsTab(true)
