@@ -2,6 +2,11 @@
 
 One entry per release. All dates are 2026.
 
+## 1.19.1 (19 Dec)
+- Backups with pictures and files included run every time. Only the first one after Ember started used to run; later ones, the scheduled ones too, waited for it for ever without a word.
+- A picture or file that cannot be saved to one place no longer stops the backup to the other places.
+- A backup that had to wait for Wi-Fi can run as a foreground job on Android 14 and later, so Android does not cut it short.
+
 ## 1.17.0 (15 Dec)
 - The Hearth look now follows the design boards screen by screen. Chats and Contacts open with your tile, status menu, personal message, a search pill and a yellow strip for the connection or waiting requests. Contacts has the compact buddy list, requests with Accept and Ignore, and your friend code with Copy and New code.
 - A conversation has the large framed tile, the name with its status, the encryption line, and Nudge, Voice and Video written out. The message box has a toolbar with Sticker, Attach, Mic and a Send pill. Attach opens a sheet of eight tiles and the HD or Standard choice.
