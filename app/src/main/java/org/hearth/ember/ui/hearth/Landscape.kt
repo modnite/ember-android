@@ -52,7 +52,7 @@ fun Modifier.skyShort(): Modifier = sky()
 fun ShortHomeHeader(
     me: MeHeader, search: String, onSearch: (String) -> Unit, hint: String,
     tabs: List<String>, tab: Int, onTab: (Int) -> Unit, onStatus: () -> Unit, onPicture: () -> Unit,
-    onNewChat: (() -> Unit)? = null,
+    onNewChat: (() -> Unit)? = null, onEditProfile: (() -> Unit)? = null,
 ) {
     val (s0, s1) = sideEdges()
     Row(
@@ -67,7 +67,14 @@ fun ShortHomeHeader(
             }
             if (me.personalMessage.isNotEmpty()) Text(me.personalMessage, style = H.body.copy(fontSize = 11.5.sp, lineHeight = 14.sp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        SearchPill(search, onSearch, hint, Modifier.weight(1f))
+        // Settings has nothing to search; its corner holds Edit profile instead.
+        if (onEditProfile == null) SearchPill(search, onSearch, hint, Modifier.weight(1f))
+        else Box(Modifier.weight(1f)) {
+            Text(
+                "Edit profile", style = H.body.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = H.Section),
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.6f)).clickable(onClick = onEditProfile).padding(horizontal = 12.dp, vertical = 3.dp),
+            )
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
             tabs.forEachIndexed { i, t ->
                 val on = i == tab

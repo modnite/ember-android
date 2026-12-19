@@ -172,7 +172,7 @@ fun HybridHead(query: String, onQuery: (String) -> Unit, placeholder: String, ac
                                 androidx.compose.material3.DropdownMenuItem(
                                     leadingIcon = { androidx.compose.foundation.layout.Box(Modifier.size(12.dp).background(if (key == "invisible") statusColor("offline") else statusColor(key))) },
                                     text = { Text(label) },
-                                    onClick = { statusMenu = false; app.repo.realtime.setStatus(key, me?.statusMessage ?: "") },
+                                    onClick = { statusMenu = false; app.repo.setMyStatus(key, me?.statusMessage ?: "") },
                                 )
                             }
                         }

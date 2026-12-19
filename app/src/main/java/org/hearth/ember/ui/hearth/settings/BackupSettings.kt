@@ -86,11 +86,11 @@ fun BackupSettingsView(
         CapsTitle("Places")
         state.places.forEachIndexed { i, p -> SettingRow(p.label, p.status, onClick = { onPlace(i) }) }
         if (!state.serverAdded) SettingRow("This server", onClick = onThisServer)
-        SettingRow("Folder or cloud drive", "Drive, OneDrive, Proton, Dropbox through their apps", onClick = onFolder)
+        SettingRow("Folder or cloud drive", onClick = onFolder)
         SettingRow("WebDAV or Nextcloud", onClick = onWebDav)
-        SettingRow("S3-compatible storage", "Bucket, key, secret", onClick = onS3)
-        SettingRow("FTP or FTPS", "Host, user, password", onClick = onFtp)
-        SettingRow("SFTP", "Host, user, key", onClick = onSftp)
+        SettingRow("S3-compatible storage", onClick = onS3)
+        SettingRow("FTP or FTPS", onClick = onFtp)
+        SettingRow("SFTP", onClick = onSftp)
         CapsTitle("Schedule and contents")
         SettingRow(
             "Schedule", state.scheduleValue,
@@ -108,7 +108,7 @@ fun BackupSettingsView(
             if (state.canCancel) Text("Cancel backup", style = H.bold.copy(color = H.Accent), modifier = Modifier.clickable(onClick = onCancelBackup))
         }
         SettingRow("Keep the last ${state.keepLast}", onClick = onKeepLast)
-        SettingRow("Backup key", state.keyCipher, onClick = onKey)
+        SettingRow("Backup key", state.keyCipher.ifBlank { null }, onClick = onKey)
         if (state.encryption != null) SettingRow("End-to-end encryption", state.encryption, onClick = onEncryption)
         SettingRow("Restore", onClick = onRestore)
     }

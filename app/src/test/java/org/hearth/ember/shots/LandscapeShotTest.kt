@@ -85,7 +85,7 @@ class LandscapeShotTest {
     @Test fun settingsLandscape() = shot("l4-settings", 780, 360) {
         S23 {
             Column(Modifier.fillMaxSize().background(Color.White)) {
-                ShortHomeHeader(me, "", {}, "Search chats and messages", listOf("Chats", "Contacts", "Settings"), 2, {}, {}, {})
+                ShortHomeHeader(me, "", {}, "", listOf("Chats", "Contacts", "Settings"), 2, {}, {}, {}, onEditProfile = {})
                 val (e0, e1) = org.hearth.ember.ui.hearth.sideEdges()
                 androidx.compose.foundation.layout.Box(Modifier.weight(1f).padding(start = e0, end = e1)) {
                     org.hearth.ember.ui.hearth.settings.SettingsHomeView(
@@ -126,6 +126,36 @@ class LandscapeShotTest {
                     if (m.key == "m4") ({ Box(Modifier.width(190.dp).height(90.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Color(0xFFBFE0C8), Color(0xFF8FB89E))))) }) else null
                 })
                 ShortComposer("", {}, {}, {}, {}, {}, {})
+            }
+        }
+    }
+
+    @Test fun signInLandscape() = shot("l5-signin", 780, 360) {
+        S23 {
+            org.hearth.ember.ui.hearth.entry.SignInView(
+                org.hearth.ember.ui.hearth.entry.SignInState(server = "call.cdsrv.com", serverInfo = "Hearth 1.2.4 · calls, backups, two-step on"),
+                {}, {}, {}, {}, {}, {}, {}, {},
+            )
+        }
+    }
+
+    @Test fun preCallLandscape() = shot("l6-precall", 780, 360) {
+        S23 {
+            org.hearth.ember.ui.hearth.call.PreCallView(
+                org.hearth.ember.ui.hearth.call.PreCallState("mira", listOf(org.hearth.ember.ui.hearth.call.CameraLens("front", "Front", true), org.hearth.ember.ui.hearth.call.CameraLens("main", "Main")), "front", 0.55f),
+                {}, {}, {}, {}, {}, onMic = {}, onCamera = {},
+            )
+        }
+    }
+
+    @Test fun menuLandscape() = shot("l7-menu", 780, 360) {
+        S23 {
+            org.hearth.ember.ui.hearth.chat.MessageActionsView(
+                1, listOf("👍", "❤️", "😄", "😮", "😢", "🙏"),
+                listOf("Reply", "Forward", "Copy", "Edit", "Pin", "Info").map { org.hearth.ember.ui.hearth.chat.MessageAction(it) } + org.hearth.ember.ui.hearth.chat.MessageAction("Delete", true),
+                {}, {}, {}, {}, {}, anchor = org.hearth.ember.ui.hearth.chat.BubbleAnchor(150.dp, 196.dp, true),
+            ) {
+                Transcript(SampleLines, null, modifier = Modifier.fillMaxSize())
             }
         }
     }

@@ -57,7 +57,7 @@ data class BackupStatus(
             val inexact = scheduleOn && !exactAllowed
             if (activity != null && !activity.restore) return BackupStatus(Kind.Running, "Backing up now", activity.text, next, inexact)
             val mine = places.mapNotNull { d -> runs[d.id]?.let { d to it } }
-            if (places.isEmpty() || mine.isEmpty()) return BackupStatus(Kind.None, "No backup yet", if (places.isEmpty()) "Add a place to keep backups." else "The first one runs at the next scheduled time, or tap Back up now.", next, inexact)
+            if (places.isEmpty() || mine.isEmpty()) return BackupStatus(Kind.None, "No backup yet", if (places.isEmpty()) "" else "The first one runs at the next scheduled time, or tap Back up now.", next, inexact)
             val latest = mine.maxOf { it.second.at }
             val lastRound = mine.filter { it.second.at == latest }
             val failed = lastRound.filter { !it.second.ok }

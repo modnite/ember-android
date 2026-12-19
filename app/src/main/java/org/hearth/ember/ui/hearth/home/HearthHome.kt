@@ -2,6 +2,8 @@ package org.hearth.ember.ui.hearth.home
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -91,6 +93,7 @@ fun HearthHome(nav: NavHostController) {
     var showDetails by rememberSaveable { mutableStateOf(true) }
     var query by rememberSaveable { mutableStateOf("") }
     var showArchived by rememberSaveable { mutableStateOf(false) }
+    androidx.activity.compose.BackHandler(enabled = showArchived && tab == 0) { showArchived = false }
     var friendCode by remember { mutableStateOf<String?>(null) }
     var menuRoom by remember { mutableStateOf<Room?>(null) }
     var menuUser by remember { mutableStateOf<User?>(null) }
@@ -155,10 +158,11 @@ fun HearthHome(nav: NavHostController) {
                 header, query, { query = it; if (tab == 2) tab = 0 }, hint, Tabs, tab, { tab = it },
                 onStatus = { statusMenu = true }, onPicture = { nav.navigate("profile") },
                 onNewChat = when (tab) { 0 -> ({ nav.navigate("newchat") }); 1 -> ({ finding = true }); else -> null },
+                onEditProfile = if (tab == 2) ({ nav.navigate("profile") }) else null,
             ) else SkyHeader(header, query, { query = it }, hint, onStatus = { statusMenu = true }, onMessage = { editMessage = me?.statusMessage ?: "" }, onPicture = { nav.navigate("profile") },
                 corner = if (tab == 1) ({ Text("Add +", style = H.body.copy(fontSize = 14.sp, color = H.Accent), modifier = Modifier.clickable { finding = true }.padding(8.dp)) }) else null,
             )
-            if (tab == 0 && showArchived) Box(Modifier.fillMaxWidth().background(H.bar)) { TitleBar("Archived", onBack = { showArchived = false }, modifier = Modifier.padding(start = org.hearth.ember.ui.hearth.sideEdges().first, end = org.hearth.ember.ui.hearth.sideEdges().second)) }
+            if (tab == 0 && showArchived) Box(Modifier.fillMaxWidth().background(H.bar)) { TitleBar("Archived", onBack = { showArchived = false }, modifier = Modifier.consumeWindowInsets(androidx.compose.foundation.layout.WindowInsets.statusBars).padding(start = org.hearth.ember.ui.hearth.sideEdges().first, end = org.hearth.ember.ui.hearth.sideEdges().second)) }
             val (e0, e1) = org.hearth.ember.ui.hearth.sideEdges()
             Box(Modifier.weight(1f).fillMaxWidth().then(if (tab == 0) Modifier else Modifier.padding(start = e0, end = e1))) {
                 if (tab == 2) SettingsTab(true)
@@ -250,7 +254,7 @@ fun HearthHome(nav: NavHostController) {
     )
     if (finding) FindDialog(onDismiss = { finding = false })
     if (statusMenu) HearthMenu(null, StatusChoices.map { (key, word) ->
-        MenuItem(word, checked = me?.status == key) { app.repo.realtime.setStatus(key, me?.statusMessage ?: "") }
+        MenuItem(word, checked = me?.status == key) { app.repo.setMyStatus(key, me?.statusMessage ?: "") }
     }, onDismiss = { statusMenu = false })
     editMessage?.let { text ->
         HearthDialog(

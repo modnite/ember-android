@@ -181,7 +181,7 @@ fun HearthBackupPage(nav: NavHostController) {
         scheduleOn = auto,
         scheduleValue = if (auto) "${settings.schedule.label} at ${clock(settings.atMinute)}" + (if (settings.wifiOnly) ", Wi-Fi only" else "") else "Off",
         chatHistory = settings.includeHistory, media = settings.includeMedia && settings.includeHistory, keepLast = settings.keep,
-        keyCipher = "Seals every backup",
+        keyCipher = "",
         places = places, serverAdded = settings.destinations.any { it.kind == Destination.KIND_SERVER },
         backUpNowValue = last,
         activity = if (backingUp) activity?.text.orEmpty() else progress ?: activity?.text,

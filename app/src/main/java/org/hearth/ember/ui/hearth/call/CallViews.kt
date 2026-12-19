@@ -44,6 +44,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -125,26 +126,28 @@ fun PreCallView(
     onCamera: (() -> Unit)? = null,
 ) {
     BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF27303F), H.Dark)))) {
-        // Short windows (a phone on its side) give the preview what is left after the controls.
+        // A phone on its side: preview on the left, everything else on the right, so Join never falls off the screen.
+        val side = maxWidth > maxHeight && maxHeight < 480.dp
         val previewHeight = (maxHeight - 300.dp).coerceIn(110.dp, 330.dp)
-        Column(Modifier.fillMaxSize().statusBarsPadding().windowInsetsPadding(BottomBar).padding(sideInsets())) {
+        val header: @Composable () -> Unit = {
             Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Box(Modifier.size(32.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
                     Icon(Icons.AutoMirrored.Filled.ArrowBackIos, "Back", tint = H.DarkText, modifier = Modifier.size(12.dp))
                 }
                 Text(state.title, style = H.bold.copy(color = H.DarkText), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Box(
-                Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth().height(previewHeight).clip(RoundedCornerShape(20.dp))
-                    .background(PanelDark).border(2.dp, H.Accent, RoundedCornerShape(20.dp)),
-            ) {
-                preview()
-            }
+        }
+        val previewBox: @Composable (Modifier) -> Unit = { m ->
+            Box(m.clip(RoundedCornerShape(20.dp)).background(PanelDark).border(2.dp, H.Accent, RoundedCornerShape(20.dp))) { preview() }
+        }
+        val lensRow: @Composable () -> Unit = {
             if (state.lenses.size > 1 && state.cameraOn) Row(
                 Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             ) {
                 state.lenses.forEach { l -> PillButton(l.label, if (l.id == state.selectedLensId) ButtonKind.Primary else ButtonKind.Plain, onClick = { onLens(l.id) }) }
             } else Spacer(Modifier.height(12.dp))
+        }
+        val panel: @Composable () -> Unit = {
             Column(
                 Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(PanelDark)
                     .border(1.dp, PanelEdge, RoundedCornerShape(10.dp)).padding(horizontal = 13.dp, vertical = 11.dp),
@@ -168,15 +171,34 @@ fun PreCallView(
                     Text("${state.audioRoute} ▾", style = H.bold.copy(color = H.DarkText))
                 }
             }
+        }
+        val buttons: @Composable () -> Unit = {
             if (state.error != null) Text(
                 state.error, style = H.body.copy(color = Color(0xFFFF8A80)), textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
             )
-            Spacer(Modifier.weight(1f))
-            Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(if (side) 12.dp else 22.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
                 if (state.cameraAllowed && state.lenses.isNotEmpty()) PillButton("Join with camera off", ButtonKind.Plain, Modifier.height(44.dp), enabled = state.joinEnabled, onClick = onJoinCameraOff)
                 PillButton(state.joinLabel, ButtonKind.Primary, Modifier.height(44.dp), enabled = state.joinEnabled, onClick = onJoin)
             }
+        }
+        if (side) Row(Modifier.fillMaxSize().statusBarsPadding().windowInsetsPadding(BottomBar).padding(sideInsets())) {
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                header()
+                previewBox(Modifier.padding(start = 20.dp, end = 8.dp, bottom = 16.dp).fillMaxWidth().weight(1f))
+            }
+            Column(Modifier.width(380.dp).fillMaxHeight().verticalScroll(rememberScrollState()).padding(top = 16.dp)) {
+                panel()
+                lensRow()
+                buttons()
+            }
+        } else Column(Modifier.fillMaxSize().statusBarsPadding().windowInsetsPadding(BottomBar).padding(sideInsets())) {
+            header()
+            previewBox(Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth().height(previewHeight))
+            lensRow()
+            panel()
+            Spacer(Modifier.weight(1f))
+            buttons()
         }
     }
 }

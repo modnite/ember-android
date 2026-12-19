@@ -66,14 +66,20 @@ fun MessageActionsView(
                     reactions.forEach { e -> Text(e, style = H.body.copy(fontSize = 17.sp), modifier = Modifier.clickable { onReact(e) }) }
                     Text("＋ more", style = H.body.copy(fontSize = 15.sp), modifier = Modifier.clickable(onClick = onMore))
                 }
+                // A short window (a phone on its side) lays the actions out two to a row, so the whole menu fits.
+                val short = androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 480
+                val rows = if (short) actions.chunked(2) else actions.map { listOf(it) }
                 if (actions.isNotEmpty()) Column(Modifier.fillMaxWidth().menuBox(10.dp)) {
-                    actions.forEachIndexed { i, a ->
-                        Text(
-                            a.label, style = H.body.copy(fontSize = 15.sp, lineHeight = 20.sp, color = if (a.danger) Color(0xFFC0392B) else H.Text),
-                            modifier = Modifier.fillMaxWidth().clickable { onAction(a) }
-                                .then(if (i < actions.lastIndex) Modifier.drawBehind { drawLine(H.LineMenu, Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), 1.dp.toPx()) } else Modifier)
-                                .padding(horizontal = 16.dp, vertical = 11.dp),
-                        )
+                    rows.forEachIndexed { i, row ->
+                        Row(Modifier.fillMaxWidth().then(if (i < rows.lastIndex) Modifier.drawBehind { drawLine(H.LineMenu, Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), 1.dp.toPx()) } else Modifier)) {
+                            row.forEach { a ->
+                                Text(
+                                    a.label, style = H.body.copy(fontSize = 15.sp, lineHeight = 20.sp, color = if (a.danger) Color(0xFFC0392B) else H.Text),
+                                    modifier = Modifier.weight(1f).clickable { onAction(a) }.padding(horizontal = 16.dp, vertical = if (short) 9.dp else 11.dp),
+                                )
+                            }
+                            if (row.size == 1 && short) Spacer(Modifier.weight(1f))
+                        }
                     }
                 }
             } }
@@ -107,6 +113,15 @@ private fun NearBubble(anchor: BubbleAnchor, startEdge: androidx.compose.ui.unit
         val p = measurables.first().measure(androidx.compose.ui.unit.Constraints(maxWidth = w, maxHeight = (h - 2 * gap).coerceAtLeast(0)))
         val top = anchor.top.roundToPx()
         val bottom = anchor.bottom.roundToPx()
+        // A wide, short window (a phone on its side): when the menus fit neither under nor over the bubble,
+        // put them beside it on the other half of the screen, so the message stays in view.
+        val fitsAbove = top - gap - p.height >= gap
+        val fitsBelow = bottom + gap + p.height <= h - gap
+        if (!fitsAbove && !fitsBelow && c.maxWidth >= w + left + right + 240.dp.roundToPx()) {
+            val y = (top).coerceAtMost(h - gap - p.height).coerceAtLeast(gap)
+            val x = if (anchor.mine != rtl) left else c.maxWidth - right - p.width
+            return@Layout layout(c.maxWidth, h) { p.place(x, y) }
+        }
         val y = when {
             bottom + gap + p.height <= h - gap -> bottom + gap
             top - gap - p.height >= gap -> top - gap - p.height

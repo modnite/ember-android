@@ -713,6 +713,15 @@ class CallController(private val app: EmberApp) {
             is RoomEvent.ParticipantDisconnected -> {
                 val gone = event.participant.identity?.value
                 if (gone != null) _state.update { it.copy(peerBattery = it.peerBattery - gone) }
+                // A one-to-one call ends when the other person leaves, as a phone call does. LiveKit only reports a
+                // disconnect after its own reconnect window, and the short wait covers them rejoining on another device.
+                val room = room
+                if (room != null && room.remoteParticipants.isEmpty() && app.repo.room(_state.value.roomId ?: "")?.isDm == true) {
+                    app.scope.launch {
+                        kotlinx.coroutines.delay(3000)
+                        if (this@CallController.room === room && room.remoteParticipants.isEmpty() && _state.value.phase == Phase.Connected) hangup()
+                    }
+                }
             }
             else -> {}
         }

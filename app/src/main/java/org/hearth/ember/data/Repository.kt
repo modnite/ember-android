@@ -38,6 +38,12 @@ class Repository(
 ) {
     private val _me = MutableStateFlow<User?>(null)
     val me: StateFlow<User?> = _me.asStateFlow()
+    /** Sets my status. Presence frames about me are ignored below, so my own header is updated here. */
+    fun setMyStatus(status: String, message: String) {
+        realtime.setStatus(status, message)
+        _me.update { it?.copy(status = status, statusMessage = message) }
+    }
+
 
     private val _rooms = MutableStateFlow<List<Room>>(emptyList())
     val rooms: StateFlow<List<Room>> = _rooms.asStateFlow()
