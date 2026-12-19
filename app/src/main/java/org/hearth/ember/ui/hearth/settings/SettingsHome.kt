@@ -68,18 +68,18 @@ fun SettingsHomeView(
         }
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
             CapsTitle("Preferences")
-            SettingRow(Icons.Filled.Notifications, "Notifications and sounds", "Alerts, message sound, ringtone", onClick = onNotifications)
-            SettingRow(Icons.Filled.Palette, "Appearance", "Skin, theme, accent colour, chat wallpaper", onClick = onAppearance)
-            SettingRow(Icons.Filled.Chat, "Chats and calls", "Typing, photos, nudges, camera, echo", onClick = onChatsAndCalls)
-            SettingRow(Icons.Filled.Gif, "GIFs and stickers", "Where to search, optional keys", onClick = onGifs)
+            SettingRow("Notifications and sounds", "Alerts, message sound, ringtone", onClick = onNotifications)
+            SettingRow("Appearance", "Theme, accent colour, chat wallpaper", onClick = onAppearance)
+            SettingRow("Chats and calls", "Typing, photos, nudges, camera, echo", onClick = onChatsAndCalls)
+            SettingRow("GIFs and stickers", "Where to search, optional keys", onClick = onGifs)
             CapsTitle("Account and security")
-            SettingRow(Icons.Filled.Person, "Username and password", "Change either one", onClick = onAccount)
-            SettingRow(Icons.Filled.Pin, "Two-step sign-in", "A code from an authenticator app", tag = { Tag("server feature") }, onClick = onTwoStep)
-            SettingRow(Icons.Filled.Backup, "Backup and encryption", "Automatic backups, restore, your key", tag = { Tag("server feature") }, onClick = onBackup)
+            SettingRow("Username and password", "Change either one", onClick = onAccount)
+            SettingRow("Two-step sign-in", "A code from an authenticator app", onClick = onTwoStep)
+            SettingRow("Backup and encryption", "Automatic backups, restore, your key", onClick = onBackup)
             CapsTitle("About")
-            SettingRow(Icons.Filled.Info, "About Hearth Live Messenger", "Version $version, the server, updates, source code", onClick = onAbout)
-            SwitchRow(Icons.Filled.BugReport, "Send crash reports", sendCrashReports, onSendCrashReports)
-            SettingRow(Icons.Filled.Logout, "Sign out", danger = true, onClick = onSignOut)
+            SettingRow("About Hearth Live Messenger", "Version $version, the server, updates, source code", onClick = onAbout)
+            SwitchRow("Send crash reports", sendCrashReports, onSendCrashReports)
+            SettingRow("Sign out", danger = true, onClick = onSignOut)
         }
         PillTabs(tabs, 2, onTab)
     }

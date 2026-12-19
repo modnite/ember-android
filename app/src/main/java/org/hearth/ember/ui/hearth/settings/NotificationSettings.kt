@@ -33,17 +33,17 @@ fun NotificationSettingsView(
 ) {
     SettingsPage("Notifications and sounds", onBack) {
         CapsTitle("Message and call alerts")
-        SwitchRow(Icons.Filled.NotificationsActive, "Message and call alerts", state.alerts, onAlerts)
-        SwitchRow(Icons.Filled.Bolt, "Instant delivery", state.instantDelivery, onInstantDelivery)
-        SwitchRow(Icons.Filled.Visibility, "Show message text", state.showText, onShowText)
-        SettingRow(Icons.Filled.BatteryChargingFull, "Let Hearth run without being put to sleep", onClick = onBatterySettings)
-        SwitchRow(Icons.Filled.BatteryAlert, "Low battery in calls", state.lowBatteryInCalls, onLowBattery)
+        SwitchRow("Message and call alerts", state.alerts, onAlerts)
+        SwitchRow("Instant delivery", state.instantDelivery, onInstantDelivery)
+        SwitchRow("Show message text", state.showText, onShowText)
+        SettingRow("Let Hearth run without being put to sleep", onClick = onBatterySettings)
+        SwitchRow("Low battery in calls", state.lowBatteryInCalls, onLowBattery)
         CapsTitle("Sounds")
-        SwitchRow(Icons.Filled.VolumeUp, "In-chat sounds", state.inChatSounds, onInChatSounds, tag = "this device")
-        SettingRow(Icons.Filled.Sms, "Message sound", state.messageSound, onClick = onMessageSound)
-        SettingRow(Icons.Filled.PhoneInTalk, "Call ringtone", state.ringtone, onClick = onRingtone)
-        SettingRow(Icons.Filled.Vibration, "Nudge sound", state.nudgeSound, onClick = onNudgeSound)
-        SettingRow(Icons.Filled.PlayArrow, "Try a message alert", onClick = onTryAlert)
-        SettingRow(Icons.Filled.Restore, "Use Hearth's own sounds", onClick = onOwnSounds)
+        SwitchRow("In-chat sounds", state.inChatSounds, onInChatSounds)
+        SettingRow("Message sound", state.messageSound, onClick = onMessageSound)
+        SettingRow("Call ringtone", state.ringtone, onClick = onRingtone)
+        SettingRow("Nudge sound", state.nudgeSound, onClick = onNudgeSound)
+        SettingRow("Try a message alert", onClick = onTryAlert)
+        SettingRow("Use Hearth's own sounds", onClick = onOwnSounds)
     }
 }

@@ -146,9 +146,9 @@ fun FirstLookView(
     Column(modifier.fillMaxSize().background(Color.White)) {
         TitleBar("Make it yours", onBack = null)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SettingRow(Icons.Filled.Contrast, "Theme", state.themeValue, onClick = onTheme)
-            SettingRow(Icons.Filled.Palette, "Accent colour", state.accentValue, onClick = onAccent)
-            SettingRow(Icons.Filled.Wallpaper, "Chat wallpaper", state.wallpaperValue, onClick = onWallpaper)
+            SettingRow("Theme", state.themeValue, onClick = onTheme)
+            SettingRow("Accent colour", state.accentValue, onClick = onAccent)
+            SettingRow("Chat wallpaper", state.wallpaperValue, onClick = onWallpaper)
             PillButton("Continue", ButtonKind.Primary, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 41.dp), onClick = onContinue)
         }
     }

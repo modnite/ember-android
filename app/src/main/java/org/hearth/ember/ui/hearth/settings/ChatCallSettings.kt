@@ -30,18 +30,18 @@ fun ChatCallSettingsView(
     onExtraEcho: (Boolean) -> Unit, onCheckKey: () -> Unit,
 ) {
     SettingsPage("Chats and calls", onBack) {
-        SwitchRow(Icons.Filled.KeyboardReturn, "Enter sends", state.enterSends, onEnterSends)
-        SwitchRow(Icons.Filled.RecordVoiceOver, "Read messages aloud", state.readAloud, onReadAloud)
-        SwitchRow(Icons.Filled.Spellcheck, "Check spelling", state.checkSpelling, onCheckSpelling)
-        SettingRow(Icons.Filled.FactCheck, "Test spell checking", onClick = onTestSpelling)
+        SwitchRow("Enter sends", state.enterSends, onEnterSends)
+        SwitchRow("Read messages aloud", state.readAloud, onReadAloud)
+        SwitchRow("Check spelling", state.checkSpelling, onCheckSpelling)
+        SettingRow("Test spell checking", onClick = onTestSpelling)
         CapsTitle("Photos and nudges")
-        SwitchRow(Icons.Filled.Hd, "Send photos and videos in HD", state.hdMedia, onHdMedia)
-        SwitchRow(Icons.Filled.Vibration, "Nudge button", state.nudgeButton, onNudgeButton)
+        SwitchRow("Send photos and videos in HD", state.hdMedia, onHdMedia)
+        SwitchRow("Nudge button", state.nudgeButton, onNudgeButton)
         CapsTitle("Calls")
-        SwitchRow(Icons.Filled.Flip, "Mirror my own picture", state.mirrorOwnPicture, onMirror)
-        SwitchRow(Icons.Filled.Cameraswitch, "Flip front camera for others", state.flipFrontCamera, onFlipFront, tag = "Samsung")
-        SwitchRow(Icons.Filled.GraphicEq, "Extra echo cancelling", state.extraEchoCancelling, onExtraEcho)
+        SwitchRow("Mirror my own picture", state.mirrorOwnPicture, onMirror)
+        SwitchRow("Flip front camera for others", state.flipFrontCamera, onFlipFront)
+        SwitchRow("Extra echo cancelling", state.extraEchoCancelling, onExtraEcho)
         CapsTitle("End-to-end encryption")
-        SettingRow(Icons.Filled.Key, "This phone can read encrypted chats", state.keyLine, onClick = onCheckKey)
+        SettingRow("This phone can read encrypted chats", state.keyLine, onClick = onCheckKey)
     }
 }

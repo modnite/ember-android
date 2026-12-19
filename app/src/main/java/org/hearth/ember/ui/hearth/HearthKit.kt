@@ -242,8 +242,8 @@ fun IconChip(icon: ImageVector, tint: Color = H.Accent, fill: Color = H.ChipFill
 /** .sr: a settings row: chip, bold title, the current value under it, then a tag and a trailing control. */
 @Composable
 fun SettingRow(
-    icon: ImageVector?, title: String, value: String? = null, modifier: Modifier = Modifier,
-    danger: Boolean = false, tag: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null,
+    title: String, value: String? = null, modifier: Modifier = Modifier,
+    danger: Boolean = false, onClick: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
         modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
@@ -251,12 +251,10 @@ fun SettingRow(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (icon != null) IconChip(icon, tint = if (danger) H.Danger else H.Accent, fill = if (danger) Color(0xFFFBE3E1) else H.ChipFill)
         Column(Modifier.weight(1f)) {
             Text(title, style = H.bold.copy(color = if (danger) H.Danger else H.Text))
             if (value != null) Text(value, style = H.small.copy(fontSize = 12.sp, lineHeight = 16.sp))
         }
-        tag?.invoke()
         trailing?.invoke()
     }
 }

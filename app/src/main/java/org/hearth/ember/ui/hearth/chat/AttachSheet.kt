@@ -62,7 +62,6 @@ fun AttachSheet(
             HearthCard {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Preview before sending", style = H.bold.copy(color = H.Section), modifier = Modifier.weight(1f))
-                    Tag("per photo", device = false)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     PillButton("HD", if (preview.hd) ButtonKind.Primary else ButtonKind.Plain) { onQuality(true) }

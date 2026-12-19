@@ -60,26 +60,26 @@ fun BackupSettingsView(
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text("Hearth server", style = H.bold, modifier = Modifier.weight(1f))
-                Tag("quota ${state.quotaMb} MB \u00B7 file max ${state.fileMaxMb} MB", device = false)
+                Text("${state.quotaMb} MB", style = H.small)
             }
             Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFCFE3EF))) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(state.usedMb.toFloat() / state.quotaMb).clip(RoundedCornerShape(4.dp)).background(H.Accent))
             }
-            Text("${state.usedMb} MB used", style = H.small)
+            Text("${state.usedMb} MB used · files up to ${state.fileMaxMb} MB", style = H.small)
         }
         CapsTitle("Places")
-        SettingRow(Icons.Filled.Dns, "This server", onClick = onThisServer)
-        SettingRow(Icons.Filled.Folder, "Folder or cloud drive", "Drive, OneDrive, Proton, Dropbox through their apps", onClick = onFolder)
-        SettingRow(Icons.Filled.Cloud, "WebDAV or Nextcloud", onClick = onWebDav)
-        SettingRow(Icons.Filled.Storage, "S3-compatible storage", "Bucket, key, secret", onClick = onS3)
-        SettingRow(Icons.Filled.SyncAlt, "FTP or FTPS", "Host, user, password", onClick = onFtp)
-        SettingRow(Icons.Filled.Terminal, "SFTP", "Host, user, key", onClick = onSftp)
+        SettingRow("This server", onClick = onThisServer)
+        SettingRow("Folder or cloud drive", "Drive, OneDrive, Proton, Dropbox through their apps", onClick = onFolder)
+        SettingRow("WebDAV or Nextcloud", onClick = onWebDav)
+        SettingRow("S3-compatible storage", "Bucket, key, secret", onClick = onS3)
+        SettingRow("FTP or FTPS", "Host, user, password", onClick = onFtp)
+        SettingRow("SFTP", "Host, user, key", onClick = onSftp)
         CapsTitle("Schedule and contents")
-        SwitchRow(Icons.Filled.Schedule, "Schedule", state.scheduleOn, onSchedule, value = state.scheduleValue)
-        SwitchRow(Icons.Filled.History, "Chat history", state.chatHistory, onChatHistory)
-        SwitchRow(Icons.Filled.PermMedia, "Pictures, videos and files", state.media, onMedia)
-        SettingRow(Icons.Filled.Inventory2, "Keep the last ${state.keepLast}", onClick = onKeepLast)
-        SettingRow(Icons.Filled.Key, "Backup key", state.keyCipher, onClick = onKey)
-        SettingRow(Icons.Filled.Restore, "Restore", onClick = onRestore)
+        SwitchRow("Schedule", state.scheduleOn, onSchedule, value = state.scheduleValue)
+        SwitchRow("Chat history", state.chatHistory, onChatHistory)
+        SwitchRow("Pictures, videos and files", state.media, onMedia)
+        SettingRow("Keep the last ${state.keepLast}", onClick = onKeepLast)
+        SettingRow("Backup key", state.keyCipher, onClick = onKey)
+        SettingRow("Restore", onClick = onRestore)
     }
 }

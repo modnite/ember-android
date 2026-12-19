@@ -28,10 +28,9 @@ fun SettingsPage(title: String, onBack: () -> Unit, content: @Composable ColumnS
 
 /** A settings row with a switch at the end, and an optional tag before it. */
 @Composable
-fun SwitchRow(icon: ImageVector, title: String, on: Boolean, onChange: (Boolean) -> Unit, value: String? = null, tag: String? = null, tagIsDevice: Boolean = true) {
+fun SwitchRow(title: String, on: Boolean, onChange: (Boolean) -> Unit, value: String? = null) {
     SettingRow(
-        icon, title, value,
-        tag = tag?.let { { Tag(it, tagIsDevice) } },
+        title, value,
         onClick = { onChange(!on) },
         trailing = { HearthSwitch(on, onChange) },
     )

@@ -47,13 +47,13 @@ fun AppearanceSettingsView(
     onDensity: () -> Unit, onWallpaper: () -> Unit, onReset: () -> Unit,
 ) {
     SettingsPage("Appearance", onBack) {
-        SettingRow(Icons.Filled.Contrast, "Theme", state.themeOptions, onClick = onTheme)
-        SettingRow(Icons.Filled.Colorize, "Accent colour", state.accent, onClick = onAccent)
-        SwitchRow(Icons.Filled.Smartphone, "Use phone colours", state.usePhoneColours, onUsePhoneColours)
-        SwitchRow(Icons.Filled.RecordVoiceOver, "\u201CName says:\u201D lines", state.nameSays, onNameSays)
-        SwitchRow(Icons.Filled.Face, "Framed picture tiles", state.framedTiles, onFramedTiles)
-        SettingRow(Icons.Filled.ViewCompact, "Density", state.density, onClick = onDensity)
-        SettingRow(Icons.Filled.Wallpaper, "Chat wallpaper", state.wallpaper, onClick = onWallpaper)
-        SettingRow(Icons.Filled.Restore, "Reset to Hearth defaults", onClick = onReset)
+        SettingRow("Theme", state.themeOptions, onClick = onTheme)
+        SettingRow("Accent colour", state.accent, onClick = onAccent)
+        SwitchRow("Use phone colours", state.usePhoneColours, onUsePhoneColours)
+        SwitchRow("\u201CName says:\u201D lines", state.nameSays, onNameSays)
+        SwitchRow("Framed picture tiles", state.framedTiles, onFramedTiles)
+        SettingRow("Density", state.density, onClick = onDensity)
+        SettingRow("Chat wallpaper", state.wallpaper, onClick = onWallpaper)
+        SettingRow("Reset to Hearth defaults", onClick = onReset)
     }
 }

@@ -63,13 +63,13 @@ fun GroupDetailsView(
                 "＋ Add people (your contacts)", style = H.bold.copy(color = H.Accent),
                 modifier = Modifier.fillMaxWidth().clickable(onClick = onAddPeople).padding(horizontal = 16.dp, vertical = 8.dp),
             )
-            SettingRow(Icons.Filled.PermMedia, "Shared media, files, voice", g.mediaCount, onClick = onMedia)
-            SettingRow(Icons.Filled.NotificationsOff, "Mute this chat", g.muteValue, tag = { Tag("server, all devices") }, onClick = onMute)
-            SettingRow(Icons.Filled.Notifications, "Notify me", g.notifyValue, tag = { Tag("server, all devices") }, onClick = onNotify)
-            SettingRow(Icons.Filled.Link, "Invite someone by link", tag = { Tag("server") }, onClick = onInvite)
-            if (g.encrypted) SettingRow(Icons.Filled.Lock, "End-to-end encrypted", onClick = onEncryption)
-            SettingRow(Icons.Filled.Archive, "Archive this chat", onClick = onArchive)
-            SettingRow(Icons.AutoMirrored.Filled.ExitToApp, "Leave group", danger = true, onClick = onLeave)
+            SettingRow("Shared media, files, voice", g.mediaCount, onClick = onMedia)
+            SettingRow("Mute this chat", g.muteValue, onClick = onMute)
+            SettingRow("Notify me", g.notifyValue, onClick = onNotify)
+            SettingRow("Invite someone by link", onClick = onInvite)
+            if (g.encrypted) SettingRow("End-to-end encrypted", onClick = onEncryption)
+            SettingRow("Archive this chat", onClick = onArchive)
+            SettingRow("Leave group", danger = true, onClick = onLeave)
         }
     }
 }
