@@ -127,6 +127,8 @@ fun HearthTheme(content: @Composable () -> Unit) {
         secondary = H.Sky, background = Color.White, surface = Color.White,
         onBackground = H.Text, onSurface = H.Text, outline = H.Field,
         surfaceVariant = H.Wall, onSurfaceVariant = H.TextSoft, error = H.Danger,
+        // Selected chips and filled tiles in the Material parts (sticker and GIF picker) stay in the Hearth blues, not Material's lilac.
+        secondaryContainer = H.Sky3, onSecondaryContainer = H.Section, surfaceContainerHighest = H.Wall, surfaceContainerHigh = H.Wall, surfaceContainer = H.Wall,
     )
     val base = Typography()
     val t = Typography(

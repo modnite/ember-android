@@ -114,7 +114,8 @@ fun MediaPicker(
 
     // The grid takes what the screen can spare, so the sheet still fits sideways.
     // Sideways the drawer is short: the sources and the search share one row (the magnifier opens the search) so the grid keeps the room.
-    val compact = availableHeight != null && availableHeight < 240.dp
+    // A keyboard-high drawer (about 300 dp) is short too: one row of sources and a magnifier leaves the stickers two rows, not one.
+    val compact = availableHeight != null && availableHeight < 360.dp
     var searchOpen by remember { mutableStateOf(false) }
     val searchFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current

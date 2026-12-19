@@ -162,6 +162,9 @@ object SignalFormat {
 /** Fetches the directory, packs and stickers from Signal's public servers and keeps what it opened on disk. */
 class SignalStickers(context: Context, private val client: OkHttpClient) {
     private val root = File(context.cacheDir, "signal").also { it.mkdirs() }
+
+    /** Keeps an opened file for next time. Android may clear the cache folder while the app runs, so it is made again when missing; a failed write only costs a download later. */
+    private fun keep(file: File, bytes: ByteArray) { runCatching { root.mkdirs(); file.writeBytes(bytes) } }
     private val plain = client.newBuilder().cookieJar(CookieJar.NO_COOKIES).build()
     private var packs: List<SignalPack>? = null
     private val manifests = HashMap<String, SignalManifest>()
@@ -175,10 +178,11 @@ class SignalStickers(context: Context, private val client: OkHttpClient) {
     private suspend fun directory(): List<SignalPack> = withContext(Dispatchers.IO) {
         packs ?: run {
             val file = File(root, "directory.yml")
-            if (!file.exists() || System.currentTimeMillis() - file.lastModified() > 7L * 24 * 3600 * 1000) {
-                runCatching { file.writeBytes(get(DIRECTORY_URL)) }.onFailure { if (!file.exists()) throw OnlineException("Could not load the list of sticker packs.") }
-            }
-            SignalFormat.directory(file.readText()).also { packs = it }
+            val text = if (!file.exists() || System.currentTimeMillis() - file.lastModified() > 7L * 24 * 3600 * 1000) {
+                runCatching { get(DIRECTORY_URL) }.onSuccess { keep(file, it) }.getOrNull()?.decodeToString()
+                    ?: runCatching { file.readText() }.getOrNull() ?: throw OnlineException("Could not load the list of sticker packs.")
+            } else file.readText()
+            SignalFormat.directory(text).also { packs = it }
         }
     }
 
@@ -187,7 +191,7 @@ class SignalStickers(context: Context, private val client: OkHttpClient) {
     suspend fun manifest(pack: SignalPack): SignalManifest = withContext(Dispatchers.IO) {
         manifests[pack.id] ?: run {
             val file = File(root, "${pack.id}.manifest")
-            val clear = if (file.exists()) file.readBytes() else SignalFormat.open(pack.key, get("$CDN/${pack.id}/manifest.proto")).also { file.writeBytes(it) }
+            val clear = if (file.exists()) file.readBytes() else SignalFormat.open(pack.key, get("$CDN/${pack.id}/manifest.proto")).also { keep(file, it) }
             SignalFormat.manifest(clear).also { manifests[pack.id] = it }
         }
     }
@@ -195,7 +199,7 @@ class SignalStickers(context: Context, private val client: OkHttpClient) {
     /** One sticker of a pack, opened. */
     suspend fun sticker(pack: SignalPack, id: Int): ByteArray = withContext(Dispatchers.IO) {
         val file = File(root, "${pack.id}-$id")
-        if (file.exists()) file.readBytes() else SignalFormat.open(pack.key, get("$CDN/${pack.id}/full/$id")).also { file.writeBytes(it) }
+        if (file.exists()) file.readBytes() else SignalFormat.open(pack.key, get("$CDN/${pack.id}/full/$id")).also { keep(file, it) }
     }
 
     companion object {

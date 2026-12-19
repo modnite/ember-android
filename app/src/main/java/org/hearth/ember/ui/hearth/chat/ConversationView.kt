@@ -71,6 +71,8 @@ sealed interface Line {
         val quote: String? = null, val chips: List<Chip> = emptyList(), val selected: Boolean = false, val deleted: Boolean = false,
         /** The words with links and @names marked, when the screen has them; [text] otherwise. */
         val rich: androidx.compose.ui.text.AnnotatedString? = null,
+        /** Only a sticker: drawn on the wall with no bubble, as stickers are everywhere. */
+        val bare: Boolean = false,
     ) : Line
     data class System(override val key: String, val text: String) : Line
     data class Note(override val key: String, val text: String) : Line
@@ -132,16 +134,16 @@ fun Bubble(
     val shape = if (m.mine) RoundedCornerShape(18.dp, 18.dp, 5.dp, 18.dp) else RoundedCornerShape(18.dp, 18.dp, 18.dp, 5.dp)
     Box(Modifier.fillMaxWidth(), contentAlignment = if (m.mine) Alignment.CenterEnd else Alignment.CenterStart) {
         var b = Modifier.widthIn(max = 300.dp).clip(shape)
-        b = if (m.mine) b.background(H.out).border(1.dp, H.OutLine, shape) else b.background(Color.White).border(1.dp, H.InLine, shape)
+        b = if (m.bare) b else if (m.mine) b.background(H.out).border(1.dp, H.OutLine, shape) else b.background(Color.White).border(1.dp, H.InLine, shape)
         if (m.selected) b = b.border(3.dp, Color(0xFFFFE27A), shape)
-        Column(b.hearthClick(onClick, onLongClick).padding(horizontal = 13.dp, vertical = 8.dp)) {
+        Column(b.hearthClick(onClick, onLongClick).padding(horizontal = if (m.bare) 4.dp else 13.dp, vertical = if (m.bare) 4.dp else 8.dp)) {
             if (m.forwarded) Text("Forwarded", style = H.tiny.copy(fontSize = 11.sp, color = if (m.mine) H.OutText.copy(alpha = 0.7f) else H.TextSoft))
             if (m.quote != null) Text(
                 m.quote, style = H.body.copy(fontSize = 12.sp, lineHeight = 16.sp, color = if (m.mine) H.OutText.copy(alpha = 0.8f) else H.ReplyText),
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(bottom = 3.dp).drawBehind { drawLine(H.ReplyBar, Offset(1.5.dp.toPx(), 0f), Offset(1.5.dp.toPx(), size.height), 3.dp.toPx()) }.padding(start = 10.dp),
             )
-            val ink = if (m.mine) H.OutText else H.Text
+            val ink = if (m.bare) H.TextSoft else if (m.mine) H.OutText else H.Text
             if (m.deleted) Text("This message was deleted.", style = H.body.copy(color = ink.copy(alpha = 0.6f), fontWeight = FontWeight.Normal))
             else Row(verticalAlignment = Alignment.Bottom) {
                 if (m.rich != null && m.rich.isNotEmpty()) Text(m.rich, style = H.body.copy(color = ink), modifier = Modifier.weight(1f, fill = false))
@@ -156,7 +158,7 @@ fun Bubble(
                     )
                 }
             }
-            if (attachment != null) Box(Modifier.padding(top = 5.dp)) { attachment() }
+            if (attachment != null) Box(Modifier.padding(top = if (m.bare) 0.dp else 5.dp)) { attachment() }
             if (m.mine || m.pinned || m.edited) Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
                 if (m.pinned) Icon(Icons.Filled.PushPin, "Pinned", tint = ink.copy(alpha = 0.7f), modifier = Modifier.size(11.dp))
                 val meta = listOfNotNull(if (m.edited) "edited" else null, if (m.mine) m.time else null, m.ticks.ifEmpty { null }).joinToString(" ")

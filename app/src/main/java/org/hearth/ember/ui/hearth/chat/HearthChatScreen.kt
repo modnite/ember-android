@@ -1,5 +1,6 @@
 package org.hearth.ember.ui.hearth.chat
 
+import org.hearth.ember.ui.hearth.hearthClick
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -234,7 +235,9 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
     val density = LocalDensity.current
     val imeBottom = WindowInsets.ime.getBottom(density)
     var keyboardDp by rememberSaveable { mutableStateOf(300f) }
-    LaunchedEffect(imeBottom) { val dp = with(density) { imeBottom.toDp().value }; if (dp > 150f) keyboardDp = dp }
+    // Only the settled height counts: while the keyboard slides in, the in-between heights would make the drawer
+    // briefly short enough for its sideways layout, which drops the search box that was just tapped.
+    LaunchedEffect(imeBottom) { kotlinx.coroutines.delay(150); val dp = with(density) { imeBottom.toDp().value }; if (dp > 150f) keyboardDp = dp }
 
     BackHandler(enabled = picked.isNotEmpty()) { picked = emptyList() }
     BackHandler(enabled = panel || reactFor != null) { panel = false; reactFor = null }
@@ -507,6 +510,8 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                             Attachments(
                                 m, room, l.mine,
                                 onImage = { viewer = it }, onVideo = { videoViewer = it }, onSticker = { stickerFor = it },
+                                // A long press on a picture, sticker or file opens the message menu, as it does on the bubble around it.
+                                onHold = { if (l.key !in picked) picked = picked + l.key },
                                 onFile = { a -> scope.launch { openFile(context, a) { notice = it } } },
                             )
                         })
@@ -855,6 +860,7 @@ private fun lineOf(
         text = text, time = clockTime(m.createdAt), ticks = ticks, edited = m.editedAt != null && m.deletedAt == null,
         forwarded = m.forwarded, pinned = pinned, quote = quote, chips = chips, selected = selected, deleted = m.deletedAt != null,
         rich = if (!encrypted && text.isNotEmpty()) richText(text, if (room.isDm) emptyList() else room.members.map { users[it.id] ?: it }, meId) else null,
+        bare = m.deletedAt == null && text.isBlank() && quote == null && !m.forwarded && m.attachments.isNotEmpty() && m.attachments.all { it.isSticker },
     )
 }
 
@@ -887,6 +893,7 @@ private fun linkOf(app: org.hearth.ember.EmberApp, m: Message, room: Room): Stri
 private fun Attachments(
     m: Message, room: Room, mine: Boolean,
     onImage: (Attachment) -> Unit, onVideo: (Attachment) -> Unit, onSticker: (Attachment) -> Unit, onFile: (Attachment) -> Unit,
+    onHold: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val app = context.ember
@@ -896,17 +903,17 @@ private fun Attachments(
             val shape = RoundedCornerShape(11.dp)
             when {
                 a.isAudio || sealed?.startsWith("audio/") == true -> VoiceBubble(a, room.id, mine)
-                a.isSticker -> StickerPicture(a, room.id) { onSticker(a) }
-                a.isVideo || sealed?.startsWith("video/") == true -> VideoTile(a) { onVideo(a) }
+                a.isSticker -> StickerPicture(a, room.id, onHold) { onSticker(a) }
+                a.isVideo || sealed?.startsWith("video/") == true -> VideoTile(a, onHold) { onVideo(a) }
                 sealed?.startsWith("image/") == true -> EncryptedImage(a, room.id, onImage, null)
                 a.isImage -> {
                     val request = remember(a.id) { ImageRequest.Builder(context).data(app.store.server + "/api/attachments/" + a.id).crossfade(true).build() }
-                    Box(Modifier.width(MediaWidth).aspectRatio(ratioOf(a)).clip(shape).background(H.Wall).clickable { onImage(a) }) {
+                    Box(Modifier.width(MediaWidth).aspectRatio(ratioOf(a)).clip(shape).background(H.Wall).hearthClick({ onImage(a) }, onHold)) {
                         AsyncImage(model = request, contentDescription = a.filename, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
                         if (a.mime == "image/gif") Text("GIF", style = H.tiny.copy(color = Color.White), modifier = Modifier.padding(6.dp).clip(RoundedCornerShape(6.dp)).background(Color.Black.copy(alpha = 0.5f)).padding(horizontal = 5.dp))
                     }
                 }
-                else -> FileTile(a, mine) { onFile(a) }
+                else -> FileTile(a, mine, onHold) { onFile(a) }
             }
         }
         linkOf(app, m, room)?.let { LinkCard(it, mine) }
@@ -917,7 +924,7 @@ private fun ratioOf(a: Attachment): Float =
     if ((a.width ?: 0) > 0 && (a.height ?: 0) > 0) (a.width!!.toFloat() / a.height!!).coerceIn(0.6f, 1.8f) else 1.33f
 
 @Composable
-private fun StickerPicture(a: Attachment, roomId: String, onOpen: () -> Unit) {
+private fun StickerPicture(a: Attachment, roomId: String, onHold: () -> Unit, onOpen: () -> Unit) {
     val context = LocalContext.current
     val app = context.ember
     val model: Any? = if (a.encrypted == 0) remember(a.id) { ImageRequest.Builder(context).data(app.store.server + "/api/attachments/" + a.id).build() }
@@ -928,19 +935,19 @@ private fun StickerPicture(a: Attachment, roomId: String, onOpen: () -> Unit) {
         }
         bytes
     }
-    Box(Modifier.size(140.dp).clickable(onClick = onOpen), contentAlignment = Alignment.Center) {
+    Box(Modifier.size(140.dp).hearthClick(onOpen, onHold), contentAlignment = Alignment.Center) {
         if (model != null) AsyncImage(model = model, contentDescription = "Sticker", contentScale = ContentScale.Fit, modifier = Modifier.fillMaxSize())
         else Text("🔒", style = H.body)
     }
 }
 
 @Composable
-private fun VideoTile(a: Attachment, onOpen: () -> Unit) {
+private fun VideoTile(a: Attachment, onHold: () -> Unit, onOpen: () -> Unit) {
     val app = LocalContext.current.ember
     val thumb by produceState<VideoThumbs.Thumb?>(null, a.id) { if (a.encrypted == 0) value = VideoThumbs.of(app, a) }
     val bitmap = thumb?.bitmap
     val ratio = if (bitmap != null) (bitmap.width.toFloat() / bitmap.height).coerceIn(0.6f, 1.8f) else 1.78f
-    Box(Modifier.width(MediaWidth).aspectRatio(ratio).clip(RoundedCornerShape(11.dp)).background(H.Dark).clickable(onClick = onOpen), contentAlignment = Alignment.Center) {
+    Box(Modifier.width(MediaWidth).aspectRatio(ratio).clip(RoundedCornerShape(11.dp)).background(H.Dark).hearthClick(onOpen, onHold), contentAlignment = Alignment.Center) {
         if (bitmap != null) Image(bitmap.asImageBitmap(), a.filename, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
         Box(Modifier.size(46.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
             Text("▶", style = H.body.copy(color = Color.White, fontSize = 20.sp))
@@ -955,10 +962,10 @@ private fun VideoTile(a: Attachment, onOpen: () -> Unit) {
 }
 
 @Composable
-private fun FileTile(a: Attachment, mine: Boolean, onOpen: () -> Unit) {
+private fun FileTile(a: Attachment, mine: Boolean, onHold: () -> Unit, onOpen: () -> Unit) {
     val ink = if (mine) H.OutText else H.Text
     val progress = org.hearth.ember.ui.Transfers.downloads[a.id]
-    Column(Modifier.widthIn(max = MediaWidth).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.06f)).clickable(onClick = onOpen).padding(10.dp)) {
+    Column(Modifier.widthIn(max = MediaWidth).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.06f)).hearthClick(onOpen, onHold).padding(10.dp)) {
         Text(a.filename.ifBlank { "File" }, style = H.bold.copy(color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(if (a.encrypted != 0) "Encrypted file" else fileSize(a.size), style = H.small.copy(color = ink.copy(alpha = 0.7f)))
         if (progress != null) {

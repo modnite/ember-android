@@ -31,6 +31,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.material3.TextButton
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -86,7 +87,10 @@ fun SignalPicker(signal: SignalStickers, query: String, tile: Dp, gridMax: Dp, o
     }
     val pack = open
     if (pack != null) {
-        val manifest by produceState<SignalManifest?>(null, pack.id) { value = runCatching { signal.manifest(pack) }.getOrNull() }
+        // A failed load shows what went wrong and a retry, never an endless spinner.
+        var attempt by remember(pack.id) { mutableStateOf(0) }
+        val loaded by produceState<Result<SignalManifest>?>(null, pack.id, attempt) { value = null; value = runCatching { signal.manifest(pack) } }
+        val manifest = loaded?.getOrNull()
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { open = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to the packs") }
             Column(Modifier.weight(1f)) {
@@ -95,16 +99,26 @@ fun SignalPicker(signal: SignalStickers, query: String, tile: Dp, gridMax: Dp, o
             }
         }
         val stickers = manifest?.stickers
-        if (stickers == null) Box(Modifier.fillMaxWidth().heightIn(min = 120.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        val failed = loaded?.exceptionOrNull()
+        if (failed != null) Column(Modifier.fillMaxWidth().padding(20.dp)) {
+            Text(failed.message ?: "Could not open that pack.", color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = { attempt++ }) { Text("Try again") }
+        }
+        else if (stickers == null) Box(Modifier.fillMaxWidth().heightIn(min = 120.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
         else LazyVerticalGrid(
             columns = GridCells.Adaptive(tile), modifier = Modifier.fillMaxWidth().heightIn(max = gridMax).padding(horizontal = 12.dp),
             contentPadding = PaddingValues(bottom = 16.dp, top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             items(stickers.size, key = { stickers[it].id }) { i ->
                 val s = stickers[i]
-                val bytes by produceState<ByteArray?>(null, pack.id, s.id) { value = runCatching { signal.sticker(pack, s.id) }.getOrNull() }
-                val b = bytes
-                Picture(b, Modifier.size(tile).clip(RoundedCornerShape(14.dp)).combinedClickable(
+                var tries by remember(pack.id, s.id) { mutableStateOf(0) }
+                val got by produceState<Result<ByteArray>?>(null, pack.id, s.id, tries) { value = null; value = runCatching { signal.sticker(pack, s.id) } }
+                val b = got?.getOrNull()
+                if (got?.isFailure == true) Box(
+                    Modifier.size(tile).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).clickable { tries++ },
+                    contentAlignment = Alignment.Center,
+                ) { Text("↻", style = MaterialTheme.typography.titleLarge) }
+                else Picture(b, Modifier.size(tile).clip(RoundedCornerShape(14.dp)).combinedClickable(
                     enabled = b != null,
                     onClick = { if (b != null) onSend(b, "sticker-signal-${pack.id.take(8)}-${s.id}.${SignalFormat.extension(b)}", if (SignalFormat.extension(b) == "png") "image/png" else "image/webp") },
                     onLongClick = { if (b != null) onKeep(b) },
