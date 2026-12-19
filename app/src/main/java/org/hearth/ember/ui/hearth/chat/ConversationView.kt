@@ -1,0 +1,247 @@
+package org.hearth.ember.ui.hearth.chat
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import org.hearth.ember.ui.hearth.FramedTile
+import org.hearth.ember.ui.hearth.H
+import org.hearth.ember.ui.hearth.hearthClick
+import org.hearth.ember.ui.hearth.home.Picture
+import org.hearth.ember.ui.hearth.home.PictureFill
+import org.hearth.ember.ui.hearth.sky
+import org.hearth.ember.ui.hearth.wall
+
+/** The conversation header's facts: who, how they are, and the one line about the chat. */
+@Immutable
+data class ChatHead(
+    val title: String, val statusWord: String?, val online: Boolean, val picture: Picture,
+    val encrypted: Boolean, val line: String?, val canCall: Boolean, val showNudge: Boolean,
+)
+
+@Immutable
+data class Chip(val emoji: String, val count: Int, val mine: Boolean)
+
+/** One line of the transcript. A message, a nudge or other system line, or a day/"last received" note. */
+@Immutable
+sealed interface Line {
+    val key: String
+    data class Msg(
+        override val key: String, val mine: Boolean, val who: String?, val text: String, val time: String,
+        val ticks: String = "", val edited: Boolean = false, val forwarded: Boolean = false, val pinned: Boolean = false,
+        val quote: String? = null, val chips: List<Chip> = emptyList(), val selected: Boolean = false, val deleted: Boolean = false,
+    ) : Line
+    data class System(override val key: String, val text: String) : Line
+    data class Note(override val key: String, val text: String) : Line
+}
+
+/** The tall sky header: back, large framed tile, name with status, the encryption or members line, and Nudge · Voice · Video as words. */
+@Composable
+fun ConversationHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit, onNudge: () -> Unit, onVoice: () -> Unit, onVideo: () -> Unit) {
+    Box(Modifier.fillMaxWidth().sky().statusBarsPadding().height(118.dp)) {
+        if (onBack != null) Text(
+            "‹", style = H.body.copy(fontSize = 26.sp, lineHeight = 26.sp, color = Color.White),
+            modifier = Modifier.padding(start = 6.dp, top = 0.dp).clickable(onClick = onBack).padding(horizontal = 6.dp),
+        )
+        Row(
+            Modifier.fillMaxSize().padding(start = 28.dp, end = 14.dp, top = 10.dp, bottom = 10.dp).clickable(onClick = onDetails),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            FramedTile(76.dp, head.online) { PictureFill(head.picture) }
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.Bottom) {
+                    Text(head.title, style = H.name.copy(color = H.Caption), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    if (head.statusWord != null) Text(" (${head.statusWord})", style = H.body.copy(fontSize = 12.sp, lineHeight = 22.sp, color = H.Caption))
+                }
+                if (head.encrypted || head.line != null) Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (head.encrypted) Icon(Icons.Filled.Lock, null, tint = H.Section, modifier = Modifier.size(12.dp).padding(end = 2.dp))
+                    Text(
+                        if (head.encrypted) "End-to-end encrypted" else head.line ?: "",
+                        style = H.body.copy(fontSize = 12.sp, lineHeight = 16.sp, color = H.Section), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
+        Row(Modifier.align(Alignment.TopEnd).padding(top = 18.dp, end = 14.dp), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+            val words = buildList {
+                if (head.showNudge) add("Nudge" to onNudge)
+                if (head.canCall) { add("Voice" to onVoice); add("Video" to onVideo) }
+            }
+            words.forEachIndexed { i, (w, act) ->
+                if (i > 0) Text(" · ", style = H.body.copy(fontSize = 12.sp, color = H.Section))
+                Text(w, style = H.body.copy(fontSize = 12.sp, color = H.Section), modifier = Modifier.clickable(onClick = act))
+            }
+        }
+    }
+}
+
+/** .who: "mira says:" above a run. */
+@Composable
+private fun Who(text: String, mine: Boolean) {
+    Text(text, style = H.tiny, modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp), textAlign = if (mine) TextAlign.End else TextAlign.Start)
+}
+
+/** .bi / .bo: the bubbles. Incoming white with a pale edge, mine the glossy blue; the small corner is the tail. */
+@Composable
+fun Bubble(
+    m: Line.Msg, onClick: () -> Unit, onLongClick: () -> Unit, onChip: (Chip) -> Unit,
+    attachment: (@Composable () -> Unit)? = null,
+) {
+    val shape = if (m.mine) RoundedCornerShape(18.dp, 18.dp, 5.dp, 18.dp) else RoundedCornerShape(18.dp, 18.dp, 18.dp, 5.dp)
+    Box(Modifier.fillMaxWidth(), contentAlignment = if (m.mine) Alignment.CenterEnd else Alignment.CenterStart) {
+        var b = Modifier.widthIn(max = 300.dp).clip(shape)
+        b = if (m.mine) b.background(H.out).border(1.dp, H.OutLine, shape) else b.background(Color.White).border(1.dp, H.InLine, shape)
+        if (m.selected) b = b.border(3.dp, Color(0xFFFFE27A), shape)
+        Column(b.hearthClick(onClick, onLongClick).padding(horizontal = 13.dp, vertical = 8.dp)) {
+            if (m.forwarded) Text("Forwarded", style = H.tiny.copy(fontSize = 11.sp, color = if (m.mine) H.OutText.copy(alpha = 0.7f) else H.TextSoft))
+            if (m.quote != null) Text(
+                m.quote, style = H.body.copy(fontSize = 12.sp, lineHeight = 16.sp, color = if (m.mine) H.OutText.copy(alpha = 0.8f) else H.ReplyText),
+                maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(bottom = 3.dp).drawBehind { drawLine(H.ReplyBar, Offset(1.5.dp.toPx(), 0f), Offset(1.5.dp.toPx(), size.height), 3.dp.toPx()) }.padding(start = 10.dp),
+            )
+            val ink = if (m.mine) H.OutText else H.Text
+            if (m.deleted) Text("This message was deleted.", style = H.body.copy(color = ink.copy(alpha = 0.6f), fontWeight = FontWeight.Normal))
+            else Row(verticalAlignment = Alignment.Bottom) {
+                if (m.text.isNotEmpty()) Text(m.text, style = H.body.copy(color = ink), modifier = Modifier.weight(1f, fill = false))
+                m.chips.forEach { c ->
+                    Text(
+                        if (c.count > 1) "${c.emoji} ${c.count}" else c.emoji,
+                        style = H.body.copy(fontSize = 11.sp, lineHeight = 16.sp, color = H.Section),
+                        modifier = Modifier.padding(start = 4.dp).clip(RoundedCornerShape(9.dp))
+                            .background(if (c.mine) H.SelBottom else H.Wall).border(1.dp, H.InLine, RoundedCornerShape(9.dp))
+                            .clickable { onChip(c) }.padding(horizontal = 6.dp),
+                    )
+                }
+            }
+            if (attachment != null) Box(Modifier.padding(top = 5.dp)) { attachment() }
+            if (m.mine || m.pinned || m.edited) Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                if (m.pinned) Icon(Icons.Filled.PushPin, "Pinned", tint = ink.copy(alpha = 0.7f), modifier = Modifier.size(11.dp))
+                val meta = listOfNotNull(if (m.edited) "edited" else null, if (m.mine) m.time else null, m.ticks.ifEmpty { null }).joinToString(" ")
+                if (meta.isNotEmpty()) Text(meta, style = H.body.copy(fontSize = 10.5.sp, lineHeight = 14.sp, color = ink.copy(alpha = 0.7f)))
+            }
+        }
+    }
+}
+
+/** .sysl: a nudge or other event, centred on a rule. */
+@Composable
+fun SystemLine(text: String) {
+    Text(
+        text, style = H.body.copy(fontSize = 12.sp, color = H.Typing), textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 30.dp).padding(top = 4.dp)
+            .drawBehind { drawLine(H.SysLine, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }.padding(top = 6.dp),
+    )
+}
+
+/** The transcript on the wall. [lines] run oldest first; the list keeps to the bottom. */
+@Composable
+fun Transcript(
+    lines: List<Line>, typing: String?, state: LazyListState = rememberLazyListState(), modifier: Modifier = Modifier,
+    onTap: (Line.Msg) -> Unit = {}, onHold: (Line.Msg) -> Unit = {}, onChip: (Line.Msg, Chip) -> Unit = { _, _ -> },
+    attachmentFor: (Line.Msg) -> (@Composable () -> Unit)? = { null },
+) {
+    Column(modifier.fillMaxSize().wall()) {
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth(), state = state,
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            items(lines, key = { it.key }) { l ->
+                when (l) {
+                    is Line.Msg -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (l.who != null) Who(l.who, l.mine)
+                        Bubble(l, { onTap(l) }, { onHold(l) }, { onChip(l, it) }, attachmentFor(l))
+                    }
+                    is Line.System -> SystemLine(l.text)
+                    is Line.Note -> Text(l.text, style = H.body.copy(fontSize = 11.sp, color = Color(0xFF8A8A8A)), modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
+                }
+            }
+        }
+        if (typing != null) Text(typing, style = H.body.copy(fontSize = 12.5.sp, color = H.Typing), modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 6.dp))
+    }
+}
+
+/** .comp: the pill message box on top, the word toolbar under it, the glossy Send pill at the end. */
+@Composable
+fun Composer(
+    text: String, onText: (String) -> Unit, onSend: () -> Unit, onEmoji: () -> Unit, onSticker: () -> Unit, onAttach: () -> Unit, onMic: () -> Unit,
+    replying: String? = null, onCancelReply: () -> Unit = {}, enabled: Boolean = true, hint: String = "Message",
+    field: (@Composable (Modifier) -> Unit)? = null,
+) {
+    Column(
+        Modifier.fillMaxWidth().background(H.composer).drawBehind { drawLine(H.Line, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
+            .navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        if (replying != null) Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "Replying to $replying", style = H.body.copy(fontSize = 12.sp, color = H.ReplyText), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f).drawBehind { drawLine(H.ReplyBar, Offset(1.5.dp.toPx(), 0f), Offset(1.5.dp.toPx(), size.height), 3.dp.toPx()) }.padding(start = 10.dp),
+            )
+            Text("×", style = H.body.copy(fontSize = 16.sp, color = H.TextSoft), modifier = Modifier.clickable(onClick = onCancelReply).padding(horizontal = 6.dp))
+        }
+        val shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
+        val box = Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(shape).background(Color(0xFFF6FCFF)).border(1.dp, Color(0xFF9CC7DC), shape)
+        if (field != null) field(box) else BasicTextField(
+            text, onText, enabled = enabled, textStyle = H.body, cursorBrush = SolidColor(H.Accent), maxLines = 6,
+            decorationBox = { inner ->
+                Box(box.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                    if (text.isEmpty()) Text(hint, style = H.body.copy(color = Color(0xFF7D8D99)))
+                    inner()
+                }
+            },
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            val tb = H.body.copy(fontSize = 12.5.sp, color = H.Section)
+            Text("☺", style = tb.copy(fontSize = 16.sp), modifier = Modifier.clickable(onClick = onEmoji))
+            Text("Sticker", style = tb, modifier = Modifier.clickable(onClick = onSticker))
+            Text("＋ Attach", style = tb, modifier = Modifier.clickable(onClick = onAttach))
+            Text("Mic", style = tb, modifier = Modifier.clickable(onClick = onMic))
+            Spacer(Modifier.weight(1f))
+            val pill = RoundedCornerShape(15.dp)
+            Text(
+                "Send", style = H.bold.copy(color = H.NavOnText.copy(alpha = if (text.isBlank()) 0.5f else 1f)),
+                modifier = Modifier.clip(pill).background(H.glossy).border(1.dp, H.OutLine, pill).clickable(enabled = text.isNotBlank(), onClick = onSend)
+                    .padding(horizontal = 16.dp, vertical = 5.dp),
+            )
+        }
+    }
+}

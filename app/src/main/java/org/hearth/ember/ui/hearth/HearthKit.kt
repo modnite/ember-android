@@ -1,0 +1,290 @@
+package org.hearth.ember.ui.hearth
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
+
+/* The pieces every Hearth screen is built from. Names follow the board CSS classes (.sky, .bar, .sec, .r, .tile, .nav ...). */
+
+/** .sky: #349CCD at the top, #8FD0EE at 90 dp, #E8F5FB at 170 dp, white from 260 dp, whatever the box's height. */
+fun Modifier.sky(): Modifier = drawBehind {
+    val end = 260.dp.toPx()
+    drawRect(Brush.verticalGradient(0f to H.Sky, 90f / 260f to H.Sky2, 170f / 260f to H.Sky3, 1f to Color.White, startY = 0f, endY = end))
+}
+
+/** .wall: the chat background, a pale wash fading to white. */
+fun Modifier.wall(): Modifier = drawBehind {
+    drawRect(Brush.verticalGradient(0f to H.Wall, 0.4f to Color.White))
+}
+
+enum class Presence { Online, Busy, Away, Offline }
+
+/** .p: the 10 dp presence square. */
+@Composable
+fun PresenceSquare(p: Presence, modifier: Modifier = Modifier) {
+    val c = when (p) { Presence.Online -> H.SqOnline; Presence.Busy -> H.SqBusy; Presence.Away -> H.SqAway; Presence.Offline -> H.SqOffline }
+    Box(modifier.size(10.dp).clip(RoundedCornerShape(2.dp)).background(c))
+}
+
+/** .tile: a square picture of [size] inside a 3 dp ring (so the whole tile is size + 6 dp, as the board's content-box CSS draws it), green when online and grey otherwise. */
+@Composable
+fun FramedTile(size: Dp, online: Boolean, modifier: Modifier = Modifier, picture: @Composable () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    val whole = size + 6.dp
+    Box(modifier.size(whole).shadow(2.dp, shape).clip(shape).background(if (online) H.Online else H.Offline)) {
+        Box(Modifier.padding(3.dp).size(size).clip(RoundedCornerShape(5.dp))) { picture() }
+        Box(Modifier.padding(3.dp).size(size).border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(5.dp)))
+    }
+}
+
+/** .bar: the blue title bar of a sub-page, with a back chevron and words on the right. */
+@Composable
+fun TitleBar(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
+    Row(
+        modifier.fillMaxWidth().background(H.bar).statusBarsPadding().padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        if (onBack != null) Icon(
+            Icons.AutoMirrored.Filled.ArrowBackIos, "Back", tint = Color.White,
+            modifier = Modifier.size(16.dp).clickable(onClick = onBack),
+        )
+        Text(title, style = H.title, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+        actions()
+    }
+}
+
+/** A word in a title bar ("Edit", "Reply · Forward · Delete"). */
+@Composable
+fun BarWord(text: String, onClick: () -> Unit) {
+    Text(text, style = H.body.copy(fontSize = 13.sp, color = Color.White), modifier = Modifier.clickable(onClick = onClick))
+}
+
+/** .sec: a presence or list section title, 16 sp blue with a grey count. */
+@Composable
+fun SectionTitle(text: String, count: String? = null, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 3.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.Bottom) {
+        Text(text, style = H.section)
+        if (count != null) Text(count, style = H.small.copy(fontSize = 12.sp, color = H.TextFaint), modifier = Modifier.padding(bottom = 2.dp))
+    }
+}
+
+/** Capitals heading used on settings and details pages ("PREFERENCES", "3 MEMBERS"). */
+@Composable
+fun CapsTitle(text: String, modifier: Modifier = Modifier) {
+    Text(text.uppercase(), style = H.caps, modifier = modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 4.dp))
+}
+
+/** .r: a 36 dp buddy-list row; selected rows get the pale blue wash and outline. */
+@Composable
+fun BuddyRow(selected: Boolean = false, onClick: () -> Unit = {}, onLongClick: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
+    var m = Modifier.fillMaxWidth().height(36.dp)
+    if (selected) m = m.background(H.selected).border(1.dp, H.SelLine)
+    Row(
+        m.hearthClick(onClick, onLongClick).padding(start = 26.dp, end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp), content = content,
+    )
+}
+
+/** .nav: the text-only pill tab bar at the bottom of the phone. */
+@Composable
+fun PillTabs(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().background(H.nav)) {
+        Box(Modifier.fillMaxWidth().height(1.dp).background(H.Line))
+        Row(
+            Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 12.dp).windowInsetsPadding(WindowInsets.navigationBars),
+            horizontalArrangement = Arrangement.SpaceAround,
+        ) {
+            tabs.forEachIndexed { i, t ->
+                val on = i == selected
+                Text(
+                    t, style = H.body.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = if (on) H.NavOnText else H.Section),
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).then(if (on) Modifier.background(H.NavOn) else Modifier)
+                        .clickable { onSelect(i) }.padding(horizontal = 14.dp, vertical = 2.dp),
+                )
+            }
+        }
+    }
+}
+
+/** The rounded search field on the sky ("Search chats and messages"). */
+@Composable
+fun SearchPill(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier) {
+    BasicTextField(
+        value, onChange, singleLine = true, textStyle = H.body.copy(fontSize = 13.sp), cursorBrush = SolidColor(H.Accent),
+        modifier = modifier.fillMaxWidth(),
+        decorationBox = { inner ->
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).border(1.dp, H.Field, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                if (value.isEmpty()) Text(hint, style = H.body.copy(fontSize = 13.sp, color = H.FieldText))
+                inner()
+            }
+        },
+    )
+}
+
+/** .in: the square-ish text field used on cards and forms. */
+@Composable
+fun HearthField(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, singleLine: Boolean = true, visual: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None, keyboard: androidx.compose.foundation.text.KeyboardOptions = androidx.compose.foundation.text.KeyboardOptions.Default) {
+    BasicTextField(
+        value, onChange, singleLine = singleLine, textStyle = H.body, cursorBrush = SolidColor(H.Accent),
+        visualTransformation = visual, keyboardOptions = keyboard,
+        modifier = modifier.fillMaxWidth(),
+        decorationBox = { inner ->
+            Box(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(RoundedCornerShape(5.dp)).background(Color.White).border(1.dp, H.Field, RoundedCornerShape(5.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) {
+                if (value.isEmpty()) Text(hint, style = H.body.copy(color = H.FieldText))
+                inner()
+            }
+        },
+    )
+}
+
+enum class ButtonKind { Primary, Plain, Danger }
+
+/** .btn / .btn.p1 / .btn.dg: the glossy pill buttons. */
+@Composable
+fun PillButton(text: String, kind: ButtonKind = ButtonKind.Plain, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(15.dp)
+    val (fill, edge, ink) = when (kind) {
+        ButtonKind.Primary -> Triple(H.glossy, H.OutLine, H.NavOnText)
+        ButtonKind.Plain -> Triple(H.plain, Color(0xFF707070), H.Text)
+        ButtonKind.Danger -> Triple(H.plain, Color(0xFFCC9988), H.Danger)
+    }
+    Box(
+        modifier.clip(shape).background(fill).border(1.dp, edge, shape).clickable(enabled = enabled, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 5.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, style = H.bold.copy(color = if (enabled) ink else ink.copy(alpha = 0.45f)), maxLines = 1) }
+}
+
+/** .card: a white card with a pale blue edge. */
+@Composable
+fun HearthCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White).border(1.dp, H.CardLine, RoundedCornerShape(10.dp))
+            .padding(horizontal = 13.dp, vertical = 11.dp),
+        verticalArrangement = Arrangement.spacedBy(7.dp), content = content,
+    )
+}
+
+/** .sw: the Hearth switch. */
+@Composable
+fun HearthSwitch(on: Boolean, onChange: ((Boolean) -> Unit)?, modifier: Modifier = Modifier) {
+    Box(
+        modifier.size(38.dp, 22.dp).clip(RoundedCornerShape(11.dp)).background(if (on) H.Accent else H.SwitchOff)
+            .then(if (onChange != null) Modifier.clickable { onChange(!on) } else Modifier),
+    ) {
+        Box(Modifier.offset(x = if (on) 18.dp else 2.dp, y = 2.dp).size(18.dp).clip(RoundedCornerShape(9.dp)).background(Color.White))
+    }
+}
+
+/** .cb: the square check box. */
+@Composable
+fun HearthCheck(on: Boolean, modifier: Modifier = Modifier) {
+    Box(modifier.size(15.dp).background(if (on) H.Sky else Color.White).border(1.dp, if (on) Color(0xFF1B7AA8) else Color(0xFF707070)))
+}
+
+/** .tg: a small tag at the end of a row ("this device", "server feature"). */
+@Composable
+fun Tag(text: String, device: Boolean = true) {
+    Text(
+        text, style = H.body.copy(fontSize = 10.5.sp, lineHeight = 14.sp, color = if (device) H.TagDeviceText else H.Section),
+        modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(if (device) H.TagDevice else H.TagServer).padding(horizontal = 7.dp, vertical = 1.dp),
+    )
+}
+
+/** .ic: the 34 dp rounded icon chip at the start of a settings or details row. */
+@Composable
+fun IconChip(icon: ImageVector, tint: Color = H.Accent, fill: Color = H.ChipFill) {
+    Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(fill), contentAlignment = Alignment.Center) {
+        Icon(icon, null, tint = tint, modifier = Modifier.size(19.dp))
+    }
+}
+
+/** .sr: a settings row: chip, bold title, the current value under it, then a tag and a trailing control. */
+@Composable
+fun SettingRow(
+    icon: ImageVector?, title: String, value: String? = null, modifier: Modifier = Modifier,
+    danger: Boolean = false, tag: (@Composable () -> Unit)? = null, onClick: (() -> Unit)? = null, trailing: (@Composable () -> Unit)? = null,
+) {
+    Row(
+        modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .drawBehind { drawLine(H.LineSoft, androidx.compose.ui.geometry.Offset(0f, size.height - 0.5f), androidx.compose.ui.geometry.Offset(size.width, size.height - 0.5f), 1.dp.toPx()) }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        if (icon != null) IconChip(icon, tint = if (danger) H.Danger else H.Accent, fill = if (danger) Color(0xFFFBE3E1) else H.ChipFill)
+        Column(Modifier.weight(1f)) {
+            Text(title, style = H.bold.copy(color = if (danger) H.Danger else H.Text))
+            if (value != null) Text(value, style = H.small.copy(fontSize = 12.sp, lineHeight = 16.sp))
+        }
+        tag?.invoke()
+        trailing?.invoke()
+    }
+}
+
+/** .bd: the unread count. */
+@Composable
+fun CountBadge(n: Int) {
+    Box(Modifier.heightIn(min = 18.dp).widthIn(min = 18.dp).clip(RoundedCornerShape(10.dp)).background(H.Badge).padding(horizontal = 5.dp), contentAlignment = Alignment.Center) {
+        Text(if (n > 99) "99+" else n.toString(), style = H.body.copy(fontSize = 11.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold, color = Color.White))
+    }
+}
+
+/** The yellow strip under the sky: connection trouble, waiting requests. It can always be closed. */
+@Composable
+fun NoticeStrip(text: String, action: String? = null, onAction: () -> Unit = {}, onClose: (() -> Unit)? = null) {
+    Row(
+        Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 2.dp, bottom = 4.dp).clip(RoundedCornerShape(8.dp))
+            .background(H.NoticeFill).border(1.dp, H.NoticeEdge, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Text(text, style = H.body.copy(fontSize = 12.5.sp), modifier = Modifier.weight(1f, fill = false))
+        if (action != null) Text(action, style = H.body.copy(fontSize = 12.5.sp, color = H.Link), modifier = Modifier.clickable(onClick = onAction))
+        Spacer(Modifier.weight(1f))
+        if (onClose != null) Text("×", style = H.body.copy(fontSize = 16.sp, color = H.TextSoft), modifier = Modifier.clickable(onClick = onClose).padding(horizontal = 4.dp))
+    }
+}
+
+/** A long press and a tap on the same thing. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+fun Modifier.hearthClick(onClick: () -> Unit, onLongClick: (() -> Unit)? = null): Modifier =
+    if (onLongClick == null) clickable(onClick = onClick) else combinedClickable(onClick = onClick, onLongClick = onLongClick)
