@@ -69,6 +69,8 @@ sealed interface Line {
         override val key: String, val mine: Boolean, val who: String?, val text: String, val time: String,
         val ticks: String = "", val edited: Boolean = false, val forwarded: Boolean = false, val pinned: Boolean = false,
         val quote: String? = null, val chips: List<Chip> = emptyList(), val selected: Boolean = false, val deleted: Boolean = false,
+        /** The words with links and @names marked, when the screen has them; [text] otherwise. */
+        val rich: androidx.compose.ui.text.AnnotatedString? = null,
     ) : Line
     data class System(override val key: String, val text: String) : Line
     data class Note(override val key: String, val text: String) : Line
@@ -76,7 +78,7 @@ sealed interface Line {
 
 /** The tall sky header: back, large framed tile, name with status, the encryption or members line, and Nudge · Call as words. */
 @Composable
-fun ConversationHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit, onNudge: () -> Unit, onCall: () -> Unit) {
+fun ConversationHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit, onNudge: () -> Unit, onCall: () -> Unit, onMore: (() -> Unit)? = null) {
     Box(Modifier.fillMaxWidth().sky().statusBarsPadding().height(118.dp)) {
         if (onBack != null) Text(
             "‹", style = H.body.copy(fontSize = 26.sp, lineHeight = 26.sp, color = Color.White),
@@ -105,6 +107,7 @@ fun ConversationHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> U
             val words = buildList {
                 if (head.showNudge) add("Nudge" to onNudge)
                 if (head.canCall) add("Call" to onCall)
+                if (onMore != null) add("More" to onMore)
             }
             words.forEachIndexed { i, (w, act) ->
                 if (i > 0) Text(" · ", style = H.body.copy(fontSize = 12.sp, color = H.Section))
@@ -141,7 +144,8 @@ fun Bubble(
             val ink = if (m.mine) H.OutText else H.Text
             if (m.deleted) Text("This message was deleted.", style = H.body.copy(color = ink.copy(alpha = 0.6f), fontWeight = FontWeight.Normal))
             else Row(verticalAlignment = Alignment.Bottom) {
-                if (m.text.isNotEmpty()) Text(m.text, style = H.body.copy(color = ink), modifier = Modifier.weight(1f, fill = false))
+                if (m.rich != null && m.rich.isNotEmpty()) Text(m.rich, style = H.body.copy(color = ink), modifier = Modifier.weight(1f, fill = false))
+                else if (m.text.isNotEmpty()) Text(m.text, style = H.body.copy(color = ink), modifier = Modifier.weight(1f, fill = false))
                 m.chips.forEach { c ->
                     Text(
                         if (c.count > 1) "${c.emoji} ${c.count}" else c.emoji,
@@ -178,9 +182,10 @@ fun Transcript(
     lines: List<Line>, typing: String?, state: LazyListState = rememberLazyListState(), modifier: Modifier = Modifier,
     onTap: (Line.Msg) -> Unit = {}, onHold: (Line.Msg) -> Unit = {}, onChip: (Line.Msg, Chip) -> Unit = { _, _ -> },
     attachmentFor: (Line.Msg) -> (@Composable () -> Unit)? = { null },
+    wall: Modifier = Modifier.wall(),
 ) {
     val (s0, s1) = org.hearth.ember.ui.hearth.sideEdges()
-    Column(modifier.fillMaxSize().wall()) {
+    Column(modifier.fillMaxSize().then(wall)) {
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(), state = state,
             contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp + s0, end = 12.dp + s1, top = 10.dp, bottom = 10.dp),
@@ -206,16 +211,16 @@ fun Transcript(
 fun Composer(
     text: String, onText: (String) -> Unit, onSend: () -> Unit, onEmoji: () -> Unit, onSticker: () -> Unit, onAttach: () -> Unit, onMic: () -> Unit,
     replying: String? = null, onCancelReply: () -> Unit = {}, enabled: Boolean = true, hint: String = "Message",
-    field: (@Composable (Modifier) -> Unit)? = null,
+    field: (@Composable (Modifier) -> Unit)? = null, replyLabel: String = "Replying to", bottomInset: Boolean = true,
 ) {
     Column(
         Modifier.fillMaxWidth().background(H.composer).drawBehind { drawLine(H.Line, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
-            .navigationBarsPadding().padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
+            .then(if (bottomInset) Modifier.navigationBarsPadding() else Modifier).padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         if (replying != null) Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Replying to $replying", style = H.body.copy(fontSize = 12.sp, color = H.ReplyText), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                "$replyLabel $replying", style = H.body.copy(fontSize = 12.sp, color = H.ReplyText), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f).drawBehind { drawLine(H.ReplyBar, Offset(1.5.dp.toPx(), 0f), Offset(1.5.dp.toPx(), size.height), 3.dp.toPx()) }.padding(start = 10.dp),
             )
             Text("×", style = H.body.copy(fontSize = 16.sp, color = H.TextSoft), modifier = Modifier.clickable(onClick = onCancelReply).padding(horizontal = 6.dp))

@@ -3,6 +3,7 @@ package org.hearth.ember.ui.hearth.chat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
@@ -31,7 +32,8 @@ data class MessageAction(val label: String, val danger: Boolean = false)
 fun MessageActionsView(
     selectedCount: Int, reactions: List<String>, actions: List<MessageAction>,
     onClose: () -> Unit, onBarWord: (String) -> Unit, onReact: (String) -> Unit, onMore: () -> Unit, onAction: (MessageAction) -> Unit,
-    modifier: Modifier = Modifier, menuTop: androidx.compose.ui.unit.Dp = 210.dp, behind: @Composable () -> Unit,
+    modifier: Modifier = Modifier, menuTop: androidx.compose.ui.unit.Dp = 210.dp,
+    barWords: List<String> = listOf("Reply", "Forward", "Delete"), behind: @Composable () -> Unit,
 ) {
     Column(modifier.fillMaxSize()) {
         Row(
@@ -41,7 +43,7 @@ fun MessageActionsView(
             Text("✕", style = H.body.copy(color = Color.White), modifier = Modifier.clickable(onClick = onClose))
             Text("$selectedCount selected", style = H.title.copy(fontSize = 17.sp), modifier = Modifier.weight(1f))
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                listOf("Reply", "Forward", "Delete").forEachIndexed { i, w ->
+                barWords.forEachIndexed { i, w ->
                     if (i > 0) Text("·", style = H.body.copy(fontSize = 13.sp, color = Color.White))
                     BarWord(w) { onBarWord(w) }
                 }
@@ -49,15 +51,19 @@ fun MessageActionsView(
         }
         Box(Modifier.weight(1f).fillMaxWidth().background(H.Wall)) {
             behind()
-            Column(Modifier.padding(top = menuTop - 51.dp, start = 28.dp, end = 28.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(
+            // The gap above the menus is a plain box, so a tap there still reaches the transcript behind.
+            if (reactions.isNotEmpty() || actions.isNotEmpty()) Box(Modifier.padding(top = (menuTop - 51.dp).coerceAtLeast(0.dp), start = 28.dp, end = 28.dp)) { Column(
+                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (reactions.isNotEmpty()) Row(
                     Modifier.fillMaxWidth().menuBox(26.dp).padding(horizontal = 6.dp, vertical = 10.dp),
                     horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically,
                 ) {
                     reactions.forEach { e -> Text(e, style = H.body.copy(fontSize = 17.sp), modifier = Modifier.clickable { onReact(e) }) }
                     Text("＋ more", style = H.body.copy(fontSize = 15.sp), modifier = Modifier.clickable(onClick = onMore))
                 }
-                Column(Modifier.fillMaxWidth().menuBox(10.dp)) {
+                if (actions.isNotEmpty()) Column(Modifier.fillMaxWidth().menuBox(10.dp)) {
                     actions.forEachIndexed { i, a ->
                         Text(
                             a.label, style = H.body.copy(fontSize = 15.sp, lineHeight = 20.sp, color = if (a.danger) Color(0xFFC0392B) else H.Text),
@@ -67,7 +73,7 @@ fun MessageActionsView(
                         )
                     }
                 }
-            }
+            } }
         }
     }
 }

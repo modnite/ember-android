@@ -167,7 +167,7 @@ fun HearthHome(nav: NavHostController) {
                 Box(Modifier.width(1.dp).fillMaxHeight().background(H.Line))
                 Box(Modifier.weight(1f).fillMaxHeight().background(H.Sky3)) {
                     val id = selected
-                    if (id != null && rooms.any { it.id == id }) key(id) { org.hearth.ember.ui.chat.ChatScreen(nav, id, embedded = true) }
+                    if (id != null && rooms.any { it.id == id }) key(id) { org.hearth.ember.ui.hearth.chat.HearthChatScreen(nav, id, embedded = true) }
                 }
             }
         } else ListPane(fit, Modifier.fillMaxSize())
