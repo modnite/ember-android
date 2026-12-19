@@ -308,7 +308,7 @@ private fun EmberNav(nav: NavHostController) {
             val id = entry.arguments?.getString("roomId") ?: ""
             // On a wide screen a chat opens in the pane beside the list, so a request for one (a notification, a new chat) just selects it.
             androidx.compose.foundation.layout.BoxWithConstraints(androidx.compose.ui.Modifier.fillMaxSize()) {
-                if (maxWidth >= 1000.dp) {
+                if (maxWidth >= 840.dp && maxHeight >= 480.dp) {
                     LaunchedEffect(id) { nav.context.ember.selectedRoom.value = id; nav.popBackStack("home", false) }
                 } else org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.chat.HearthChatScreen(nav, id) }
             }
