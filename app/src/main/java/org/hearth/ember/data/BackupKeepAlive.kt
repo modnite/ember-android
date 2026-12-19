@@ -34,6 +34,7 @@ class BackupKeepAliveService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val app = applicationContext.ember
         if (intent?.action == ACTION_CANCEL) { app.backup.cancel(); stopSelf(); return START_NOT_STICKY }
+        if (intent?.action == ACTION_SCHEDULED) { runScheduled(); return START_NOT_STICKY }
         val now = app.backup.activity.value
         if (now == null) { stopSelf(); return START_NOT_STICKY }
         startAs(notification(now))
@@ -46,7 +47,29 @@ class BackupKeepAliveService : Service() {
         return START_NOT_STICKY
     }
 
-    override fun onDestroy() { scope.cancel() }
+    override fun onDestroy() { scope.cancel(); runCatching { if (lock?.isHeld == true) lock?.release() } }
+
+    private var lock: android.os.PowerManager.WakeLock? = null
+    private var scheduled: kotlinx.coroutines.Job? = null
+
+    /**
+     * The alarm's backup: this service is in the foreground from the first moment (Android allows that from an exact alarm), holds the CPU
+     * awake while the phone is otherwise asleep, runs the backup in the app's scope and goes away when it is done.
+     */
+    private fun runScheduled() {
+        val app = applicationContext.ember
+        startAs(notification(app.backup.activity.value ?: BackupActivity(false, "Starting\u2026", true)))
+        if (scheduled?.isActive == true) return
+        lock = getSystemService(android.os.PowerManager::class.java).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "ember:backup").apply { setReferenceCounted(false); acquire(3 * 60 * 60 * 1000L) }
+        val watch = scope.launch { app.backup.activity.collect { a -> if (a != null) getSystemService(NotificationManager::class.java).notify(ID, notification(a)) } }
+        scheduled = app.scope.launch {
+            try { BackupScheduler.runScheduled(applicationContext) } finally {
+                watch.cancel()
+                runCatching { if (lock?.isHeld == true) lock?.release() }
+                stopForeground(STOP_FOREGROUND_REMOVE); stopSelf()
+            }
+        }
+    }
 
     private fun startAs(n: Notification) {
         if (Build.VERSION.SDK_INT >= 29) startForeground(ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC) else startForeground(ID, n)
@@ -70,6 +93,7 @@ class BackupKeepAliveService : Service() {
         const val CHANNEL = "backup"
         const val ID = 7031
         const val ACTION_CANCEL = "org.hearth.ember.BACKUP_CANCEL"
+        const val ACTION_SCHEDULED = "org.hearth.ember.BACKUP_SCHEDULED"
     }
 }
 
@@ -86,6 +110,10 @@ object BackupNotice {
     }
 
     fun show(context: Context, activity: BackupActivity) {
+        runCatching { context.getSystemService(NotificationManager::class.java).notify(BackupKeepAliveService.ID + 1, build(context, activity)) }
+    }
+
+    fun build(context: Context, activity: BackupActivity): Notification {
         channel(context)
         val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { PendingIntent.getActivity(context, 0, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
         val cancel = PendingIntent.getService(context, 1, Intent(context, BackupKeepAliveService::class.java).setAction(BackupKeepAliveService.ACTION_CANCEL), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
@@ -95,7 +123,7 @@ object BackupNotice {
             .setStyle(NotificationCompat.BigTextStyle().bigText(activity.text))
             .setOngoing(true).setOnlyAlertOnce(true).setProgress(if (activity.total > 0) activity.total else 0, activity.done, activity.total == 0).setContentIntent(open)
             .apply { if (activity.canCancel) addAction(0, "Cancel", cancel) }.build()
-        runCatching { context.getSystemService(NotificationManager::class.java).notify(BackupKeepAliveService.ID + 1, n) }
+        return n
     }
 
     fun clear(context: Context) { runCatching { context.getSystemService(NotificationManager::class.java).cancel(BackupKeepAliveService.ID + 1) } }
@@ -113,4 +141,29 @@ object BackupKeepAlive {
     fun onReturned(context: Context) {
         runCatching { context.stopService(Intent(context, BackupKeepAliveService::class.java)) }
     }
+}
+
+/**
+ * A backup that did not finish, said where it cannot be missed: a notification that stays until the next good backup (or until swiped), with
+ * the reason, a tap that opens the app, and Try again.
+ */
+object BackupProblem {
+    private const val CHANNEL = "backup-problems"
+    private const val ID = 7033
+
+    fun show(context: Context, reason: String) {
+        val nm = context.getSystemService(NotificationManager::class.java)
+        if (nm.getNotificationChannel(CHANNEL) == null) {
+            nm.createNotificationChannel(NotificationChannel(CHANNEL, "Backup problems", NotificationManager.IMPORTANCE_DEFAULT).apply { description = "When a backup could not be finished" })
+        }
+        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)?.let { PendingIntent.getActivity(context, 2, it, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT) }
+        val retry = PendingIntent.getForegroundService(context, 3, Intent(context, BackupKeepAliveService::class.java).setAction(BackupKeepAliveService.ACTION_SCHEDULED), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
+        val n = NotificationCompat.Builder(context, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_ember).setContentTitle("Backup failed").setContentText(reason)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(reason)).setContentIntent(open).setAutoCancel(true)
+            .addAction(0, "Try again", retry).build()
+        runCatching { nm.notify(ID, n) }
+    }
+
+    fun clear(context: Context) { runCatching { context.getSystemService(NotificationManager::class.java).cancel(ID) } }
 }

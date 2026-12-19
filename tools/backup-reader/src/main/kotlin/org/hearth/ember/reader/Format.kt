@@ -201,7 +201,7 @@ class Message(val id: String, val from: String, val at: Long, val text: String, 
 class Chat(val id: String, val name: String, val kind: String, val encrypted: Boolean, val members: List<String>, val messages: List<Message>)
 
 /** An opened history archive: the chats read out of chats.json, and the files in media/ opened on demand. */
-class OpenArchive(private val zip: ZipFile, private val cipher: Format.ArchiveCipher, private val compressed: Boolean = false) : AutoCloseable {
+class OpenArchive(private val zip: ZipFile, private val cipher: Format.ArchiveCipher, private val compressed: Boolean = false, private val beside: File? = null) : AutoCloseable {
     val chats: List<Chat>
     val skipped: List<String>
     val madeAt: Long
@@ -235,7 +235,12 @@ class OpenArchive(private val zip: ZipFile, private val cipher: Format.ArchiveCi
     /** The bytes of an attachment, or null when the archive was made without the pictures and files. */
     fun media(id: String): ByteArray? {
         zip.getEntry("media/$id.gz")?.let { return Format.gunzip(cipher.open(zip.getInputStream(it).readBytes())) }
-        return zip.getEntry("media/$id")?.let { cipher.open(zip.getInputStream(it).readBytes()) }
+        zip.getEntry("media/$id")?.let { return cipher.open(zip.getInputStream(it).readBytes()) }
+        // From Ember 1.19 the files are kept once, next to the archives: in an ember-media folder, or (on a Hearth server) as ember-media-<id>.
+        val dir = beside ?: return null
+        for (f in listOf(File(dir, "ember-media/$id.gz"), File(dir, "ember-media-$id.gz"))) if (f.isFile) return Format.gunzip(cipher.open(f.readBytes()))
+        for (f in listOf(File(dir, "ember-media/$id"), File(dir, "ember-media-$id"))) if (f.isFile) return cipher.open(f.readBytes())
+        return null
     }
 
     override fun close() = zip.close()
@@ -245,7 +250,7 @@ class OpenArchive(private val zip: ZipFile, private val cipher: Format.ArchiveCi
             val zip = ZipFile(file)
             return try {
                 val info = Format.archiveInfo(zip)
-                OpenArchive(zip, Format.archiveCipher(info, key, passphrase, password), info.header["compressed"]?.jsonPrimitive?.boolean == true)
+                OpenArchive(zip, Format.archiveCipher(info, key, passphrase, password), info.header["compressed"]?.jsonPrimitive?.boolean == true, file.absoluteFile.parentFile)
             } catch (e: Throwable) { zip.close(); throw e }
         }
     }

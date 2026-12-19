@@ -51,6 +51,7 @@ class ServerTarget(private val client: OkHttpClient, private val base: String, p
     }
 
     override fun delete(name: String) { client.newCall(Request.Builder().url(url(name)).delete().build()).execute().use { check(it, "delete that backup") } }
+    override fun media(): BackupTarget = PrefixTarget(this, BackupTarget.MEDIA + "-")
 }
 
 /** AWS Signature Version 4, just enough to sign the four requests a backup makes. Pure, so it is tested against Amazon's published example. */
@@ -123,17 +124,24 @@ class S3Target(private val client: OkHttpClient, private val destination: Destin
         http.newCall(request("PUT", SigV4.encodePath(prefix + name), body = file.asRequestBody("application/octet-stream".toMediaType()))).execute().use { check(it, "keep that backup") }
     }
 
-    override fun list(): List<RemoteEntry> = http.newCall(request("GET", "", mapOf("list-type" to "2", "prefix" to prefix))).execute().use { r ->
-        check(r, "list the backups")
-        val xml = r.body?.string().orEmpty()
-        Regex("<Contents>(.*?)</Contents>", RegexOption.DOT_MATCHES_ALL).findAll(xml).mapNotNull { m ->
-            val block = m.groupValues[1]
-            val key = Regex("<Key>(.*?)</Key>").find(block)?.groupValues?.get(1)?.removePrefix(prefix) ?: return@mapNotNull null
-            if (key.isEmpty() || key.contains('/')) return@mapNotNull null
-            val size = Regex("<Size>(\\d+)</Size>").find(block)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
-            val modified = Regex("<LastModified>(.*?)</LastModified>").find(block)?.groupValues?.get(1)?.let { parseTime(it) } ?: 0L
-            RemoteEntry(key, modified, size)
-        }.toList()
+    /** Everything directly in the folder (not in folders below it), a thousand names per request as S3 answers. */
+    override fun list(): List<RemoteEntry> {
+        val out = ArrayList<RemoteEntry>()
+        var token: String? = null
+        do {
+            val query = mutableMapOf("list-type" to "2", "prefix" to prefix, "delimiter" to "/").apply { token?.let { put("continuation-token", it) } }
+            val xml = http.newCall(request("GET", "", query)).execute().use { r -> check(r, "list the backups"); r.body?.string().orEmpty() }
+            Regex("<Contents>(.*?)</Contents>", RegexOption.DOT_MATCHES_ALL).findAll(xml).mapNotNullTo(out) { m ->
+                val block = m.groupValues[1]
+                val key = Regex("<Key>(.*?)</Key>").find(block)?.groupValues?.get(1)?.removePrefix(prefix) ?: return@mapNotNullTo null
+                if (key.isEmpty() || key.contains('/')) return@mapNotNullTo null
+                val size = Regex("<Size>(\\d+)</Size>").find(block)?.groupValues?.get(1)?.toLongOrNull() ?: 0L
+                val modified = Regex("<LastModified>(.*?)</LastModified>").find(block)?.groupValues?.get(1)?.let { parseTime(it) } ?: 0L
+                RemoteEntry(key, modified, size)
+            }
+            token = if (xml.contains("<IsTruncated>true</IsTruncated>")) Regex("<NextContinuationToken>(.*?)</NextContinuationToken>").find(xml)?.groupValues?.get(1) else null
+        } while (token != null)
+        return out
     }
 
     private fun parseTime(text: String): Long = runCatching {
@@ -148,6 +156,10 @@ class S3Target(private val client: OkHttpClient, private val destination: Destin
     }
 
     override fun delete(name: String) { http.newCall(request("DELETE", SigV4.encodePath(prefix + name))).execute().use { check(it, "delete that backup") } }
+    override fun media(): BackupTarget {
+        val sub = (parts.getOrElse(2) { "" }.trim('/') + "/" + BackupTarget.MEDIA).trim('/')
+        return S3Target(client, destination.copy(extra = listOf(parts.getOrElse(0) { "" }, bucket, sub).joinToString("|")))
+    }
 }
 
 /** An FTP or FTPS (explicit TLS) folder. uri = ftp://host:port/folder or ftps://host:port/folder. */
@@ -156,7 +168,13 @@ class FtpTarget(private val destination: Destination) : BackupTarget {
     private val uri = URI(destination.uri)
     private val secure = uri.scheme.equals("ftps", true)
 
+    private var held: org.apache.commons.net.ftp.FTPClient? = null
+
+    /** One connection for every call in [block]; calls from several threads take turns on it. */
+    override fun <T> batch(block: () -> T): T = session { ftp -> held = ftp; try { block() } finally { held = null } }
+
     private fun <T> session(block: (org.apache.commons.net.ftp.FTPClient) -> T): T {
+        held?.let { h -> return synchronized(this) { block(h) } }
         val ftp = if (secure) org.apache.commons.net.ftp.FTPSClient("TLS", false) else org.apache.commons.net.ftp.FTPClient()
         ftp.connectTimeout = 15_000
         ftp.defaultTimeout = 30_000
@@ -184,6 +202,7 @@ class FtpTarget(private val destination: Destination) : BackupTarget {
     override fun list(): List<RemoteEntry> = session { ftp -> ftp.listFiles().filter { it.isFile }.map { RemoteEntry(it.name, it.timestamp?.timeInMillis ?: 0L, it.size) } }
     override fun get(name: String, to: File) { session { ftp -> to.outputStream().use { if (!ftp.retrieveFile(name, it)) throw BackupException("$name is not on the FTP server any more.") } } }
     override fun delete(name: String) { session { ftp -> ftp.deleteFile(name) } }
+    override fun media(): BackupTarget = FtpTarget(destination.copy(uri = destination.uri.trimEnd('/') + "/" + BackupTarget.MEDIA))
 }
 
 /** An SFTP (SSH) folder with a username and password. uri = sftp://host:port/folder. The server's key is accepted the first time: this is for your own machines. */
@@ -191,7 +210,13 @@ class SftpTarget(private val destination: Destination) : BackupTarget {
     override val label get() = destination.label
     private val uri = URI(destination.uri)
 
+    private var held: com.jcraft.jsch.ChannelSftp? = null
+
+    /** One connection for every call in [block]; calls from several threads take turns on it. */
+    override fun <T> batch(block: () -> T): T = session { ch -> held = ch; try { block() } finally { held = null } }
+
     private fun <T> session(block: (com.jcraft.jsch.ChannelSftp) -> T): T {
+        held?.let { h -> return synchronized(this) { block(h) } }
         val jsch = com.jcraft.jsch.JSch()
         val s = jsch.getSession(destination.user, uri.host, if (uri.port > 0) uri.port else 22)
         s.setPassword(destination.pass)
@@ -222,4 +247,5 @@ class SftpTarget(private val destination: Destination) : BackupTarget {
     }
     override fun get(name: String, to: File) { session { ch -> to.outputStream().use { ch.get(name, it) } } }
     override fun delete(name: String) { session { ch -> runCatching { ch.rm(name) } } }
+    override fun media(): BackupTarget = SftpTarget(destination.copy(uri = destination.uri.trimEnd('/') + "/" + BackupTarget.MEDIA))
 }

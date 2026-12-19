@@ -233,8 +233,8 @@ class Api(private val store: SessionStore, val client: OkHttpClient) {
         ).room
 
     // ------------------------------------------------------------------ messages
-    suspend fun messages(roomId: String, before: Long? = null): List<Message> =
-        get<MessagesResponse>("/api/rooms/$roomId/messages" + (before?.let { "?before=$it" } ?: "")).messages
+    suspend fun messages(roomId: String, before: Long? = null, limit: Int? = null): List<Message> =
+        get<MessagesResponse>("/api/rooms/$roomId/messages" + listOfNotNull(before?.let { "before=$it" }, limit?.let { "limit=$it" }).joinToString("&").let { if (it.isEmpty()) "" else "?$it" }).messages
 
     /** Everything shared in a room, newest first, a page at a time. */
     suspend fun roomMedia(roomId: String, before: Long? = null): List<RoomMediaItem> =
