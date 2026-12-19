@@ -522,6 +522,10 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                         })
                     },
                 )
+                // A tap above an open emoji, GIF or sticker drawer closes it, as a tap outside the attach sheet does.
+                if (panel) Box(
+                    Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { panel = false; reactFor = null } },
+                )
                 if (uploading) UploadStrip(uploadDone, uploadTotal, Modifier.align(Alignment.TopCenter))
                 if (!atBottom && lines.isNotEmpty()) Box(
                     Modifier.align(Alignment.BottomEnd).padding(end = 14.dp + sideEdges().second, bottom = 12.dp).size(38.dp).clip(CircleShape)

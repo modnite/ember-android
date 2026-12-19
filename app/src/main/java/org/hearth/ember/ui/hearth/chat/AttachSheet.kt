@@ -1,5 +1,7 @@
 package org.hearth.ember.ui.hearth.chat
 
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.foundation.border
 import org.hearth.ember.ui.hearth.sideEdges
 
 import androidx.compose.foundation.background
@@ -45,11 +47,16 @@ fun AttachSheet(
         behind()
         Box(Modifier.fillMaxSize().graphicsLayer { alpha = drag.shown }.background(H.Scrim).clickable { drag.dismiss() })
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().sheetOffset(drag).sheetHandle(drag).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(H.Surface)
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().sheetOffset(drag).sheetHandle(drag).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(H.Wall).border(1.dp, H.Line, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
                 .navigationBarsPadding().padding(start = 16.dp + sideEdges().first, end = 16.dp + sideEdges().second, top = 14.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
+            // The same top as the emoji, GIF and sticker drawer: grabber, then the title underlined in the accent like a picked tab.
             Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(H.SwitchOff))
+            Text(
+                "Attach", style = H.bold.copy(color = H.Section),
+                modifier = Modifier.drawBehind { drawLine(H.Accent, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height), 2.dp.toPx()) },
+            )
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 AttachKind.entries.chunked(4).forEach { rowKinds ->
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {

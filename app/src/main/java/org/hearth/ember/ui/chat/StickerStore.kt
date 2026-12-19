@@ -1,6 +1,14 @@
 package org.hearth.ember.ui.chat
 
 import android.widget.Toast
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.unit.sp
+import org.hearth.ember.data.SignalPack
+import org.hearth.ember.ui.hearth.sideEdges
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -57,56 +65,99 @@ import org.hearth.ember.ui.hearth.SearchPill
 import org.hearth.ember.ui.hearth.TitleBar
 import org.hearth.ember.ui.hearth.sky
 
-/** The pack list: the server's packs (add, remove, move) and Signal's public packs (add by reference). Full screen, back closes it. */
+/**
+ * Sticker packs, all in one list (che, Dec 19): your packs (Hearth's and the Signal packs you follow, together), more of Hearth's,
+ * then Signal's public packs to search. A settings page like the others: blue bar, one scrolling body that reaches the bottom.
+ */
 @Composable
 fun StickerStore(onClose: () -> Unit) {
     val context = LocalContext.current
     val app = context.ember
     val sync = app.serverStickers
+    LaunchedEffect(Unit) { sync.start() }
     val state by sync.state.collectAsState()
     val catalogue by produceState<Result<List<StickerPack>>?>(null) { value = runCatching { app.repo.api.stickerPacks() } }
-    Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
-        var tab by remember { mutableStateOf(0) }
-        var preview by remember { mutableStateOf<StickerPack?>(null) }
-        Column(Modifier.fillMaxSize().background(Color.White)) {
-            Box(Modifier.fillMaxWidth().sky().statusBarsPadding()) { TitleBar("Sticker packs", onBack = onClose) }
-            PillTabs(listOf("Hearth", "Signal"), tab, { tab = it }, Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
-            Box(Modifier.weight(1f).fillMaxWidth().navigationBarsPadding()) {
-                if (tab == 0) {
-                    val installed = state?.packs.orEmpty()
-                    val others = catalogue?.getOrNull().orEmpty().filter { c -> installed.none { it.id == c.id } }
-                    StorePackList(
-                        installed = installed, others = others, loading = catalogue == null,
-                        resolve = { app.repo.api.url(it) },
-                        onToggle = { p, on -> sync.install(p, on) },
-                        onMove = { p, by -> sync.move(p.id, by) },
-                        onOpen = { preview = it },
-                    )
-                } else {
-                    var query by remember { mutableStateOf("") }
-                    Column {
-                        SearchPill(query, { query = it }, "Search Signal packs", Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
-                        SignalPicker(
-                            app.online.signal, query, 76.dp, 2000.dp,
-                            onSend = { _, _, _ -> }, onKeep = {},
-                            followed = { id -> state?.signalPacks?.any { it.id == id } == true },
-                            onFollow = { pack, title, on -> sync.followSignal(pack, title, on) },
-                            onFavourite = { pack, id, emoji ->
-                                val on = !sync.isSignalFavourite(pack.id, id)
-                                sync.signalFavourite(pack, id, emoji, on)
-                                Toast.makeText(context, if (on) "Added to favourites" else "Removed from favourites", Toast.LENGTH_SHORT).show()
-                            },
-                        )
-                    }
+    var preview by remember { mutableStateOf<StickerPack?>(null) }
+    var query by remember { mutableStateOf("") }
+    val (start, end) = sideEdges()
+    Column(Modifier.fillMaxSize().background(H.Surface)) {
+        Box(Modifier.fillMaxWidth().background(H.bar)) { TitleBar("Sticker packs", onClose, Modifier.padding(start = start, end = end)) }
+        val installed = state?.packs.orEmpty()
+        val signal = state?.signalPacks.orEmpty()
+        val others = catalogue?.getOrNull().orEmpty().filter { c -> installed.none { it.id == c.id } }
+        LazyColumn(
+            Modifier.weight(1f).fillMaxWidth().padding(start = start, end = end).imePadding(),
+            contentPadding = WindowInsets.navigationBars.asPaddingValues().let { PaddingValues(bottom = it.calculateBottomPadding() + 24.dp) },
+        ) {
+            if (installed.isNotEmpty() || signal.isNotEmpty()) item { Caps("Your packs") }
+            items(installed.size, key = { "i" + installed[it].id }) { i ->
+                val p = installed[i]
+                PackRow(p, { app.repo.api.url(it) }, { preview = p }) {
+                    MoveWord("↑", i > 0) { sync.move(p.id, -1) }
+                    MoveWord("↓", i < installed.lastIndex) { sync.move(p.id, 1) }
+                    PillButton("Remove") { sync.install(p, false) }
                 }
             }
-        }
-        preview?.let { p ->
-            val full by produceState<StickerPack?>(null, p.id) { value = runCatching { app.repo.api.stickerPack(p.id) }.getOrNull() }
-            val installed = state?.packs?.any { it.id == p.id } == true
-            PackPreview(full ?: p, installed, { app.repo.api.url(it) }, onToggle = { sync.install(full ?: p, !installed) }, onClose = { preview = null })
+            items(signal.size, key = { "s" + signal[it].id }) { i ->
+                val r = signal[i]
+                val pack = SignalPack(r.id, r.key, emptyList())
+                SignalRow(app.online.signal, pack, r.title) { PillButton("Remove") { sync.followSignal(pack, r.title, false) } }
+            }
+            if (others.isNotEmpty()) item { Caps("More packs") }
+            items(others.size, key = { "o" + others[it].id }) { i ->
+                val p = others[i]
+                PackRow(p, { app.repo.api.url(it) }, { preview = p }) { PillButton("Add", ButtonKind.Primary) { sync.install(p, true) } }
+            }
+            if (catalogue == null) item { Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(22.dp), color = H.Accent, strokeWidth = 2.dp) } }
+            item { Caps("Signal packs") }
+            item { SearchPill(query, { query = it }, "Search Signal packs", Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) }
+            item {
+                SignalPicker(
+                    app.online.signal, query, 76.dp, 900.dp,
+                    onSend = { _, _, _ -> }, onKeep = {},
+                    followed = { id -> state?.signalPacks?.any { it.id == id } == true },
+                    onFollow = { pack, title, on -> sync.followSignal(pack, title, on) },
+                    onFavourite = { pack, id, emoji ->
+                        val on = !sync.isSignalFavourite(pack.id, id)
+                        sync.signalFavourite(pack, id, emoji, on)
+                        Toast.makeText(context, if (on) "Added to favourites" else "Removed from favourites", Toast.LENGTH_SHORT).show()
+                    },
+                )
+            }
         }
     }
+    preview?.let { p ->
+        val full by produceState<StickerPack?>(null, p.id) { value = runCatching { app.repo.api.stickerPack(p.id) }.getOrNull() }
+        val installed = state?.packs?.any { it.id == p.id } == true
+        PackPreview(full ?: p, installed, { app.repo.api.url(it) }, onToggle = { sync.install(full ?: p, !installed) }, onClose = { preview = null })
+    }
+}
+
+@Composable
+private fun MoveWord(arrow: String, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).then(if (enabled) Modifier.clickable(onClick = onClick) else Modifier),
+        contentAlignment = Alignment.Center,
+    ) { Text(arrow, style = H.bold.copy(color = if (enabled) H.Section else H.LineSoft, fontSize = 17.sp)) }
+}
+
+/** A Signal pack you follow, in the same row as Hearth's packs: its cover and title, from Signal. */
+@Composable
+private fun SignalRow(signal: org.hearth.ember.data.SignalStickers, pack: SignalPack, title: String, actions: @Composable () -> Unit) {
+    val manifest by produceState<org.hearth.ember.data.SignalManifest?>(null, pack.id) { value = runCatching { signal.manifest(pack) }.getOrNull() }
+    val cover by produceState<ByteArray?>(null, pack.id, manifest) { value = manifest?.let { m -> runCatching { signal.sticker(pack, m.cover) }.getOrNull() } }
+    val context = LocalContext.current
+    Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(H.Sky3), contentAlignment = Alignment.Center) {
+            cover?.let { b -> AsyncImage(remember(b) { coil.request.ImageRequest.Builder(context).data(java.nio.ByteBuffer.wrap(b)).build() }, null, Modifier.size(40.dp), contentScale = ContentScale.Fit) }
+        }
+        Column(Modifier.weight(1f).padding(start = 12.dp)) {
+            Text(title.ifBlank { manifest?.title.orEmpty() }, style = H.bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(listOf(manifest?.author.orEmpty(), "Signal").filter { it.isNotBlank() }.joinToString(" · "), style = H.small, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        actions()
+    }
+    Box(Modifier.padding(start = 76.dp).fillMaxWidth().height(1.dp).background(H.LineMenu))
 }
 
 /** The list itself, free of the app so it can be drawn with sample data. */
@@ -140,8 +191,7 @@ private fun Caps(text: String) = Text(text.uppercase(), style = H.caps, modifier
 @Composable
 private fun PackRow(p: StickerPack, resolve: (String) -> String, onOpen: () -> Unit, actions: @Composable () -> Unit) {
     Row(
-        Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 2.dp).clip(RoundedCornerShape(8.dp))
-            .clickable(onClick = onOpen).padding(horizontal = 4.dp, vertical = 6.dp),
+        Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(48.dp).clip(RoundedCornerShape(10.dp)).background(H.Sky3), contentAlignment = Alignment.Center) {
@@ -167,7 +217,7 @@ fun PackPreview(p: StickerPack, installed: Boolean, resolve: (String) -> String,
 @Composable
 fun PackPreviewCard(p: StickerPack, installed: Boolean, resolve: (String) -> String, onToggle: () -> Unit, onClose: () -> Unit) {
     run {
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(H.Surface)) {
             Row(Modifier.fillMaxWidth().sky().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(p.title, style = H.title.copy(color = H.Caption), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 PillButton(if (installed) "Remove" else "Add", if (installed) ButtonKind.Plain else ButtonKind.Primary) { onToggle(); onClose() }

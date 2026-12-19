@@ -111,7 +111,6 @@ fun StickerPicker(
         return
     }
     val state by sync.state.collectAsState()
-    var store by remember { mutableStateOf(false) }
     StickerShelves(
         state = state,
         resolve = { app.repo.api.url(it) },
@@ -137,11 +136,10 @@ fun StickerPicker(
         search = { kind, q -> app.online.sources.first { it.id == "klipy" }.search(kind, q) },
         signalSticker = { ref, id -> app.online.signal.sticker(SignalPack(ref.id, ref.key, emptyList()), id) },
         signalManifest = { ref -> app.online.signal.manifest(SignalPack(ref.id, ref.key, emptyList())) },
-        onOpenStore = { store = true },
+        onOpenStore = onOpenSettings,
         availableHeight = availableHeight,
         onSearching = onSearching,
     )
-    if (store) StickerStore(onClose = { store = false })
 }
 
 private fun OnlineMediaMime(item: OnlineItem) = org.hearth.ember.data.OnlineMedia.mime(item)

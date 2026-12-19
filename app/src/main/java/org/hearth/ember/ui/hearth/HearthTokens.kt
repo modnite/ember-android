@@ -154,6 +154,6 @@ fun HearthTheme(content: @Composable () -> Unit) {
         headlineSmall = base.headlineSmall.copy(fontFamily = H.Font, color = H.Text),
     )
     MaterialTheme(colorScheme = scheme, typography = t) {
-        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides H.Text) { Box { content() } }
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides H.Text, androidx.compose.foundation.LocalIndication provides HearthPress) { Box { content() } }
     }
 }
