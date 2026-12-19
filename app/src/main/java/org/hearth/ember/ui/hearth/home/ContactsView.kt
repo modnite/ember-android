@@ -54,9 +54,8 @@ fun ContactsList(
             items(people, key = { "b-" + it.id }) { b ->
                 BuddyRow(selected = b.id == selected, onClick = { onOpen(b) }, onLongClick = { onMenu(b) }) {
                     PresenceSquare(b.presence)
-                    Text(b.name, style = H.body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                    Text(b.name, style = H.body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = if (b.typing) Modifier.weight(1f) else Modifier.weight(1f, fill = false))
                     if (b.typing) {
-                        Spacer(Modifier.weight(1f))
                         Text("writing…", style = H.body.copy(fontSize = 12.sp, color = H.Typing))
                     } else if (b.note.isNotEmpty()) {
                         Text(b.note, style = H.body.copy(fontSize = 12.sp, color = H.TextFaint), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))

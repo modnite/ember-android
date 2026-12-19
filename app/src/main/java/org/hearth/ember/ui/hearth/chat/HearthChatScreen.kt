@@ -611,16 +611,16 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                         c.participants.isEmpty() -> "Call ended"
                         else -> "In a call: " + names.take(3).joinToString(", ") + (if (names.size > 3) " +${names.size - 3}" else "")
                     }
-                    Box(Modifier.padding(top = 6.dp)) { NoticeStrip(text, if (mineElsewhere) "Switch" else "Join", onAction = { call() }) }
+                    Box(Modifier.padding(top = 6.dp, start = sideEdges().first, end = sideEdges().second)) { NoticeStrip(text, if (mineElsewhere) "Switch" else "Join", onAction = { call() }) }
                 }
                 room?.pinned?.lastOrNull()?.takeIf { it.id != pinnedHidden }?.let { p ->
                     val text = if (p.body.isBlank()) "Attachment" else app.repo.textOf(roomId, p.body)?.replace('\n', ' ') ?: "Encrypted message"
-                    Box(Modifier.padding(top = 6.dp)) { NoticeStrip("📌 $text", "Show", onAction = { jumpTo(p.id) }, onClose = { pinnedHidden = p.id }) }
+                    Box(Modifier.padding(top = 6.dp, start = sideEdges().first, end = sideEdges().second)) { NoticeStrip("📌 $text", "Show", onAction = { jumpTo(p.id) }, onClose = { pinnedHidden = p.id }) }
                 }
                 TranscriptArea(Modifier.weight(1f))
             }
 
-            notice?.let { NoticeStrip(it, onClose = { notice = null }) }
+            notice?.let { Box(Modifier.padding(start = sideEdges().first, end = sideEdges().second)) { NoticeStrip(it, onClose = { notice = null }) } }
 
             val panelHeight = keyboardDp.coerceAtMost(viewportHeight.value * 0.55f).coerceAtLeast(if (short) 190f else 260f).dp
             when {

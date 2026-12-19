@@ -1,5 +1,7 @@
 package org.hearth.ember.ui.hearth.chat
 
+import org.hearth.ember.ui.hearth.sideEdges
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -42,7 +44,7 @@ fun SearchResultsView(
 ) {
     Column(modifier.background(Color.White)) {
         Row(
-            Modifier.fillMaxWidth().background(H.bar).statusBarsPadding().padding(horizontal = 16.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().background(H.bar).statusBarsPadding().padding(start = 16.dp + sideEdges().first, end = 16.dp + sideEdges().second, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text("‹", style = H.body.copy(fontSize = 22.sp, color = Color.White), modifier = Modifier.clickable(onClick = onBack))
@@ -51,6 +53,7 @@ fun SearchResultsView(
                 modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
+        Column(Modifier.padding(start = sideEdges().first, end = sideEdges().second)) {
         if (chats.isNotEmpty()) {
             CapsTitle("Chats")
             chats.forEach { c -> PersonRow(c.title, c.line, c.picture, c.online, tileSize = 48.dp, onClick = { onChat(c) }) }
@@ -69,6 +72,7 @@ fun SearchResultsView(
                     Text(m.day, style = H.body.copy(fontSize = 11.sp, color = H.TextFaint))
                 }
             }
+        }
         }
     }
 }
@@ -92,7 +96,7 @@ fun EmojiPanel(
     val shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
     Column(
         modifier.fillMaxWidth().clip(shape).background(Color(0xFFF4F9FC)).border(1.dp, H.Line, shape)
-            .padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 12.dp),
+            .padding(start = 16.dp + sideEdges().first, end = 16.dp + sideEdges().second, top = 14.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {

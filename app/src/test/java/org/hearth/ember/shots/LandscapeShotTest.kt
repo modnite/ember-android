@@ -29,6 +29,7 @@ import org.hearth.ember.ui.hearth.ShortHomeHeader
 import org.hearth.ember.ui.hearth.chat.ChatHead
 import org.hearth.ember.ui.hearth.chat.Transcript
 import org.hearth.ember.ui.hearth.home.ChatsList
+import org.hearth.ember.ui.hearth.home.ContactsList
 import org.hearth.ember.ui.hearth.home.MeHeader
 import org.hearth.ember.ui.hearth.home.Picture
 import org.junit.Test
@@ -65,6 +66,33 @@ class LandscapeShotTest {
             Column(Modifier.fillMaxSize().background(Color.White)) {
                 ShortHomeHeader(me, "", {}, "Search chats and messages", listOf("Chats", "Contacts", "Settings"), 0, {}, {}, {}, onNewChat = {})
                 ChatsList(SampleChats, 2, {}, {}, {}, {}, Modifier.weight(1f), showNewChat = false)
+            }
+        }
+    }
+
+    @Test fun contactsLandscape() = shot("l3-contacts", 780, 360) {
+        S23 {
+            Column(Modifier.fillMaxSize().background(Color.White)) {
+                ShortHomeHeader(me, "", {}, "Search contacts", listOf("Chats", "Contacts", "Settings"), 1, {}, {}, {}, onNewChat = {})
+                val (e0, e1) = org.hearth.ember.ui.hearth.sideEdges()
+                androidx.compose.foundation.layout.Box(Modifier.weight(1f).padding(start = e0, end = e1)) {
+                    ContactsList(SampleBuddies, SampleRequests, "K7Q-4MX", null, {}, {}, {}, {}, {}, {}, {})
+                }
+            }
+        }
+    }
+
+    @Test fun settingsLandscape() = shot("l4-settings", 780, 360) {
+        S23 {
+            Column(Modifier.fillMaxSize().background(Color.White)) {
+                ShortHomeHeader(me, "", {}, "Search chats and messages", listOf("Chats", "Contacts", "Settings"), 2, {}, {}, {})
+                val (e0, e1) = org.hearth.ember.ui.hearth.sideEdges()
+                androidx.compose.foundation.layout.Box(Modifier.weight(1f).padding(start = e0, end = e1)) {
+                    org.hearth.ember.ui.hearth.settings.SettingsHomeView(
+                        org.hearth.ember.ui.hearth.settings.SettingsProfile("b", "@b", "Available", true, Picture(fallback = Color(0xFFFFA94D))),
+                        true, "1.19.1", {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, compact = true,
+                    )
+                }
             }
         }
     }

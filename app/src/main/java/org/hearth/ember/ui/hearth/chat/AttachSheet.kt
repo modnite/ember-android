@@ -1,5 +1,7 @@
 package org.hearth.ember.ui.hearth.chat
 
+import org.hearth.ember.ui.hearth.sideEdges
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -41,7 +43,7 @@ fun AttachSheet(
         Box(Modifier.fillMaxSize().padding(top = 51.dp).background(Color(0x730A1E2D)).clickable(onClick = onDismiss))
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(Color.White)
-                .navigationBarsPadding().padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = 28.dp),
+                .navigationBarsPadding().padding(start = 16.dp + sideEdges().first, end = 16.dp + sideEdges().second, top = 14.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFFCFD9E0)))

@@ -72,8 +72,9 @@ fun ShortHomeHeader(
             tabs.forEachIndexed { i, t ->
                 val on = i == tab
                 Text(
-                    t, style = H.body.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = if (on) H.NavOnText else H.Section),
-                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(if (on) H.NavOn else Color.White.copy(alpha = 0.55f))
+                    t, style = H.body.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = if (on) Color.White else H.Section),
+                    // The open tab is the solid blue of the bars, so it reads at a glance on the light sky band.
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).then(if (on) Modifier.background(H.bar) else Modifier.background(Color.White.copy(alpha = 0.6f)))
                         .clickable { onTab(i) }.padding(horizontal = 12.dp, vertical = 3.dp),
                 )
             }
