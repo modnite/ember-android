@@ -22,6 +22,7 @@ import org.hearth.ember.ui.hearth.SettingRow
 data class NotificationState(
     val alerts: Boolean, val instantDelivery: Boolean, val showText: Boolean, val lowBatteryInCalls: Boolean, val inChatSounds: Boolean,
     val messageSound: String, val ringtone: String, val nudgeSound: String,
+    val updateNotify: Boolean = true, val customSounds: Boolean = true,
 )
 
 @Composable
@@ -30,20 +31,22 @@ fun NotificationSettingsView(
     onAlerts: (Boolean) -> Unit, onInstantDelivery: (Boolean) -> Unit, onShowText: (Boolean) -> Unit, onBatterySettings: () -> Unit,
     onLowBattery: (Boolean) -> Unit, onInChatSounds: (Boolean) -> Unit, onMessageSound: () -> Unit, onRingtone: () -> Unit,
     onNudgeSound: () -> Unit, onTryAlert: () -> Unit, onOwnSounds: () -> Unit,
+    onUpdateNotify: (Boolean) -> Unit = {},
 ) {
     SettingsPage("Notifications and sounds", onBack) {
         CapsTitle("Message and call alerts")
         SwitchRow("Message and call alerts", state.alerts, onAlerts)
-        SwitchRow("Instant delivery", state.instantDelivery, onInstantDelivery)
-        SwitchRow("Show message text", state.showText, onShowText)
-        SettingRow("Let Hearth run without being put to sleep", onClick = onBatterySettings)
+        if (state.alerts) SwitchRow("Instant delivery", state.instantDelivery, onInstantDelivery)
+        if (state.alerts) SwitchRow("Show message text", state.showText, onShowText)
+        SwitchRow("Tell me about updates", state.updateNotify, onUpdateNotify)
+        if (state.alerts) SettingRow("Let Hearth run without being put to sleep", onClick = onBatterySettings)
         SwitchRow("Low battery in calls", state.lowBatteryInCalls, onLowBattery)
         CapsTitle("Sounds")
         SwitchRow("In-chat sounds", state.inChatSounds, onInChatSounds)
         SettingRow("Message sound", state.messageSound, onClick = onMessageSound)
         SettingRow("Call ringtone", state.ringtone, onClick = onRingtone)
-        SettingRow("Nudge sound", state.nudgeSound, onClick = onNudgeSound)
+        if (state.nudgeSound.isNotEmpty()) SettingRow("Nudge sound", state.nudgeSound, onClick = onNudgeSound)
         SettingRow("Try a message alert", onClick = onTryAlert)
-        SettingRow("Use Hearth's own sounds", onClick = onOwnSounds)
+        if (state.customSounds) SettingRow("Use Hearth's own sounds", onClick = onOwnSounds)
     }
 }

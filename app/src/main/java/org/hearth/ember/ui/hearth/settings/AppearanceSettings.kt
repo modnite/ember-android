@@ -38,6 +38,7 @@ import org.hearth.ember.ui.hearth.Tag
 data class AppearanceState(
     val themeOptions: String, val accent: String,
     val usePhoneColours: Boolean, val nameSays: Boolean, val framedTiles: Boolean, val density: String, val wallpaper: String,
+    val showPhoneColours: Boolean = true,
 )
 
 @Composable
@@ -49,7 +50,7 @@ fun AppearanceSettingsView(
     SettingsPage("Appearance", onBack) {
         SettingRow("Theme", state.themeOptions, onClick = onTheme)
         SettingRow("Accent colour", state.accent, onClick = onAccent)
-        SwitchRow("Use phone colours", state.usePhoneColours, onUsePhoneColours)
+        if (state.showPhoneColours) SwitchRow("Use phone colours", state.usePhoneColours, onUsePhoneColours)
         SwitchRow("\u201CName says:\u201D lines", state.nameSays, onNameSays)
         SwitchRow("Framed picture tiles", state.framedTiles, onFramedTiles)
         SettingRow("Density", state.density, onClick = onDensity)

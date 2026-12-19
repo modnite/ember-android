@@ -42,6 +42,6 @@ fun ChatCallSettingsView(
         SwitchRow("Flip front camera for others", state.flipFrontCamera, onFlipFront)
         SwitchRow("Extra echo cancelling", state.extraEchoCancelling, onExtraEcho)
         CapsTitle("End-to-end encryption")
-        SettingRow("This phone can read encrypted chats", state.keyLine, onClick = onCheckKey)
+        SettingRow("Encrypted chats on this phone", state.keyLine, onClick = onCheckKey)
     }
 }

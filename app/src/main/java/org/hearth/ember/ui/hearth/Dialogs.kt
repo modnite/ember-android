@@ -71,6 +71,7 @@ fun HearthDialog(
     text: String? = null,
     danger: Boolean = false,
     confirmEnabled: Boolean = true,
+    showCancel: Boolean = true,
     body: (@Composable () -> Unit)? = null,
 ) {
     Dialog(onDismissRequest = onDismiss) {
@@ -80,7 +81,7 @@ fun HearthDialog(
                 if (text != null) Text(text, style = H.body)
                 body?.invoke()
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-                    PillButton("Cancel", ButtonKind.Plain, onClick = onDismiss)
+                    if (showCancel) PillButton("Cancel", ButtonKind.Plain, onClick = onDismiss)
                     PillButton(confirm, if (danger) ButtonKind.Danger else ButtonKind.Primary, enabled = confirmEnabled, onClick = { onConfirm(); onDismiss() })
                 }
             }
