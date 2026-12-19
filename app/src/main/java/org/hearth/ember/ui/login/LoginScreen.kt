@@ -148,10 +148,10 @@ fun LoginScreen() {
                 Spacer(Modifier.height(20.dp))
             }
             Text(if (hybrid) (if (joining) "Create an account" else "Sign in") else "Ember", color = if (hybrid) Color(0xFF355A88) else Color.Unspecified, fontSize = if (hybrid) 26.sp else androidx.compose.ui.unit.TextUnit.Unspecified, style = if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineLarge, fontWeight = if (hybrid) FontWeight.Normal else FontWeight.Bold)
-            if (!compact) {
+            if (!compact && hybrid && serverLine != null) {
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    if (hybrid && serverLine != null) serverLine!! else if (joining) "Make an account on your friends' server." else "Private messaging on your own server.",
+                    if (hybrid && serverLine != null) serverLine!! else "",
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (hybrid) Color(0xFF2E7D32) else MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
@@ -221,11 +221,7 @@ fun LoginScreen() {
             }
             Spacer(Modifier.height(8.dp))
             if (hybrid && !joining) {
-                Column(Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surface).border(1.dp, Color(0xFFD8E8F0), androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).padding(12.dp)) {
-                    Text("New here? Create an account", color = Color(0xFF355A88), fontWeight = FontWeight.SemiBold)
-                    Text("If this server asks for an invite code or its house key, you will be asked for it. An open server asks for nothing.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { joining = true; error = null }) { Text("Create an account") }
-                }
+                TextButton(onClick = { joining = true; error = null }) { Text("Create an account") }
             } else TextButton(onClick = { joining = !joining; error = null }) {
                 Text(if (joining) "I already have an account" else "Create an account")
             }
