@@ -98,10 +98,12 @@ fun ShortHomeHeader(
 fun ShortChatHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit, onNudge: () -> Unit, onCall: () -> Unit, onMore: (() -> Unit)? = null) {
     val (s0, s1) = sideEdges()
     Row(
-        Modifier.fillMaxWidth().skyShort().statusBarsPadding().padding(start = 8.dp + s0, end = 14.dp + s1, top = 6.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().skyShort().statusBarsPadding().padding(start = 8.dp + s0, end = 6.dp + s1, top = 0.dp, bottom = 0.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (onBack != null) Text("‹", style = H.body.copy(fontSize = 26.sp, lineHeight = 26.sp, color = H.Section), modifier = Modifier.clickable(onClick = onBack).padding(horizontal = 6.dp))
+        if (onBack != null) Box(Modifier.size(width = 32.dp, height = 44.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
+            Text("‹", style = H.body.copy(fontSize = 26.sp, lineHeight = 26.sp, color = H.Section))
+        }
         Row(Modifier.weight(1f).clickable(onClick = onDetails), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             FramedTile(30.dp, head.online) { PictureFill(head.picture) }
             Text(head.title, style = H.body.copy(fontSize = 16.sp, color = H.Caption), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -116,10 +118,10 @@ fun ShortChatHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit
             if (head.canCall) add("Call" to onCall)
             if (onMore != null) add("More" to onMore)
         }
-        Row {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             words.forEachIndexed { i, (w, act) ->
-                if (i > 0) Text(" · ", style = H.body.copy(fontSize = 13.sp, color = H.Section))
-                Text(w, style = H.body.copy(fontSize = 13.sp, color = H.Section), modifier = Modifier.clickable(onClick = act))
+                if (i > 0) Text("·", style = H.body.copy(fontSize = 13.sp, color = H.Section))
+                org.hearth.ember.ui.hearth.chat.HeaderWord(w, 13.sp, act)
             }
         }
     }

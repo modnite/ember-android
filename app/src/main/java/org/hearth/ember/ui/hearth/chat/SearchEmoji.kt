@@ -101,6 +101,8 @@ fun EmojiPanel(
     sections: List<EmojiSection>? = null,
     /** The section the grid opens at. */
     startSection: Int = 0,
+    /** Takes the drag that moves the drawer (its grabber and tab row); the grid below keeps its own scrolling. */
+    handle: Modifier? = null,
 ) {
     val shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
     Column(
@@ -108,7 +110,9 @@ fun EmojiPanel(
             .padding(start = 16.dp + sideEdges().first, end = 16.dp + sideEdges().second, top = 14.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
+        Column(Modifier.fillMaxWidth().then(handle ?: Modifier), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (handle != null) Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFFCFD9E0)))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             tabs.forEachIndexed { i, t ->
                 Text(
                     t, style = H.bold.copy(color = H.Section),
@@ -117,6 +121,7 @@ fun EmojiPanel(
                     ),
                 )
             }
+        }
         }
         if (body != null) { Box(Modifier.weight(1f).fillMaxWidth()) { body() }; return@Column }
         HearthField(search, onSearch, searchHint)

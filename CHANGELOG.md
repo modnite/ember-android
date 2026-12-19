@@ -2,6 +2,10 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta2 (19 Dec, test build, not released)
+- Nudge, Call and More in a chat's header have finger-sized tap areas, and only the picture and name open the details. A tap a little off a word used to open the details instead.
+- The attach sheet and the emoji, GIF and sticker drawer slide in, follow the finger when dragged down, close when let go far enough, and spring back otherwise.
+
 ## 1.20.0-beta1 (19 Dec, test build, not released)
 - Ember becomes the Hearth Live Messenger Android client: every screen is redrawn in the Hearth design (sky-band headers, framed tiles, glossy bubbles, plain settings rows). Skins are gone; the Hearth look is the only look.
 - One Call button: every call is a video call where the camera can be off. Before joining, "Join with camera off" or "Join call". One-to-one calls end when the other person hangs up.

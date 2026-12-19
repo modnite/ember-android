@@ -82,16 +82,20 @@ sealed interface Line {
 @Composable
 fun ConversationHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit, onNudge: () -> Unit, onCall: () -> Unit, onMore: (() -> Unit)? = null) {
     Box(Modifier.fillMaxWidth().sky().statusBarsPadding().height(118.dp)) {
-        if (onBack != null) Text(
-            "‹", style = H.body.copy(fontSize = 26.sp, lineHeight = 26.sp, color = H.Section),
-            modifier = Modifier.padding(start = 6.dp, top = 0.dp).clickable(onClick = onBack).padding(horizontal = 6.dp),
-        )
+        if (onBack != null) Box(Modifier.size(width = 28.dp, height = 44.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
+            Text("‹", style = H.body.copy(fontSize = 26.sp, lineHeight = 26.sp, color = H.Section))
+        }
+        // Only the picture and the name open the details. The whole header used to, and Nudge and Call sit on top of it as
+        // small words, so a tap a little off a word landed on the header and opened the details instead.
         Row(
-            Modifier.fillMaxSize().padding(start = 28.dp, end = 14.dp, top = 10.dp, bottom = 10.dp).clickable(onClick = onDetails),
+            Modifier.fillMaxSize().padding(start = 28.dp, end = 14.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) { Row(
+            Modifier.weight(1f, fill = false).clickable(onClick = onDetails),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             FramedTile(76.dp, head.online) { PictureFill(head.picture) }
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f, fill = false)) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(head.title, style = H.name.copy(color = H.Caption), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     if (head.statusWord != null) Text(" (${head.statusWord})", style = H.body.copy(fontSize = 12.sp, lineHeight = 22.sp, color = H.Caption))
@@ -104,18 +108,26 @@ fun ConversationHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> U
                     )
                 }
             }
-        }
-        Row(Modifier.align(Alignment.TopEnd).padding(top = 18.dp, end = 14.dp), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+        } }
+        Row(Modifier.align(Alignment.TopEnd).padding(top = 4.dp, end = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             val words = buildList {
                 if (head.showNudge) add("Nudge" to onNudge)
                 if (head.canCall) add("Call" to onCall)
                 if (onMore != null) add("More" to onMore)
             }
             words.forEachIndexed { i, (w, act) ->
-                if (i > 0) Text(" · ", style = H.body.copy(fontSize = 12.sp, color = H.Section))
-                Text(w, style = H.body.copy(fontSize = 12.sp, color = H.Section), modifier = Modifier.clickable(onClick = act))
+                if (i > 0) Text("·", style = H.body.copy(fontSize = 12.sp, color = H.Section))
+                HeaderWord(w, 12.sp, act)
             }
         }
+    }
+}
+
+/** A word button in a header (Nudge, Call, More): the word stays small, the place to tap is finger-sized (44 dp tall). */
+@Composable
+fun HeaderWord(word: String, size: androidx.compose.ui.unit.TextUnit, onClick: () -> Unit) {
+    Box(Modifier.heightIn(min = 44.dp).widthIn(min = 44.dp).clickable(onClick = onClick).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) {
+        Text(word, style = H.body.copy(fontSize = size, color = H.Section))
     }
 }
 

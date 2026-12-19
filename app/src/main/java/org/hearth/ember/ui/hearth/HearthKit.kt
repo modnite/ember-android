@@ -43,6 +43,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.gestures.draggable
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.sp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
@@ -302,3 +308,59 @@ fun Modifier.hearthClick(onClick: () -> Unit, onLongClick: (() -> Unit)? = null)
                 }
             }
         }
+
+/**
+ * A drawer that follows the finger: it slides up when it opens, moves down with a drag, closes when let go far or fast
+ * enough, and springs back otherwise. [shown] goes from 1 (open) to 0 (gone), for a scrim behind it.
+ */
+class SheetDrag internal constructor(
+    internal val offset: androidx.compose.animation.core.Animatable<Float, androidx.compose.animation.core.AnimationVector1D>,
+    private val scope: kotlinx.coroutines.CoroutineScope,
+    private val onDismiss: () -> Unit,
+) {
+    internal var height by androidx.compose.runtime.mutableFloatStateOf(0f)
+    val shown: Float get() = if (height <= 0f) 1f else (1f - offset.value / height).coerceIn(0f, 1f)
+    private var closing = false
+
+    /** Slides the drawer away, then closes it. */
+    fun dismiss() {
+        if (closing) return
+        closing = true
+        scope.launch {
+            offset.animateTo(if (height > 0f) height else offset.value + 2000f, androidx.compose.animation.core.tween(180))
+            onDismiss()
+        }
+    }
+
+    internal fun dragBy(delta: Float) { if (!closing) scope.launch { offset.snapTo((offset.value + delta).coerceAtLeast(0f)) } }
+
+    internal fun release(velocity: Float) {
+        if (closing) return
+        if (offset.value > height * 0.3f || velocity > 1200f) dismiss()
+        else scope.launch { offset.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.8f, stiffness = 500f)) }
+    }
+}
+
+@Composable
+fun rememberSheetDrag(onDismiss: () -> Unit): SheetDrag {
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val start = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp.toPx() }
+    val latest = androidx.compose.runtime.rememberUpdatedState(onDismiss)
+    val drag = remember { SheetDrag(androidx.compose.animation.core.Animatable(start), scope) { latest.value() } }
+    // Slide in from below on opening.
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        drag.offset.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 600f))
+    }
+    return drag
+}
+
+/** Moves with [drag]. [handle] (the whole drawer, or only its top when the rest scrolls) takes the drag. */
+fun Modifier.sheetOffset(drag: SheetDrag): Modifier =
+    onSizeChanged { drag.height = it.height.toFloat() }.offset { androidx.compose.ui.unit.IntOffset(0, drag.offset.value.toInt()) }
+
+@Composable
+fun Modifier.sheetHandle(drag: SheetDrag): Modifier = draggable(
+    androidx.compose.foundation.gestures.rememberDraggableState { drag.dragBy(it) },
+    androidx.compose.foundation.gestures.Orientation.Vertical,
+    onDragStopped = { v -> drag.release(v) },
+)

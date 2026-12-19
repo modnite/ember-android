@@ -61,6 +61,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import org.hearth.ember.ui.hearth.rememberSheetDrag
+import org.hearth.ember.ui.hearth.sheetOffset
+import org.hearth.ember.ui.hearth.sheetHandle
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
@@ -682,6 +686,7 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                 onServerSticker = { sendServerSticker(it) },
                 onOnline = { item, kind -> sendOnline(item, kind) }, onBytes = { b, n, m -> sendReady(b, n, m) },
                 onSettings = { panel = false; nav.navigate("settings/online") },
+                onClose = { panel = false; reactFor = null },
             )
         }
 
@@ -1207,7 +1212,10 @@ private fun DrawerPanel(
     onSticker: (File) -> Unit, onGif: (File) -> Unit, onOnline: (org.hearth.ember.data.OnlineItem, MediaKind) -> Unit,
     onBytes: (ByteArray, String, String) -> Unit, onSettings: () -> Unit,
     onServerSticker: (org.hearth.ember.data.Sticker) -> Unit = {},
+    onClose: () -> Unit = {},
 ) {
+    // Dragging the drawer's top down moves it with the finger and closes it, like the attach sheet.
+    val drag = rememberSheetDrag(onClose)
     val context = LocalContext.current
     val recentPrefs = remember { context.getSharedPreferences("ember_emoji", Context.MODE_PRIVATE) }
     val recents = remember { androidx.compose.runtime.mutableStateListOf<String>().apply { addAll((recentPrefs.getString("recent", "") ?: "").split(' ').filter { it.isNotEmpty() }.take(24)) } }
@@ -1229,9 +1237,10 @@ private fun DrawerPanel(
     }
     val tabs = if (reacting) listOf("Emoji") else listOf("Emoji", "GIFs", "Stickers")
     val current = if (reacting) 0 else tab
-    Box(Modifier.fillMaxWidth().background(H.composer).navigationBarsPadding()) {
+    Box(Modifier.fillMaxWidth().background(H.composer).navigationBarsPadding().clipToBounds()) {
         EmojiPanel(
-            tabs, current, onTab, query, { query = it }, items, pick, modifier = Modifier.height(height), sections = sections,
+            tabs, current, onTab, query, { query = it }, items, pick, modifier = Modifier.height(height).sheetOffset(drag), sections = sections,
+            handle = Modifier.sheetHandle(drag),
             body = when (current) {
                 1 -> ({ MediaPicker(MediaKind.Gif, onGif, { onOnline(it, MediaKind.Gif) }, onBytes, onSettings, height - 60.dp) })
                 2 -> ({ org.hearth.ember.ui.chat.StickerPicker(onServerSticker, { onOnline(it, MediaKind.Sticker) }, onBytes, onSticker, onSettings, height - 60.dp) })

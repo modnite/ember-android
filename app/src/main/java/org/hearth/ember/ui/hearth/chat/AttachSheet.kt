@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -38,11 +39,13 @@ fun AttachSheet(
     preview: SendPreview, onPick: (AttachKind) -> Unit, onQuality: (hd: Boolean) -> Unit, onCaption: (String) -> Unit, onDismiss: () -> Unit,
     modifier: Modifier = Modifier, behind: @Composable () -> Unit,
 ) {
+    // The sheet follows the finger: drag it down to close it, let go early and it springs back.
+    val drag = rememberSheetDrag(onDismiss)
     Box(modifier.fillMaxSize()) {
         behind()
-        Box(Modifier.fillMaxSize().padding(top = 51.dp).background(Color(0x730A1E2D)).clickable(onClick = onDismiss))
+        Box(Modifier.fillMaxSize().padding(top = 51.dp).graphicsLayer { alpha = drag.shown }.background(Color(0x730A1E2D)).clickable { drag.dismiss() })
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(Color.White)
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().sheetOffset(drag).sheetHandle(drag).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(Color.White)
                 .navigationBarsPadding().padding(start = 16.dp + sideEdges().first, end = 16.dp + sideEdges().second, top = 14.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
