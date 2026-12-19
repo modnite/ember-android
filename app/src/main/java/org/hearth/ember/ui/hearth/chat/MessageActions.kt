@@ -33,11 +33,15 @@ fun MessageActionsView(
     selectedCount: Int, reactions: List<String>, actions: List<MessageAction>,
     onClose: () -> Unit, onBarWord: (String) -> Unit, onReact: (String) -> Unit, onMore: () -> Unit, onAction: (MessageAction) -> Unit,
     modifier: Modifier = Modifier, menuTop: androidx.compose.ui.unit.Dp = 210.dp,
-    barWords: List<String> = listOf("Reply", "Forward", "Delete"), behind: @Composable () -> Unit,
+    barWords: List<String> = listOf("Reply", "Forward", "Delete"),
+    anchor: BubbleAnchor? = null,
+    behind: @Composable () -> Unit,
 ) {
+    // The cutout and side bars in landscape (either way round): words and menus keep clear of them, backgrounds still run edge to edge.
+    val (s0, s1) = sideEdges()
     Column(modifier.fillMaxSize()) {
         Row(
-            Modifier.fillMaxWidth().background(H.bar).statusBarsPadding().padding(horizontal = 16.dp, vertical = 14.dp),
+            Modifier.fillMaxWidth().background(H.bar).statusBarsPadding().padding(start = 16.dp + s0, end = 16.dp + s1, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text("✕", style = H.body.copy(color = Color.White), modifier = Modifier.clickable(onClick = onClose))
@@ -51,9 +55,8 @@ fun MessageActionsView(
         }
         Box(Modifier.weight(1f).fillMaxWidth().background(H.Wall)) {
             behind()
-            // The gap above the menus is a plain box, so a tap there still reaches the transcript behind.
-            if (reactions.isNotEmpty() || actions.isNotEmpty()) Box(Modifier.padding(top = (menuTop - 51.dp).coerceAtLeast(0.dp), start = 28.dp, end = 28.dp)) { Column(
-                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = 12.dp),
+            val menus: @Composable () -> Unit = { Column(
+                Modifier.verticalScroll(androidx.compose.foundation.rememberScrollState()).padding(bottom = if (anchor == null) 12.dp else 0.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (reactions.isNotEmpty()) Row(
@@ -74,7 +77,44 @@ fun MessageActionsView(
                     }
                 }
             } }
+            // The gap around the menus is a plain layout, so a tap there still reaches the transcript behind.
+            if (reactions.isNotEmpty() || actions.isNotEmpty()) {
+                if (anchor != null) NearBubble(anchor, s0, s1, menus)
+                else Box(Modifier.padding(top = (menuTop - 51.dp).coerceAtLeast(0.dp), start = 28.dp + s0, end = 28.dp + s1)) { menus() }
+            }
         }
+    }
+}
+
+/** Where the chosen bubble is, measured from the top of the area under the selection bar, and on which side it sits. */
+@Immutable
+data class BubbleAnchor(val top: androidx.compose.ui.unit.Dp, val bottom: androidx.compose.ui.unit.Dp, val mine: Boolean)
+
+/**
+ * The menus next to the chosen bubble: under it when they fit, else over it, else as near as the screen allows. Always fully on screen.
+ * A plain layout with no pointer input, so a tap beside the menus still reaches the transcript behind.
+ */
+@Composable
+private fun NearBubble(anchor: BubbleAnchor, startEdge: androidx.compose.ui.unit.Dp, endEdge: androidx.compose.ui.unit.Dp, content: @Composable () -> Unit) {
+    androidx.compose.ui.layout.Layout(content, Modifier.fillMaxSize()) { measurables, c ->
+        val gap = 8.dp.roundToPx()
+        // Start and end in layout terms; Layout places in left-to-right pixels, so swap them for a right-to-left language.
+        val rtl = layoutDirection == androidx.compose.ui.unit.LayoutDirection.Rtl
+        val left = 16.dp.roundToPx() + (if (rtl) endEdge else startEdge).roundToPx()
+        val right = 16.dp.roundToPx() + (if (rtl) startEdge else endEdge).roundToPx()
+        val h = c.maxHeight
+        val w = (c.maxWidth - left - right).coerceAtMost(360.dp.roundToPx()).coerceAtLeast(0)
+        val p = measurables.first().measure(androidx.compose.ui.unit.Constraints(maxWidth = w, maxHeight = (h - 2 * gap).coerceAtLeast(0)))
+        val top = anchor.top.roundToPx()
+        val bottom = anchor.bottom.roundToPx()
+        val y = when {
+            bottom + gap + p.height <= h - gap -> bottom + gap
+            top - gap - p.height >= gap -> top - gap - p.height
+            // Fits neither side: as close under the bubble as the bottom edge allows.
+            else -> (h - gap - p.height).coerceAtMost(bottom + gap).coerceAtLeast(gap)
+        }
+        val x = if (anchor.mine != rtl) c.maxWidth - right - p.width else left
+        layout(c.maxWidth, h) { p.place(x, y) }
     }
 }
 

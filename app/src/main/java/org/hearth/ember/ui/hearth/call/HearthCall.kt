@@ -29,7 +29,12 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.DisposableEffect
+import androidx.core.content.ContextCompat
+import android.content.pm.PackageManager
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -94,15 +99,32 @@ fun HearthCallScreen(nav: NavHostController, roomId: String, video: Boolean, ans
     val state by controller.state.collectAsState()
     val pip by controller.pipMode.collectAsState()
 
-    val perms = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { granted ->
-        val micOk = granted[Manifest.permission.RECORD_AUDIO] == true
-        if (!micOk) { nav.leaveCall(); return@rememberLauncherForActivityResult }
-        controller.openLobby(roomId, video && granted[Manifest.permission.CAMERA] == true)
+    // Permissions, one prompt at a time: the microphone first (a call needs it), then the camera only when the call wants it. The camera is
+    // optional: saying no to it opens the call with the camera off. Until both prompts are answered nothing here may leave the screen.
+    fun granted(p: String) = ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
+    var asking by rememberSaveable { mutableStateOf(false) }
+    var settled by rememberSaveable { mutableStateOf(false) }
+    fun open(cameraOk: Boolean) {
+        asking = false
+        settled = true
+        controller.openLobby(roomId, video && cameraOk)
+        // The camera may still be wanted from last time's choice; without the permission it cannot start, so the lobby opens with it off.
+        if (!cameraOk && controller.state.value.camOn) controller.toggleCamera()
         if (answer) controller.go(answer = true)
     }
+    val cameraPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> open(ok) }
+    val micPerm = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        when {
+            !ok -> { asking = false; settled = true; nav.leaveCall() }
+            video && !granted(Manifest.permission.CAMERA) -> cameraPerm.launch(Manifest.permission.CAMERA)
+            else -> open(granted(Manifest.permission.CAMERA))
+        }
+    }
     LaunchedEffect(roomId) {
-        if (state.roomId == roomId && state.phase != Phase.Idle) return@LaunchedEffect // already in it: come back to it
-        perms.launch(arrayOf(Manifest.permission.RECORD_AUDIO, Manifest.permission.CAMERA))
+        if (state.roomId == roomId && state.phase != Phase.Idle) { settled = true; return@LaunchedEffect } // already in it: come back to it
+        if (asking || settled) return@LaunchedEffect
+        asking = true
+        micPerm.launch(Manifest.permission.RECORD_AUDIO)
     }
     // The call ended (hung up, dropped, declined): leave the screen, but only once this screen has seen a call begin.
     var started by remember { mutableStateOf(false) }
@@ -110,11 +132,15 @@ fun HearthCallScreen(nav: NavHostController, roomId: String, video: Boolean, ans
         if (state.phase != Phase.Idle) started = true
         else if (started) nav.leaveCall()
     }
-    // A call screen that never gets a call must not sit there blank.
-    LaunchedEffect(Unit) {
+    // A call screen that never gets a call must not sit there blank. The wait starts only once the permission prompts are answered (it used
+    // to run from the first frame, so a prompt left up for three seconds closed the screen), and never fires while a prompt is showing.
+    LaunchedEffect(settled) {
+        if (!settled) return@LaunchedEffect
         delay(3000)
-        if (!started && controller.state.value.phase == Phase.Idle) nav.leaveCall()
+        if (!asking && !started && controller.state.value.phase == Phase.Idle) nav.leaveCall()
     }
+    // The call screens are dark: the status and navigation bar icons go light while one shows.
+    LightBarIcons()
     // Back from a call goes back to the chats with the call still running (a bar across the top returns to it).
     BackHandler(enabled = state.phase == Phase.Connected) { nav.leaveCall() }
     BackHandler(enabled = state.phase == Phase.Lobby) { controller.hangup(); nav.leaveCall() }
@@ -140,7 +166,9 @@ private fun lensWord(l: org.hearth.ember.call.Lens) = if (l.front) "Front" else 
 
 @Composable
 private fun HearthLobby(controller: CallController, state: CallState, answering: Boolean, onClose: () -> Unit) {
-    val mirrorSelf by LocalContext.current.ember.prefs.mirrorSelfPicture.collectAsState()
+    val context = LocalContext.current
+    val mirrorSelf by context.ember.prefs.mirrorSelfPicture.collectAsState()
+    val askCamera = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok && !controller.state.value.camOn) controller.toggleCamera() }
     var outputs by remember { mutableStateOf(false) }
     fun audio() { if (state.outputs.size > 2) outputs = true else controller.toggleSpeaker() }
     PreCallView(
@@ -170,7 +198,11 @@ private fun HearthLobby(controller: CallController, state: CallState, answering:
             }
         },
         onMic = { controller.toggleMic() },
-        onCamera = if (state.lenses.isNotEmpty()) ({ controller.toggleCamera() }) else null,
+        onCamera = if (state.lenses.isNotEmpty()) ({
+            // Turning the camera on after saying no to it at the start asks for it then.
+            if (!state.camOn && ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) askCamera.launch(Manifest.permission.CAMERA)
+            else controller.toggleCamera()
+        }) else null,
     )
     if (outputs) OutputMenu(controller, state) { outputs = false }
 }
@@ -403,6 +435,7 @@ fun HearthIncomingCall(onAnswer: (String) -> Unit) {
     val users by app.repo.users.collectAsState()
     val calls by app.repo.calls.collectAsState()
     val call = ring ?: return
+    LightBarIcons()
     // A call nobody picks up stops ringing by itself.
     LaunchedEffect(call.startedAt) {
         delay(45_000)
@@ -431,4 +464,20 @@ fun HearthIncomingCall(onAnswer: (String) -> Unit) {
             onAnswer(call.roomId)
         },
     )
+}
+
+/**
+ * How many dark call screens are showing. MainActivity reads it when it sets the bar icons for the theme, so the status and navigation bar
+ * icons stay light (white) over the dark call screens and go back to the theme's when the last one closes.
+ */
+object CallBars {
+    var screens by mutableIntStateOf(0)
+}
+
+@Composable
+private fun LightBarIcons() {
+    DisposableEffect(Unit) {
+        CallBars.screens++
+        onDispose { CallBars.screens-- }
+    }
 }

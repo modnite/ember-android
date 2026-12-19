@@ -176,7 +176,10 @@ fun SystemLine(text: String) {
     )
 }
 
-/** The transcript on the wall. [lines] run oldest first; the list keeps to the bottom. */
+/**
+ * The transcript on the wall. [lines] run oldest first. The list itself is drawn newest first from the bottom (reverseLayout, like the old
+ * ChatScreen), so item 0 of [state] is the newest line and the bottom stays put when the keyboard opens, the window turns or a picture loads.
+ */
 @Composable
 fun Transcript(
     lines: List<Line>, typing: String?, state: LazyListState = rememberLazyListState(), modifier: Modifier = Modifier,
@@ -187,11 +190,11 @@ fun Transcript(
     val (s0, s1) = org.hearth.ember.ui.hearth.sideEdges()
     Column(modifier.fillMaxSize().then(wall)) {
         LazyColumn(
-            Modifier.weight(1f).fillMaxWidth(), state = state,
+            Modifier.weight(1f).fillMaxWidth(), state = state, reverseLayout = true,
             contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp + s0, end = 12.dp + s1, top = 10.dp, bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            items(lines, key = { it.key }) { l ->
+            items(lines.asReversed(), key = { it.key }) { l ->
                 when (l) {
                     is Line.Msg -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (l.who != null) Who(l.who, l.mine)

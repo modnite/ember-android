@@ -83,10 +83,12 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.Light -> false
                 ThemeMode.Dark, ThemeMode.Black -> true
             }
+            // The call screens are dark whatever the theme: while one shows, the bar icons are light (see CallBars).
+            val callScreen = org.hearth.ember.ui.hearth.call.CallBars.screens > 0
             androidx.compose.runtime.SideEffect {
                 androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = !dark
-                    isAppearanceLightNavigationBars = !dark
+                    isAppearanceLightStatusBars = !dark && !callScreen
+                    isAppearanceLightNavigationBars = !dark && !callScreen
                 }
             }
             EmberTheme(dark = dark, dynamic = dynamic, accent = accent, black = mode == ThemeMode.Black, skin = skin, saysCue = saysCue, tiles = tiles) {
