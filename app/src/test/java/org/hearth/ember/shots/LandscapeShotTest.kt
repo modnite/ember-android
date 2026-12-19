@@ -1,0 +1,78 @@
+package org.hearth.ember.shots
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import org.hearth.ember.ui.hearth.HearthTheme
+import org.hearth.ember.ui.hearth.LocalSafeEdges
+import org.hearth.ember.ui.hearth.Presence
+import org.hearth.ember.ui.hearth.ShortChatHeader
+import org.hearth.ember.ui.hearth.ShortComposer
+import org.hearth.ember.ui.hearth.ShortHomeHeader
+import org.hearth.ember.ui.hearth.chat.ChatHead
+import org.hearth.ember.ui.hearth.chat.Transcript
+import org.hearth.ember.ui.hearth.home.ChatsList
+import org.hearth.ember.ui.hearth.home.MeHeader
+import org.hearth.ember.ui.hearth.home.Picture
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Galaxy S23 on its side (780 x 360 dp), camera punch-hole on the left, as the phone draws it. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [34], qualifiers = "w780dp-h360dp-xhdpi", application = android.app.Application::class)
+class LandscapeShotTest {
+    private val me = MeHeader("b", Presence.Online, "Available", "Writing the new skin spec", Picture(fallback = Color(0xFFFFA94D)))
+
+    /** The S23's punch-hole sits about 26 dp in from the long edge; Android reports a cutout inset of ~30 dp on that side. */
+    @Composable
+    private fun S23(content: @Composable () -> Unit) {
+        CompositionLocalProvider(LocalSafeEdges provides PaddingValues(start = 30.dp)) {
+            HearthTheme {
+                Box(Modifier.fillMaxSize()) {
+                    content()
+                    Box(Modifier.offset(x = 9.dp, y = 168.dp).size(12.dp).clip(CircleShape).background(Color.Black))
+                }
+            }
+        }
+    }
+
+    @Test fun chatsLandscape() = shot("l1-chats", 780, 360) {
+        S23 {
+            Column(Modifier.fillMaxSize().background(Color.White)) {
+                ShortHomeHeader(me, "", {}, "Search chats and messages", listOf("Chats", "Contacts", "Settings"), 0, {}, {}, {}, onNewChat = {})
+                ChatsList(SampleChats, 2, {}, {}, {}, {}, Modifier.weight(1f), showNewChat = false)
+            }
+        }
+    }
+
+    @Test fun chatLandscape() = shot("l2-chat", 780, 360) {
+        S23 {
+            Column(Modifier.fillMaxSize().background(Color.White)) {
+                ShortChatHeader(ChatHead("mira", "Available", true, Picture(fallback = Color(0xFF6C8EBF)), true, null, true, true), {}, {}, {}, {}, {})
+                Transcript(SampleLines, "mira is writing a message…", modifier = Modifier.weight(1f), attachmentFor = { m ->
+                    if (m.key == "m4") ({ Box(Modifier.width(190.dp).height(90.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Color(0xFFBFE0C8), Color(0xFF8FB89E))))) }) else null
+                })
+                ShortComposer("", {}, {}, {}, {}, {}, {})
+            }
+        }
+    }
+}

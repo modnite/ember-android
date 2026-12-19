@@ -3,6 +3,7 @@ package org.hearth.ember.ui.hearth.home
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -90,17 +91,21 @@ fun SkyHeader(
 
 /** .chat: one conversation row. */
 @Composable
-fun ChatRow(item: ChatItem, onClick: () -> Unit, onLongClick: () -> Unit) {
+fun ChatRow(item: ChatItem, onClick: () -> Unit, onLongClick: () -> Unit, selected: Boolean = false) {
+    val (s0, s1) = org.hearth.ember.ui.hearth.sideEdges()
     Row(
-        Modifier.fillMaxWidth().hearthClick(onClick, onLongClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        Modifier.fillMaxWidth().then(if (selected) Modifier.background(H.selected) else Modifier).hearthClick(onClick, onLongClick)
+            .padding(start = 16.dp + s0, end = 16.dp + s1, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp),
     ) {
         FramedTile(48.dp, item.online) { PictureFill(item.picture) }
         Column(Modifier.weight(1f)) {
             Text(item.title, style = H.bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val color = when (item.kind) { PreviewKind.Typing -> H.Typing; PreviewKind.InCall -> Color(0xFF2E9E4F); else -> H.TextSoft }
-            val text = if (item.kind == PreviewKind.Locked) "🔒 " + item.preview else item.preview
-            Text(text, style = H.small.copy(color = color), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (item.kind == PreviewKind.Locked) androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Lock, null, tint = H.TextSoft, modifier = Modifier.size(12.dp).padding(end = 3.dp))
+                Text(item.preview, style = H.small.copy(color = color), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -127,11 +132,11 @@ fun BoxScope.NewChatButton(onClick: () -> Unit) {
 @Composable
 fun ChatsList(
     items: List<ChatItem>, archived: Int, onOpen: (ChatItem) -> Unit, onMenu: (ChatItem) -> Unit,
-    onArchived: () -> Unit, onNewChat: () -> Unit, modifier: Modifier = Modifier,
+    onArchived: () -> Unit, onNewChat: () -> Unit, modifier: Modifier = Modifier, showNewChat: Boolean = true, selected: String? = null,
 ) {
     Box(modifier.fillMaxSize().background(Color.White)) {
         LazyColumn(Modifier.fillMaxSize(), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 88.dp)) {
-            items(items, key = { it.id }) { ChatRow(it, { onOpen(it) }, { onMenu(it) }) }
+            items(items, key = { it.id }) { ChatRow(it, { onOpen(it) }, { onMenu(it) }, selected = it.id == selected) }
             if (archived > 0) item {
                 Text(
                     "Archived ($archived) ›", style = H.bold.copy(color = H.Section, fontWeight = FontWeight.SemiBold),
@@ -139,6 +144,6 @@ fun ChatsList(
                 )
             }
         }
-        NewChatButton(onNewChat)
+        if (showNewChat) NewChatButton(onNewChat)
     }
 }

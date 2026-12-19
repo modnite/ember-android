@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PushPin
+import androidx.compose.material.icons.outlined.SentimentSatisfied
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -178,10 +179,11 @@ fun Transcript(
     onTap: (Line.Msg) -> Unit = {}, onHold: (Line.Msg) -> Unit = {}, onChip: (Line.Msg, Chip) -> Unit = { _, _ -> },
     attachmentFor: (Line.Msg) -> (@Composable () -> Unit)? = { null },
 ) {
+    val (s0, s1) = org.hearth.ember.ui.hearth.sideEdges()
     Column(modifier.fillMaxSize().wall()) {
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(), state = state,
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp + s0, end = 12.dp + s1, top = 10.dp, bottom = 10.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             items(lines, key = { it.key }) { l ->
@@ -195,7 +197,7 @@ fun Transcript(
                 }
             }
         }
-        if (typing != null) Text(typing, style = H.body.copy(fontSize = 12.5.sp, color = H.Typing), modifier = Modifier.padding(start = 12.dp, end = 12.dp, bottom = 6.dp))
+        if (typing != null) Text(typing, style = H.body.copy(fontSize = 12.5.sp, color = H.Typing), modifier = Modifier.padding(start = 12.dp + s0, end = 12.dp + s1, bottom = 6.dp))
     }
 }
 
@@ -231,7 +233,7 @@ fun Composer(
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             val tb = H.body.copy(fontSize = 12.5.sp, color = H.Section)
-            Text("☺", style = tb.copy(fontSize = 16.sp), modifier = Modifier.clickable(onClick = onEmoji))
+            Icon(androidx.compose.material.icons.Icons.Outlined.SentimentSatisfied, "Emoji", tint = H.Section, modifier = Modifier.size(20.dp).clickable(onClick = onEmoji))
             Text("Sticker", style = tb, modifier = Modifier.clickable(onClick = onSticker))
             Text("＋ Attach", style = tb, modifier = Modifier.clickable(onClick = onAttach))
             Text("Mic", style = tb, modifier = Modifier.clickable(onClick = onMic))
