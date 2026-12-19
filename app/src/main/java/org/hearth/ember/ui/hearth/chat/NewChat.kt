@@ -28,7 +28,7 @@ fun NewChatView(
     onFindByUsername: () -> Unit, onFriendCode: () -> Unit, onCreate: () -> Unit, modifier: Modifier = Modifier, title: String = "New chat",
     createLabel: String = "Create group", createEnabled: Boolean = true, showGroup: Boolean = true, showEncrypted: Boolean = true, error: String? = null,
 ) {
-    Column(modifier.fillMaxSize().background(Color.White)) {
+    Column(modifier.fillMaxSize().background(H.Surface)) {
         TitleBar(title, onBack)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Box(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) { HearthField(search, onSearch, "Search your contacts") }

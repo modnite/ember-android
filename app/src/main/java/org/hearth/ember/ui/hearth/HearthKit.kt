@@ -64,7 +64,7 @@ fun Modifier.sky(): Modifier = drawBehind {
 
 /** .wall: the chat background, a pale wash fading to white. */
 fun Modifier.wall(): Modifier = drawBehind {
-    drawRect(Brush.verticalGradient(0f to H.Wall, 0.4f to Color.White))
+    drawRect(Brush.verticalGradient(0f to H.Wall, 0.4f to H.Surface))
 }
 
 enum class Presence { Online, Busy, Away, Offline }
@@ -81,6 +81,14 @@ fun PresenceSquare(p: Presence, modifier: Modifier = Modifier) {
 fun FramedTile(size: Dp, online: Boolean, modifier: Modifier = Modifier, picture: @Composable () -> Unit) {
     val shape = RoundedCornerShape(8.dp)
     val whole = size + 6.dp
+    if (!HearthLook.tiles) {
+        // Framed tiles off: the plain picture, rounded, with the presence square on its corner while online.
+        Box(modifier.size(whole)) {
+            Box(Modifier.size(whole).clip(RoundedCornerShape(whole * 0.22f))) { picture() }
+            if (online) PresenceSquare(Presence.Online, Modifier.align(Alignment.BottomEnd).border(2.dp, H.Surface, RoundedCornerShape(2.dp)))
+        }
+        return
+    }
     Box(modifier.size(whole).shadow(2.dp, shape).clip(shape).background(if (online) H.Online else H.Offline)) {
         Box(Modifier.padding(3.dp).size(size).clip(RoundedCornerShape(5.dp))) { picture() }
         Box(Modifier.padding(3.dp).size(size).border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(5.dp)))
@@ -163,7 +171,7 @@ fun SearchPill(value: String, onChange: (String) -> Unit, hint: String, modifier
         value, onChange, singleLine = true, textStyle = H.body.copy(fontSize = 13.sp), cursorBrush = SolidColor(H.Accent),
         modifier = modifier.fillMaxWidth(),
         decorationBox = { inner ->
-            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).border(1.dp, H.Field, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 8.dp)) {
+            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(H.Surface).border(1.dp, H.Field, RoundedCornerShape(16.dp)).padding(horizontal = 14.dp, vertical = 8.dp)) {
                 if (value.isEmpty()) Text(hint, style = H.body.copy(fontSize = 13.sp, color = H.FieldText))
                 inner()
             }
@@ -179,7 +187,7 @@ fun HearthField(value: String, onChange: (String) -> Unit, hint: String, modifie
         visualTransformation = visual, keyboardOptions = keyboard, keyboardActions = keyboardActions,
         modifier = modifier.fillMaxWidth(),
         decorationBox = { inner ->
-            Box(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(RoundedCornerShape(5.dp)).background(Color.White).border(1.dp, H.Field, RoundedCornerShape(5.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) {
+            Box(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(RoundedCornerShape(5.dp)).background(H.Surface).border(1.dp, H.Field, RoundedCornerShape(5.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) {
                 if (value.isEmpty()) Text(hint, style = H.body.copy(color = H.FieldText))
                 inner()
             }
@@ -195,8 +203,8 @@ fun PillButton(text: String, kind: ButtonKind = ButtonKind.Plain, modifier: Modi
     val shape = RoundedCornerShape(15.dp)
     val (fill, edge, ink) = when (kind) {
         ButtonKind.Primary -> Triple(H.glossy, H.OutLine, H.NavOnText)
-        ButtonKind.Plain -> Triple(H.plain, Color(0xFF707070), H.Text)
-        ButtonKind.Danger -> Triple(H.plain, Color(0xFFCC9988), H.Danger)
+        ButtonKind.Plain -> Triple(H.plain, H.PlainLine, H.Text)
+        ButtonKind.Danger -> Triple(H.plain, H.DangerLine, H.Danger)
     }
     Box(
         modifier.clip(shape).background(fill).border(1.dp, edge, shape).clickable(enabled = enabled, onClick = onClick)
@@ -209,7 +217,7 @@ fun PillButton(text: String, kind: ButtonKind = ButtonKind.Plain, modifier: Modi
 @Composable
 fun HearthCard(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color.White).border(1.dp, H.CardLine, RoundedCornerShape(10.dp))
+        modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(H.Surface).border(1.dp, H.CardLine, RoundedCornerShape(10.dp))
             .padding(horizontal = 13.dp, vertical = 11.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp), content = content,
     )
@@ -222,14 +230,14 @@ fun HearthSwitch(on: Boolean, onChange: ((Boolean) -> Unit)?, modifier: Modifier
         modifier.size(38.dp, 22.dp).clip(RoundedCornerShape(11.dp)).background(if (on) H.Accent else H.SwitchOff)
             .then(if (onChange != null) Modifier.clickable { onChange(!on) } else Modifier),
     ) {
-        Box(Modifier.offset(x = if (on) 18.dp else 2.dp, y = 2.dp).size(18.dp).clip(RoundedCornerShape(9.dp)).background(Color.White))
+        Box(Modifier.offset(x = if (on) 18.dp else 2.dp, y = 2.dp).size(18.dp).clip(RoundedCornerShape(9.dp)).background(H.Knob))
     }
 }
 
 /** .cb: the square check box. */
 @Composable
 fun HearthCheck(on: Boolean, modifier: Modifier = Modifier) {
-    Box(modifier.size(15.dp).background(if (on) H.Sky else Color.White).border(1.dp, if (on) Color(0xFF1B7AA8) else Color(0xFF707070)))
+    Box(modifier.size(15.dp).background(if (on) H.Sky else H.Surface).border(1.dp, if (on) H.CheckOn else H.PlainLine))
 }
 
 /** .tg: a small tag at the end of a row ("this device", "server feature"). */

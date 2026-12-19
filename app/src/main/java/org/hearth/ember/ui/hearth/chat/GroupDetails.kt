@@ -41,14 +41,14 @@ fun GroupDetailsView(
     onInvite: () -> Unit, onEncryption: () -> Unit, onArchive: () -> Unit, onLeave: () -> Unit, modifier: Modifier = Modifier,
     onBlock: (() -> Unit)? = null, showInvite: Boolean = true, error: String? = null,
 ) {
-    Column(modifier.fillMaxSize().background(Color.White)) {
+    Column(modifier.fillMaxSize().background(H.Surface)) {
         // As a side pane (desktop / DeX) the chat header beside it already names the chat, so no title bar:
         // the picture band takes the sky look and the header's height instead.
         val pane = onBack == null
         if (!pane) TitleBar(g.name, onBack) { if (!g.dm) BarWord("Edit", onEdit) }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Row(
-                Modifier.fillMaxWidth().then(if (pane) Modifier.sky().heightIn(min = 117.dp) else Modifier.background(Color(0xFFE6F2F9))).padding(horizontal = 16.dp, vertical = 12.dp),
+                Modifier.fillMaxWidth().then(if (pane) Modifier.sky().heightIn(min = 117.dp) else Modifier.background(H.TagServer)).padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 FramedTile(72.dp, true) { PictureFill(g.picture) }
@@ -66,7 +66,7 @@ fun GroupDetailsView(
             g.members.forEach { m ->
                 PersonRow(if (m.maker) "${m.name} · maker" else m.name, m.status, m.picture, m.online) {
                     if (m.canMakeMaker) Text("Make maker", style = H.body.copy(fontSize = 12.sp, color = H.Typing), modifier = Modifier.clickable { onMakeMaker(m) })
-                    if (m.canRemove) Text("Remove", style = H.body.copy(fontSize = 12.sp, color = Color(0xFFAA3333)), modifier = Modifier.padding(start = 0.dp).clickable { onRemove(m) })
+                    if (m.canRemove) Text("Remove", style = H.body.copy(fontSize = 12.sp, color = H.Danger), modifier = Modifier.padding(start = 0.dp).clickable { onRemove(m) })
                 }
             }
             Text(

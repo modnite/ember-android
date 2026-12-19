@@ -212,7 +212,7 @@ private fun AppearanceBinder(nav: NavHostController) {
     var pick by remember { mutableStateOf<Pick?>(null) }
     var hex by remember { mutableStateOf("") }
 
-    val compactNow = compact ?: (skin == Skin.Hybrid)
+    val compactNow = compact ?: false
     val pickPhoto = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
         if (uri != null && Wallpapers.savePhoto(context, uri)) { app.prefs.photoChanged(); app.prefs.setWallpaper(Wallpapers.PHOTO) }
     }
@@ -221,7 +221,7 @@ private fun AppearanceBinder(nav: NavHostController) {
         state = AppearanceState(
             themeOptions = Themes.first { it.first == theme }.second,
             accent = if (accent == null) "Hearth default" else Accents.firstOrNull { it.second == accent }?.first ?: "Custom",
-            usePhoneColours = dynamic, nameSays = saysCue ?: spec.saysCue, framedTiles = tiles ?: spec.tiles,
+            usePhoneColours = dynamic, nameSays = saysCue ?: true, framedTiles = tiles ?: true,
             density = if (compactNow) "Compact" else "Comfortable", wallpaper = Wallpapers.label(wallpaper, doodles),
             showPhoneColours = Build.VERSION.SDK_INT >= 31,
         ),
@@ -233,7 +233,11 @@ private fun AppearanceBinder(nav: NavHostController) {
         onFramedTiles = { app.prefs.setPictureTiles(it) },
         onDensity = { pick = Pick.Density },
         onWallpaper = { pick = Pick.Wallpaper },
-        onReset = { app.prefs.setSaysCue(null); app.prefs.setPictureTiles(null); app.prefs.setCompactRows(null); app.prefs.setAccent(null) },
+        onReset = {
+            app.prefs.setTheme(ThemeMode.System); app.prefs.setDynamicColor(false); app.prefs.setAccent(null)
+            app.prefs.setSaysCue(null); app.prefs.setPictureTiles(null); app.prefs.setCompactRows(null)
+            app.prefs.setWallpaper(Wallpapers.DEFAULT); app.prefs.setDoodles(false); app.prefs.setWallpaperDim(0)
+        },
     )
 
     val close = { pick = null }
@@ -253,7 +257,7 @@ private fun AppearanceBinder(nav: NavHostController) {
             "Density",
             listOf(
                 MenuItem("Comfortable", checked = !compactNow) { app.prefs.setCompactRows(false) },
-                MenuItem("Compact (20 dp rows)", checked = compactNow) { app.prefs.setCompactRows(true) },
+                MenuItem("Compact", checked = compactNow) { app.prefs.setCompactRows(true) },
             ),
             close,
         )
@@ -376,7 +380,7 @@ private fun ChatsBinder(nav: NavHostController) {
                         append(report.sample)
                         for (m in marks.orEmpty()) addStyle(flagged, m.start.coerceIn(0, report.sample.length), m.end.coerceIn(0, report.sample.length))
                     },
-                    style = H.body, modifier = Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(Color(0xFFE6F2F9)).padding(10.dp),
+                    style = H.body, modifier = Modifier.fillMaxWidth().clip(androidx.compose.foundation.shape.RoundedCornerShape(8.dp)).background(H.TagServer).padding(10.dp),
                 )
                 for (m in marks.orEmpty()) Text(
                     buildAnnotatedString {

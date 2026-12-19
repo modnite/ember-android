@@ -42,7 +42,7 @@ fun PersonRow(
 fun SmallPill(text: String, onClick: () -> Unit) {
     val shape = RoundedCornerShape(15.dp)
     Box(
-        Modifier.clip(shape).background(H.plain).border(1.dp, androidx.compose.ui.graphics.Color(0xFF707070), shape)
+        Modifier.clip(shape).background(H.plain).border(1.dp, H.PlainLine, shape)
             .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 3.dp),
     ) { Text(text, style = H.bold, maxLines = 1) }
 }

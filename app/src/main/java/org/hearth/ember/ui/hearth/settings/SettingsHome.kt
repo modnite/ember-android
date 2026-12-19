@@ -57,7 +57,7 @@ fun SettingsHomeView(
     /** Phone on its side: the one-row home header above carries the profile and tabs, so leave them out. */
     compact: Boolean = false,
 ) {
-    Column(Modifier.fillMaxSize().background(Color.White)) {
+    Column(Modifier.fillMaxSize().background(H.Surface)) {
         if (!compact) Column(Modifier.fillMaxWidth().sky().statusBarsPadding().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FramedTile(60.dp, profile.online) { PictureFill(profile.picture) }

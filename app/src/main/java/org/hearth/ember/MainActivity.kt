@@ -83,6 +83,16 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.Light -> false
                 ThemeMode.Dark, ThemeMode.Black -> true
             }
+            val compact by app.prefs.compactRows.collectAsState()
+            // Every Hearth screen reads its colours and look switches from HearthLook: set it here, from the Appearance prefs.
+            val phoneAccent = if (dynamic && android.os.Build.VERSION.SDK_INT >= 31) getColor(android.R.color.system_accent1_500) else null
+            org.hearth.ember.ui.hearth.HearthLook.apply {
+                palette = paletteFor(dark, mode == ThemeMode.Black, phoneAccent ?: accent)
+                this.dark = dark
+                says = saysCue ?: true
+                this.tiles = tiles ?: true
+                this.compact = compact ?: false
+            }
             // The call screens are dark whatever the theme: while one shows, the bar icons are light (see CallBars).
             val callScreen = org.hearth.ember.ui.hearth.call.CallBars.screens > 0
             androidx.compose.runtime.SideEffect {
@@ -94,7 +104,7 @@ class MainActivity : ComponentActivity() {
             EmberTheme(dark = dark, dynamic = dynamic, accent = accent, black = mode == ThemeMode.Black, skin = skin, saysCue = saysCue, tiles = tiles) {
                 val overlays = remember { org.hearth.ember.ui.chat.OverlayHost() }
                 androidx.compose.runtime.CompositionLocalProvider(org.hearth.ember.ui.chat.LocalOverlayHost provides overlays) {
-                    androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
+                    androidx.compose.material3.Surface(color = org.hearth.ember.ui.hearth.H.Surface) {
                         val signedIn by app.repo.signedIn.collectAsState()
                         val appearanceSetup by app.prefs.appearanceSetup.collectAsState()
                         LaunchedEffect(signedIn) { if (signedIn && appearanceSetup) app.prefs.finishAppearanceSetup() }

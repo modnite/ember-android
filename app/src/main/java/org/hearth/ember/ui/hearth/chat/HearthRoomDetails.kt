@@ -71,7 +71,7 @@ fun HearthRoomDetails(nav: NavHostController, roomId: String, embedded: Boolean 
     }
 
     val (startEdge, endEdge) = sideEdges()
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize().background(H.Surface)) {
         if (room == null) {
             Column(Modifier.fillMaxSize()) { TitleBar(if (embedded) "Details" else "Chat", if (embedded) null else ({ nav.popBackStack() })) }
             return@Box

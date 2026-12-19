@@ -149,7 +149,7 @@ fun HearthHome(nav: NavHostController) {
     fun ListPane(fit: Fit, modifier: Modifier) {
         val wide = fit == Fit.TwoPane || fit == Fit.ThreePane
         val hint = if (tab == 1) "Search contacts" else "Search chats and messages"
-        Column(modifier.background(androidx.compose.ui.graphics.Color.White)) {
+        Column(modifier.background(H.Surface)) {
             if (tab == 2 && fit != Fit.PhoneLandscape) {
                 SettingsTab(false)
                 return@Column

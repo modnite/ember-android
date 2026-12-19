@@ -78,7 +78,7 @@ fun TwoStepSettingsView(
 @Composable
 private fun QrPlaceholder(modifier: Modifier) {
     Box(
-        modifier.size(142.dp).border(1.dp, Color(0xFFCFE3EF)).background(Color.White).padding(6.dp).size(130.dp)
+        modifier.size(142.dp).border(1.dp, H.Line).background(Color.White).padding(6.dp).size(130.dp)
             .drawBehind {
                 val w = 6.dp.toPx()
                 var x = 0f

@@ -503,7 +503,7 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
             Box(modifier.fillMaxWidth()) {
                 if (room == null) Box(Modifier.fillMaxSize().then(wallModifier))
                 else Transcript(
-                    lines = lines, typing = typingLine, state = listState, wall = wallModifier,
+                    lines = lines, typing = typingLine, state = listState, wall = wallModifier, busyWall = wallChoice == Wallpapers.PHOTO || wallDim > 0,
                     modifier = Modifier.pointerInput(picked.isNotEmpty()) { if (picked.isNotEmpty()) detectTapGestures(onTap = { picked = emptyList() }) },
                     onTap = { l -> picked = if (l.key in picked) picked - l.key else picked + l.key },
                     onHold = { l -> if (l.key !in picked) picked = picked + l.key },
@@ -525,7 +525,7 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                 if (uploading) UploadStrip(uploadDone, uploadTotal, Modifier.align(Alignment.TopCenter))
                 if (!atBottom && lines.isNotEmpty()) Box(
                     Modifier.align(Alignment.BottomEnd).padding(end = 14.dp + sideEdges().second, bottom = 12.dp).size(38.dp).clip(CircleShape)
-                        .background(Color.White).border(1.dp, H.InLine, CircleShape)
+                        .background(H.Surface).border(1.dp, H.InLine, CircleShape)
                         .clickable { following = true; scope.launch { listState.animateScrollToItem(0) } },
                     contentAlignment = Alignment.Center,
                 ) { Text("↓", style = H.bold.copy(color = H.Section, fontSize = 18.sp)) }
@@ -875,7 +875,7 @@ private fun lineOf(
         else -> plain.orEmpty()
     }
     return Line.Msg(
-        key = m.id, mine = mine, who = if (first) (if (mine) "You say:" else "$name says:") else null,
+        key = m.id, mine = mine, who = if (!first) null else if (org.hearth.ember.ui.hearth.HearthLook.says) (if (mine) "You say:" else "$name says:") else if (!mine && !room.isDm) name else null,
         text = text, time = clockTime(m.createdAt), ticks = ticks, edited = m.editedAt != null && m.deletedAt == null,
         forwarded = m.forwarded, pinned = pinned, quote = quote, chips = chips, selected = selected, deleted = m.deletedAt != null,
         rich = if (!encrypted && text.isNotEmpty()) richText(text, if (room.isDm) emptyList() else room.members.map { users[it.id] ?: it }, meId) else null,
@@ -984,7 +984,7 @@ private fun VideoTile(a: Attachment, onHold: () -> Unit, onOpen: () -> Unit) {
 private fun FileTile(a: Attachment, mine: Boolean, onHold: () -> Unit, onOpen: () -> Unit) {
     val ink = if (mine) H.OutText else H.Text
     val progress = org.hearth.ember.ui.Transfers.downloads[a.id]
-    Column(Modifier.widthIn(max = MediaWidth).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.06f)).hearthClick(onOpen, onHold).padding(10.dp)) {
+    Column(Modifier.widthIn(max = MediaWidth).clip(RoundedCornerShape(10.dp)).background(H.Text.copy(alpha = 0.06f)).hearthClick(onOpen, onHold).padding(10.dp)) {
         Text(a.filename.ifBlank { "File" }, style = H.bold.copy(color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(if (a.encrypted != 0) "Encrypted file" else fileSize(a.size), style = H.small.copy(color = ink.copy(alpha = 0.7f)))
         if (progress != null) {
@@ -1003,7 +1003,7 @@ private fun LinkCard(url: String, mine: Boolean) {
     if (p.title == null && p.description == null) return
     val ink = if (mine) H.OutText else H.Text
     Column(
-        Modifier.widthIn(max = MediaWidth).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.06f))
+        Modifier.widthIn(max = MediaWidth).clip(RoundedCornerShape(10.dp)).background(H.Text.copy(alpha = 0.06f))
             .clickable { runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, Uri.parse(url)).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) } },
     ) {
         if (p.image != null) AsyncImage(model = p.image, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxWidth().height(110.dp))
@@ -1028,7 +1028,7 @@ private fun UploadStrip(done: Long, total: Long, modifier: Modifier) {
     val known = total > 0L
     val (s0, s1) = sideEdges()
     Row(
-        modifier.fillMaxWidth().background(Color.White.copy(alpha = 0.95f)).drawBehind {
+        modifier.fillMaxWidth().background(H.Surface.copy(alpha = 0.95f)).drawBehind {
             drawLine(H.Line, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height), 1.dp.toPx())
         }.padding(start = 12.dp + s0, end = 12.dp + s1, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1109,7 +1109,7 @@ private fun ComposerExtras(tfv: TextFieldValue, members: List<User>, meId: Strin
     val mention = if (members.isNotEmpty() && tfv.selection.collapsed) Mentions.trigger(tfv.text, tfv.selection.start) else null
     val options = if (mention != null) Mentions.matches(members, mention.query, meId) else emptyList()
     if (mention != null && options.isNotEmpty()) Column(
-        Modifier.fillMaxWidth().background(Color.White).drawBehind {
+        Modifier.fillMaxWidth().background(H.Surface).drawBehind {
             drawLine(H.Line, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), 1.dp.toPx())
         }.heightIn(max = 220.dp).verticalScroll(rememberScrollState()).padding(start = s0, end = s1),
     ) {
@@ -1198,7 +1198,7 @@ private fun MessageField(
         },
         decorationBox = { inner ->
             Box(box.padding(horizontal = 14.dp, vertical = if (short) 8.dp else 10.dp)) {
-                if (tfv.text.isEmpty()) Text(hint, style = H.body.copy(color = Color(0xFF7D8D99)))
+                if (tfv.text.isEmpty()) Text(hint, style = H.body.copy(color = H.Hint))
                 Box(Modifier.drawBehind { drawSpellErrors(layout, errors, H.Danger) }) { inner() }
             }
         },
@@ -1305,8 +1305,8 @@ private object CallsFeature {
  */
 private fun androidx.compose.ui.graphics.drawscope.DrawScope.hearthWallpaper(choice: String, doodles: Boolean, photo: androidx.compose.ui.graphics.ImageBitmap?, dim: Int, ink: Color) {
     if (choice == Wallpapers.PHOTO && photo != null) { paintWallpaper(Wallpapers.PHOTO, false, photo, dim, ink, H.Wall); return }
-    if (choice == Wallpapers.ACCENT) drawRect(org.hearth.ember.ui.chat.washColor(Wallpapers.ACCENT, ink, Color.White))
-    else drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to H.Wall, 0.4f to Color.White))
+    if (choice == Wallpapers.ACCENT) drawRect(org.hearth.ember.ui.chat.washColor(Wallpapers.ACCENT, ink, H.Surface))
+    else drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(0f to H.Wall, 0.4f to H.Surface))
     // paintWallpaper with a see-through light background draws only the doodles and the dimming over the wash above.
     paintWallpaper(Wallpapers.DEFAULT, doodles, null, dim, ink, Color.White.copy(alpha = 0f))
 }

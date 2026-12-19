@@ -70,7 +70,7 @@ fun BackupSettingsView(
     SettingsPage("Backup and encryption", onBack) {
         if (status != null) BackupStatusBlock(status, onAllowExact)
         if (state.quotaMb > 0) Column(
-            Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFFE6F2F9))
+            Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(H.TagServer)
                 .border(1.dp, H.CardLine, RoundedCornerShape(10.dp)).padding(horizontal = 13.dp, vertical = 11.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp),
         ) {
@@ -78,7 +78,7 @@ fun BackupSettingsView(
                 Text("Hearth server", style = H.bold, modifier = Modifier.weight(1f))
                 Text("${state.quotaMb} MB", style = H.small)
             }
-            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFCFE3EF))) {
+            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(H.Line)) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(state.usedMb.toFloat() / state.quotaMb).clip(RoundedCornerShape(4.dp)).background(H.Accent))
             }
             Text("${state.usedMb} MB used · files up to ${state.fileMaxMb} MB", style = H.small)
@@ -102,9 +102,9 @@ fun BackupSettingsView(
         if (onBackUpNow != null) SettingRow("Back up now", state.backUpNowValue, onClick = onBackUpNow)
         if (state.activity != null) Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(state.activity, style = H.small)
-            if (state.progress != null) Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFCFE3EF))) {
+            if (state.progress != null) Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(H.Line)) {
                 Box(Modifier.fillMaxHeight().fillMaxWidth(state.progress.coerceIn(0f, 1f)).clip(RoundedCornerShape(4.dp)).background(H.Accent))
-            } else androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth(), color = H.Accent, trackColor = Color(0xFFCFE3EF))
+            } else androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth(), color = H.Accent, trackColor = H.Line)
             if (state.canCancel) Text("Cancel backup", style = H.bold.copy(color = H.Accent), modifier = Modifier.clickable(onClick = onCancelBackup))
         }
         SettingRow("Keep the last ${state.keepLast}", onClick = onKeepLast)
@@ -118,10 +118,10 @@ fun BackupSettingsView(
 @Composable
 fun BackupStatusBlock(status: org.hearth.ember.ui.settings.BackupStatus, onAllowExact: () -> Unit) {
     val (mark, ink, fill) = when (status.kind) {
-        K.Ok -> Triple(H.SqOnline, Color(0xFF256B25), Color(0xFFEAF7EA))
-        K.Failed -> Triple(H.SqBusy, H.Danger, Color(0xFFFBE9E7))
-        K.Running -> Triple(H.Accent, H.Section, Color(0xFFE6F2F9))
-        K.None -> Triple(H.SqOffline, H.Text, Color(0xFFF2F5F7))
+        K.Ok -> Triple(H.SqOnline, if (org.hearth.ember.ui.hearth.HearthLook.dark) H.SqOnline else Color(0xFF256B25), H.SqOnline.copy(alpha = 0.12f))
+        K.Failed -> Triple(H.SqBusy, H.Danger, H.SqBusy.copy(alpha = 0.1f))
+        K.Running -> Triple(H.Accent, H.Section, H.TagServer)
+        K.None -> Triple(H.SqOffline, H.Text, H.LineSoft)
     }
     Column(
         Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(fill)

@@ -31,7 +31,7 @@ import org.hearth.ember.ui.hearth.TitleBar
 fun SettingsPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     // The bar and the words keep clear of the camera cutout and side bars; the colours run edge to edge.
     val (start, end) = sideEdges()
-    Column(Modifier.fillMaxSize().background(Color.White)) {
+    Column(Modifier.fillMaxSize().background(H.Surface)) {
         Box(Modifier.fillMaxWidth().background(H.bar)) { TitleBar(title, onBack, Modifier.padding(start = start, end = end)) }
         Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter) {
             Column(

@@ -121,7 +121,7 @@ fun SignInView(
                     HearthField(state.server, onServer, "Server", keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next))
                     // The line's room is reserved from the start, so nothing moves when the server answers.
                     Box(Modifier.fillMaxWidth().height(16.dp)) {
-                        if (state.serverInfo != null) Text(state.serverInfo, maxLines = 1, style = H.body.copy(fontSize = 12.sp, lineHeight = 16.sp, color = Color(0xFF2E7D32)))
+                        if (state.serverInfo != null) Text(state.serverInfo, maxLines = 1, style = H.body.copy(fontSize = 12.sp, lineHeight = 16.sp, color = if (org.hearth.ember.ui.hearth.HearthLook.dark) H.SqOnline else Color(0xFF2E7D32)))
                     }
                     if (state.creating && state.inviteRequired) HearthField(state.invite, onInvite, "Invite code or house key", keyboard = KeyboardOptions(imeAction = ImeAction.Next))
                     if (state.creating) HearthField(state.displayName, onDisplayName, "Your name", keyboard = KeyboardOptions(imeAction = ImeAction.Next))
@@ -175,8 +175,8 @@ fun SignInView(
     }
         if (state.error != null) {
             Text(
-                state.error, style = H.small.copy(color = Color(0xFFC0392B)), textAlign = TextAlign.Center,
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.White.copy(alpha = 0.92f)).navigationBarsPadding().padding(start = 12.dp + s0, end = 12.dp + s1, top = 12.dp, bottom = 12.dp),
+                state.error, style = H.small.copy(color = H.Danger), textAlign = TextAlign.Center,
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(H.Surface.copy(alpha = 0.92f)).navigationBarsPadding().padding(start = 12.dp + s0, end = 12.dp + s1, top = 12.dp, bottom = 12.dp),
             )
         }
     }
@@ -210,7 +210,7 @@ fun FirstLookView(
     onSkip: (() -> Unit)? = null,
 ) {
     val (e0, e1) = org.hearth.ember.ui.hearth.sideEdges()
-    Column(modifier.fillMaxSize().background(Color.White)) {
+    Column(modifier.fillMaxSize().background(H.Surface)) {
         Box(Modifier.fillMaxWidth().background(H.bar)) { TitleBar("Make it yours", onBack = null, modifier = Modifier.padding(start = sideEdges().first, end = sideEdges().second)) { if (onSkip != null) org.hearth.ember.ui.hearth.BarWord("Skip", onSkip) } }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 14.dp + e0, end = 14.dp + e1, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SettingRow("Theme", state.themeValue, onClick = onTheme)
@@ -250,16 +250,16 @@ fun RestoreView(
     footer: @Composable () -> Unit = {},
 ) {
     val (e0, e1) = org.hearth.ember.ui.hearth.sideEdges()
-    Column(modifier.fillMaxSize().background(Color.White)) {
+    Column(modifier.fillMaxSize().background(H.Surface)) {
         Box(Modifier.fillMaxWidth().background(H.bar)) { TitleBar("Restore a backup", onBack = null, modifier = Modifier.padding(start = sideEdges().first, end = sideEdges().second)) }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 14.dp + e0, end = 14.dp + e1, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFFE6F2F9)).border(1.dp, H.CardLine, RoundedCornerShape(10.dp))
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(H.TagServer).border(1.dp, H.CardLine, RoundedCornerShape(10.dp))
                     .padding(horizontal = 13.dp, vertical = 11.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
                 Text(state.headline, style = H.bold.copy(color = H.Section))
-                Text(state.summary, style = H.small.copy(color = Color(0xFF3B4A57), lineHeight = 19.sp))
+                Text(state.summary, style = H.small.copy(color = H.TextSoft, lineHeight = 19.sp))
             }
             if (state.found) HearthCard {
                 Text("Unlock with", style = H.bold.copy(color = H.Section))
@@ -272,7 +272,7 @@ fun RestoreView(
                     visual = PasswordVisualTransformation(), keyboard = KeyboardOptions(keyboardType = KeyboardType.Password),
                 )
             }
-            if (state.error != null) Text(state.error, style = H.small.copy(color = Color(0xFFC0392B)))
+            if (state.error != null) Text(state.error, style = H.small.copy(color = H.Danger))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 PillButton(state.restoreLabel, ButtonKind.Primary, Modifier.widthIn(min = 106.dp).heightIn(min = 39.dp), enabled = !state.busy, onClick = onRestore)
                 PillButton("Skip for now", ButtonKind.Plain, Modifier.widthIn(min = 137.dp).heightIn(min = 39.dp), onClick = onSkip)

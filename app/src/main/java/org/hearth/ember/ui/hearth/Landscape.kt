@@ -72,7 +72,7 @@ fun ShortHomeHeader(
         else Box(Modifier.weight(1f)) {
             Text(
                 "Edit profile", style = H.body.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = H.Section),
-                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color.White.copy(alpha = 0.6f)).clickable(onClick = onEditProfile).padding(horizontal = 12.dp, vertical = 3.dp),
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(H.Surface.copy(alpha = 0.6f)).clickable(onClick = onEditProfile).padding(horizontal = 12.dp, vertical = 3.dp),
             )
         }
         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -81,7 +81,7 @@ fun ShortHomeHeader(
                 Text(
                     t, style = H.body.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = if (on) Color.White else H.Section),
                     // The open tab is the solid blue of the bars, so it reads at a glance on the light sky band.
-                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).then(if (on) Modifier.background(H.bar) else Modifier.background(Color.White.copy(alpha = 0.6f)))
+                    modifier = Modifier.clip(RoundedCornerShape(12.dp)).then(if (on) Modifier.background(H.bar) else Modifier.background(H.Surface.copy(alpha = 0.6f)))
                         .clickable { onTab(i) }.padding(horizontal = 12.dp, vertical = 3.dp),
                 )
             }
@@ -142,12 +142,12 @@ fun ShortComposer(
         val tb = H.body.copy(fontSize = 12.5.sp, color = H.Section)
         Icon(androidx.compose.material.icons.Icons.Outlined.SentimentSatisfied, "Emoji", tint = H.Section, modifier = Modifier.size(20.dp).clickable(onClick = onEmoji))
         val shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
-        if (field != null) Box(Modifier.weight(1f)) { field(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(shape).background(Color(0xFFF6FCFF)).border(1.dp, Color(0xFF9CC7DC), shape)) }
+        if (field != null) Box(Modifier.weight(1f)) { field(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(shape).background(H.InputFill).border(1.dp, H.InputLine, shape)) }
         else BasicTextField(
             text, onText, textStyle = H.body, cursorBrush = SolidColor(H.Accent), maxLines = 3, modifier = Modifier.weight(1f),
             decorationBox = { inner ->
-                Box(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(shape).background(Color(0xFFF6FCFF)).border(1.dp, Color(0xFF9CC7DC), shape).padding(horizontal = 14.dp, vertical = 8.dp)) {
-                    if (text.isEmpty()) Text(hint, style = H.body.copy(color = Color(0xFF7D8D99)))
+                Box(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(shape).background(H.InputFill).border(1.dp, H.InputLine, shape).padding(horizontal = 14.dp, vertical = 8.dp)) {
+                    if (text.isEmpty()) Text(hint, style = H.body.copy(color = H.Hint))
                     inner()
                 }
             },

@@ -133,9 +133,15 @@ fun HeaderWord(word: String, size: androidx.compose.ui.unit.TextUnit, onClick: (
 
 /** .who: "mira says:" above a run. */
 @Composable
-private fun Who(text: String, mine: Boolean) {
-    Text(text, style = H.tiny, modifier = Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp), textAlign = if (mine) TextAlign.End else TextAlign.Start)
+private fun Who(text: String, mine: Boolean, busy: Boolean = false) {
+    Box(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 4.dp), contentAlignment = if (mine) Alignment.CenterEnd else Alignment.CenterStart) {
+        Text(text, style = H.tiny, modifier = Modifier.onWall(busy))
+    }
 }
+
+/** Words that sit straight on the wallpaper get a soft plate of the page colour when the wallpaper is a photo or dimmed, so they stay readable. */
+fun Modifier.onWall(busy: Boolean): Modifier =
+    if (!busy) this else clip(RoundedCornerShape(8.dp)).background(H.Surface.copy(alpha = 0.86f)).padding(horizontal = 7.dp, vertical = 1.dp)
 
 /** .bi / .bo: the bubbles. Incoming white with a pale edge, mine the glossy blue; the small corner is the tail. */
 @Composable
@@ -146,7 +152,7 @@ fun Bubble(
     val shape = if (m.mine) RoundedCornerShape(18.dp, 18.dp, 5.dp, 18.dp) else RoundedCornerShape(18.dp, 18.dp, 18.dp, 5.dp)
     Box(Modifier.fillMaxWidth(), contentAlignment = if (m.mine) Alignment.CenterEnd else Alignment.CenterStart) {
         var b = Modifier.widthIn(max = 300.dp).clip(shape)
-        b = if (m.bare) b else if (m.mine) b.background(H.out).border(1.dp, H.OutLine, shape) else b.background(Color.White).border(1.dp, H.InLine, shape)
+        b = if (m.bare) b else if (m.mine) b.background(H.out).border(1.dp, H.OutLine, shape) else b.background(H.BubbleIn).border(1.dp, H.InLine, shape)
         if (m.selected) b = b.border(3.dp, Color(0xFFFFE27A), shape)
         Column(b.hearthClick(onClick, onLongClick).padding(horizontal = if (m.bare) 4.dp else 13.dp, vertical = if (m.bare) 4.dp else 8.dp)) {
             if (m.forwarded) Text("Forwarded", style = H.tiny.copy(fontSize = 11.sp, color = if (m.mine) H.OutText.copy(alpha = 0.7f) else H.TextSoft))
@@ -182,8 +188,10 @@ fun Bubble(
 
 /** .sysl: a nudge or other event, centred on a rule. */
 @Composable
-fun SystemLine(text: String) {
-    Text(
+fun SystemLine(text: String, busy: Boolean = false) {
+    if (busy) Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
+        Text(text, style = H.body.copy(fontSize = 12.sp, color = H.Typing), textAlign = TextAlign.Center, modifier = Modifier.padding(horizontal = 30.dp).onWall(true))
+    } else Text(
         text, style = H.body.copy(fontSize = 12.sp, color = H.Typing), textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 30.dp).padding(top = 4.dp)
             .drawBehind { drawLine(H.SysLine, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }.padding(top = 6.dp),
@@ -200,6 +208,7 @@ fun Transcript(
     onTap: (Line.Msg) -> Unit = {}, onHold: (Line.Msg) -> Unit = {}, onChip: (Line.Msg, Chip) -> Unit = { _, _ -> },
     attachmentFor: (Line.Msg) -> (@Composable () -> Unit)? = { null },
     wall: Modifier = Modifier.wall(),
+    busyWall: Boolean = false,
 ) {
     val (s0, s1) = org.hearth.ember.ui.hearth.sideEdges()
     Column(modifier.fillMaxSize().then(wall)) {
@@ -211,15 +220,15 @@ fun Transcript(
             items(lines.asReversed(), key = { it.key }) { l ->
                 when (l) {
                     is Line.Msg -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        if (l.who != null) Who(l.who, l.mine)
+                        if (l.who != null) Who(l.who, l.mine, busyWall)
                         Bubble(l, { onTap(l) }, { onHold(l) }, { onChip(l, it) }, attachmentFor(l))
                     }
-                    is Line.System -> SystemLine(l.text)
-                    is Line.Note -> Text(l.text, style = H.body.copy(fontSize = 11.sp, color = Color(0xFF8A8A8A)), modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp))
+                    is Line.System -> SystemLine(l.text, busyWall)
+                    is Line.Note -> Text(l.text, style = H.body.copy(fontSize = 11.sp, color = H.TextFaint), modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp).onWall(busyWall))
                 }
             }
         }
-        if (typing != null) Text(typing, style = H.body.copy(fontSize = 12.5.sp, color = H.Typing), modifier = Modifier.padding(start = 12.dp + s0, end = 12.dp + s1, bottom = 6.dp))
+        if (typing != null) Text(typing, style = H.body.copy(fontSize = 12.5.sp, color = H.Typing), modifier = Modifier.padding(start = 12.dp + s0, end = 12.dp + s1, bottom = 6.dp).onWall(busyWall))
     }
 }
 
@@ -243,12 +252,12 @@ fun Composer(
             Text("×", style = H.body.copy(fontSize = 16.sp, color = H.TextSoft), modifier = Modifier.clickable(onClick = onCancelReply).padding(horizontal = 6.dp))
         }
         val shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
-        val box = Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(shape).background(Color(0xFFF6FCFF)).border(1.dp, Color(0xFF9CC7DC), shape)
+        val box = Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(shape).background(H.InputFill).border(1.dp, H.InputLine, shape)
         if (field != null) field(box) else BasicTextField(
             text, onText, enabled = enabled, textStyle = H.body, cursorBrush = SolidColor(H.Accent), maxLines = 6,
             decorationBox = { inner ->
                 Box(box.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                    if (text.isEmpty()) Text(hint, style = H.body.copy(color = Color(0xFF7D8D99)))
+                    if (text.isEmpty()) Text(hint, style = H.body.copy(color = H.Hint))
                     inner()
                 }
             },

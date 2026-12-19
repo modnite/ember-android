@@ -43,13 +43,13 @@ fun AttachSheet(
     val drag = rememberSheetDrag(onDismiss)
     Box(modifier.fillMaxSize()) {
         behind()
-        Box(Modifier.fillMaxSize().padding(top = 51.dp).graphicsLayer { alpha = drag.shown }.background(Color(0x730A1E2D)).clickable { drag.dismiss() })
+        Box(Modifier.fillMaxSize().padding(top = 51.dp).graphicsLayer { alpha = drag.shown }.background(H.Scrim).clickable { drag.dismiss() })
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().sheetOffset(drag).sheetHandle(drag).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(Color.White)
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth().sheetOffset(drag).sheetHandle(drag).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(H.Surface)
                 .navigationBarsPadding().padding(start = 16.dp + sideEdges().first, end = 16.dp + sideEdges().second, top = 14.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFFCFD9E0)))
+            Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(H.SwitchOff))
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 AttachKind.entries.chunked(4).forEach { rowKinds ->
                     Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {

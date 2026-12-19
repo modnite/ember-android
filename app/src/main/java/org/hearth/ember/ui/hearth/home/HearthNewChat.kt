@@ -78,7 +78,7 @@ fun HearthNewChat(nav: NavHostController) {
         }
     }
 
-    Box(Modifier.fillMaxSize().background(Color.White)) {
+    Box(Modifier.fillMaxSize().background(H.Surface)) {
         NewChatView(
             contacts, search, draft,
             onBack = { nav.popBackStack() }, onSearch = { search = it },

@@ -74,7 +74,7 @@ fun MessageActionsView(
                         Row(Modifier.fillMaxWidth().then(if (i < rows.lastIndex) Modifier.drawBehind { drawLine(H.LineMenu, Offset(0f, size.height - 0.5f), Offset(size.width, size.height - 0.5f), 1.dp.toPx()) } else Modifier)) {
                             row.forEach { a ->
                                 Text(
-                                    a.label, style = H.body.copy(fontSize = 15.sp, lineHeight = 20.sp, color = if (a.danger) Color(0xFFC0392B) else H.Text),
+                                    a.label, style = H.body.copy(fontSize = 15.sp, lineHeight = 20.sp, color = if (a.danger) H.Danger else H.Text),
                                     modifier = Modifier.weight(1f).clickable { onAction(a) }.padding(horizontal = 16.dp, vertical = if (short) 9.dp else 11.dp),
                                 )
                             }
@@ -136,5 +136,5 @@ private fun NearBubble(anchor: BubbleAnchor, startEdge: androidx.compose.ui.unit
 /** .menu: white, 1 px #9bb7c7 edge, soft drop shadow. */
 private fun Modifier.menuBox(radius: androidx.compose.ui.unit.Dp): Modifier {
     val s = RoundedCornerShape(radius)
-    return shadow(8.dp, s).clip(s).background(Color.White).border(1.dp, Color(0xFF9BB7C7), s)
+    return shadow(8.dp, s).clip(s).background(H.Surface).border(1.dp, H.MenuLine, s)
 }

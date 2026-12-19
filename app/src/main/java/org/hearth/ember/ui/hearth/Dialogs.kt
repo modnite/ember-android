@@ -38,7 +38,7 @@ private val CardShape = RoundedCornerShape(14.dp)
 private fun DialogCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
         Modifier.widthIn(min = 260.dp, max = 400.dp).shadow(12.dp, CardShape).clip(CardShape)
-            .background(Color.White).border(1.dp, H.CardLine, CardShape),
+            .background(H.Surface).border(1.dp, H.CardLine, CardShape),
     ) { content() }
 }
 

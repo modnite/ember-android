@@ -2,6 +2,12 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta4 (19 Dec, test build, not released)
+- Appearance works on the new screens: Light, Dark and Black themes, the accent colour and "Use phone colours" now colour the headers, bubbles, buttons, tabs and lists together, in the Hearth look.
+- "Name says:" lines, framed picture tiles and Compact density take effect. With tiles off, pictures are plain with a small status square.
+- Names, dates and notices on a photo or dimmed wallpaper get a soft backing so they stay readable.
+- Reset to Hearth defaults also resets the theme, phone colours and wallpaper.
+
 ## 1.20.0-beta3 (19 Dec, test build, not released)
 - The microphone bar before joining a call moves with your voice. It never did: before the call connects there was no sound to measure, so the screen now listens on its own until you join.
 

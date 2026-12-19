@@ -47,15 +47,15 @@ fun SearchResultsView(
     query: String, onQuery: (String) -> Unit, chats: List<ChatHit>, messages: List<MessageHit>,
     onBack: () -> Unit, onChat: (ChatHit) -> Unit, onMessage: (MessageHit) -> Unit, modifier: Modifier = Modifier,
 ) {
-    Column(modifier.background(Color.White)) {
+    Column(modifier.background(H.Surface)) {
         Row(
             Modifier.fillMaxWidth().background(H.bar).statusBarsPadding().padding(start = 16.dp + sideEdges().first, end = 16.dp + sideEdges().second, top = 14.dp, bottom = 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Text("‹", style = H.body.copy(fontSize = 22.sp, color = Color.White), modifier = Modifier.clickable(onClick = onBack))
             BasicTextField(
-                query, onQuery, singleLine = true, textStyle = H.body.copy(fontSize = 13.sp, color = Color(0xFF6D6D6D)), cursorBrush = SolidColor(H.Accent),
-                modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(Color.White).padding(horizontal = 12.dp, vertical = 6.dp),
+                query, onQuery, singleLine = true, textStyle = H.body.copy(fontSize = 13.sp, color = H.FieldText), cursorBrush = SolidColor(H.Accent),
+                modifier = Modifier.weight(1f).clip(RoundedCornerShape(16.dp)).background(H.InputFill).padding(horizontal = 12.dp, vertical = 6.dp),
             )
         }
         Column(Modifier.padding(start = sideEdges().first, end = sideEdges().second)) {
@@ -106,12 +106,12 @@ fun EmojiPanel(
 ) {
     val shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
     Column(
-        modifier.fillMaxWidth().clip(shape).background(Color(0xFFF4F9FC)).border(1.dp, H.Line, shape)
+        modifier.fillMaxWidth().clip(shape).background(H.Wall).border(1.dp, H.Line, shape)
             .padding(start = 16.dp + sideEdges().first, end = 16.dp + sideEdges().second, top = 14.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Column(Modifier.fillMaxWidth().then(handle ?: Modifier), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (handle != null) Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Color(0xFFCFD9E0)))
+        if (handle != null) Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(H.SwitchOff))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp)) {
             tabs.forEachIndexed { i, t ->
                 Text(

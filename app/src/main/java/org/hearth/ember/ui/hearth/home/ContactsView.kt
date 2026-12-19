@@ -47,7 +47,7 @@ fun ContactsList(
     val groups = listOf(
         "Available" to Presence.Online, "Busy" to Presence.Busy, "Away" to Presence.Away, "Offline" to Presence.Offline,
     )
-    LazyColumn(modifier.fillMaxSize().background(Color.White), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 12.dp)) {
+    LazyColumn(modifier.fillMaxSize().background(H.Surface), contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 12.dp)) {
         for ((title, p) in groups) {
             val people = buddies.filter { it.presence == p }
             item(key = "sec-$title") { SectionTitle(title, "(${people.size})") }
@@ -69,10 +69,10 @@ fun ContactsList(
             item(key = "sec-req") { SectionTitle("Requests", "($count)") }
             items(requests, key = { "r-" + it.id }) { r ->
                 Row(
-                    Modifier.fillMaxWidth().height(44.dp).padding(start = 26.dp, end = 16.dp),
+                    Modifier.fillMaxWidth().height(if (org.hearth.ember.ui.hearth.HearthLook.compact) 34.dp else 44.dp).padding(start = 26.dp, end = 16.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Box(Modifier.width(10.dp).height(10.dp).background(Color(0xFF9BC79A), androidx.compose.foundation.shape.RoundedCornerShape(2.dp)))
+                    Box(Modifier.width(10.dp).height(10.dp).background(H.SqOnline, androidx.compose.foundation.shape.RoundedCornerShape(2.dp)))
                     Text(r.name, style = H.body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     if (r.incoming) {
                         PillButton("Accept", ButtonKind.Primary) { onAccept(r) }
@@ -88,10 +88,10 @@ fun ContactsList(
             item(key = "sec-blocked") { SectionTitle("Blocked", "(${blocked.size})") }
             items(blocked, key = { "x-" + it.id }) { b ->
                 Row(
-                    Modifier.fillMaxWidth().height(44.dp).padding(start = 26.dp, end = 16.dp),
+                    Modifier.fillMaxWidth().height(if (org.hearth.ember.ui.hearth.HearthLook.compact) 34.dp else 44.dp).padding(start = 26.dp, end = 16.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Box(Modifier.width(10.dp).height(10.dp).background(Color(0xFFBBBBBB), androidx.compose.foundation.shape.RoundedCornerShape(2.dp)))
+                    Box(Modifier.width(10.dp).height(10.dp).background(H.SqOffline, androidx.compose.foundation.shape.RoundedCornerShape(2.dp)))
                     Text(b.name, style = H.body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Text("Unblock", style = H.body.copy(fontSize = 12.sp, color = H.Typing), modifier = Modifier.clickable { onUnblock(b) })
                 }
