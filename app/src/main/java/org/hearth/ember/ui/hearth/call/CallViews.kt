@@ -1,6 +1,11 @@
 package org.hearth.ember.ui.hearth.call
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.ui.text.style.TextAlign
+import org.hearth.ember.ui.hearth.hearthClick
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -63,24 +68,28 @@ private val TileDark = Color(0xFF243240)
 /** The ringing screen. */
 @Composable
 fun IncomingCallView(state: IncomingCallState, onDecline: () -> Unit, onAnswer: () -> Unit, modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1F6F98), H.Dark)))) {
+    // A phone on its side has little height: the picture and the gaps shrink so Answer and Decline stay on screen.
+    val short = maxHeight < 480.dp
     Column(
-        modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF1F6F98), H.Dark))).statusBarsPadding().navigationBarsPadding(),
+        Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Spacer(Modifier.height(120.dp))
+        Spacer(Modifier.height(if (short) 16.dp else 120.dp))
         Text(state.kindLabel, style = H.body.copy(fontSize = 13.sp, color = Color.White.copy(alpha = 0.8f)))
-        FramedTile(130.dp, online = true) { PictureFill(state.picture) }
-        Text(state.title, style = H.body.copy(fontSize = 24.sp, lineHeight = 32.sp, color = Color.White), modifier = Modifier.padding(top = 16.dp))
+        FramedTile(if (short) 90.dp else 130.dp, online = true) { PictureFill(state.picture) }
+        Text(state.title, style = H.body.copy(fontSize = 24.sp, lineHeight = 32.sp, color = Color.White), modifier = Modifier.padding(top = if (short) 8.dp else 16.dp))
         val who = buildString {
             append(state.caller).append(" is calling")
             if (state.others.isNotEmpty()) append(" · ").append(state.others.joinToString(", ")).append(" in the call")
         }
         Text(who, style = H.body.copy(color = Color.White.copy(alpha = 0.85f)), modifier = Modifier.padding(top = 4.dp))
         Spacer(Modifier.weight(1f))
-        Row(Modifier.padding(bottom = 90.dp), horizontalArrangement = Arrangement.spacedBy(70.dp)) {
+        Row(Modifier.padding(bottom = if (short) 20.dp else 90.dp), horizontalArrangement = Arrangement.spacedBy(70.dp)) {
             RoundCallButton("Decline", Icons.Filled.CallEnd, RedDecline, 70.dp, onDecline)
             RoundCallButton("Answer", Icons.Filled.Call, GreenAnswer, 70.dp, onAnswer)
         }
+    }
     }
 }
 
@@ -107,55 +116,79 @@ fun PreCallView(
     onJoin: () -> Unit,
     modifier: Modifier = Modifier,
     preview: @Composable BoxScope.() -> Unit = {},
+    /** Mute or unmute before joining; null hides the switch. */
+    onMic: (() -> Unit)? = null,
+    /** Camera on or off before joining; null hides the switch. */
+    onCamera: (() -> Unit)? = null,
 ) {
-    Column(
-        modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF27303F), H.Dark))).statusBarsPadding().navigationBarsPadding(),
-    ) {
-        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBackIos, "Back", tint = H.DarkText, modifier = Modifier.size(12.dp).clickable(onClick = onBack))
-            Text(state.title, style = H.bold.copy(color = H.DarkText), maxLines = 1, overflow = TextOverflow.Ellipsis)
-        }
-        val lens = state.lenses.firstOrNull { it.id == state.selectedLensId }
-        Box(
-            Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth().height(330.dp).clip(RoundedCornerShape(20.dp))
-                .background(PanelDark).border(2.dp, H.Accent, RoundedCornerShape(20.dp)),
-        ) {
-            preview()
-            if (lens != null) Text(
-                "Camera preview · ${if (lens.front) "front" else "rear"} lens",
-                style = H.body.copy(fontSize = 12.sp, lineHeight = 16.sp, color = H.DarkText), modifier = Modifier.align(Alignment.BottomStart).padding(12.dp),
-            )
-        }
-        if (state.lenses.isNotEmpty()) Row(
-            Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-        ) {
-            state.lenses.forEach { l -> PillButton(l.label, if (l.id == state.selectedLensId) ButtonKind.Primary else ButtonKind.Plain, onClick = { onLens(l.id) }) }
-        }
-        Column(
-            Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(PanelDark)
-                .border(1.dp, PanelEdge, RoundedCornerShape(10.dp)).padding(horizontal = 13.dp, vertical = 11.dp),
-            verticalArrangement = Arrangement.spacedBy(7.dp),
-        ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text("Microphone", style = H.body.copy(color = H.DarkText))
-                Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(PanelEdge)) {
-                    Box(Modifier.fillMaxHeight().fillMaxWidth(state.micLevel.coerceIn(0f, 1f)).clip(RoundedCornerShape(4.dp)).background(MicGreen))
+    BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF27303F), H.Dark)))) {
+        // Short windows (a phone on its side) give the preview what is left after the controls.
+        val previewHeight = (maxHeight - 300.dp).coerceIn(110.dp, 330.dp)
+        Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(sideInsets())) {
+            Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(32.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBackIos, "Back", tint = H.DarkText, modifier = Modifier.size(12.dp))
+                }
+                Text(state.title, style = H.bold.copy(color = H.DarkText), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            val lens = state.lenses.firstOrNull { it.id == state.selectedLensId }
+            Box(
+                Modifier.padding(horizontal = 20.dp, vertical = 6.dp).fillMaxWidth().height(previewHeight).clip(RoundedCornerShape(20.dp))
+                    .background(PanelDark).border(2.dp, H.Accent, RoundedCornerShape(20.dp)),
+            ) {
+                preview()
+                if (lens != null && state.cameraOn) Text(
+                    "Camera preview · ${if (lens.front) "front" else "rear"} lens",
+                    style = H.body.copy(fontSize = 12.sp, lineHeight = 16.sp, color = H.DarkText), modifier = Modifier.align(Alignment.BottomStart).padding(12.dp),
+                )
+            }
+            if (state.lenses.size > 1 && state.cameraOn) Row(
+                Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            ) {
+                state.lenses.forEach { l -> PillButton(l.label, if (l.id == state.selectedLensId) ButtonKind.Primary else ButtonKind.Plain, onClick = { onLens(l.id) }) }
+            } else Spacer(Modifier.height(12.dp))
+            Column(
+                Modifier.padding(horizontal = 20.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(PanelDark)
+                    .border(1.dp, PanelEdge, RoundedCornerShape(10.dp)).padding(horizontal = 13.dp, vertical = 11.dp),
+                verticalArrangement = Arrangement.spacedBy(7.dp),
+            ) {
+                Row(Modifier.fillMaxWidth().then(if (onMic != null) Modifier.clickable(onClick = onMic) else Modifier), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Microphone", style = H.body.copy(color = H.DarkText))
+                    Box(Modifier.weight(1f).height(8.dp).clip(RoundedCornerShape(4.dp)).background(PanelEdge)) {
+                        Box(Modifier.fillMaxHeight().fillMaxWidth(if (state.micOn) state.micLevel.coerceIn(0f, 1f) else 0f).clip(RoundedCornerShape(4.dp)).background(MicGreen))
+                    }
+                    if (onMic != null) Text(if (state.micOn) "On" else "Muted", style = H.bold.copy(color = H.DarkText))
+                }
+                if (onCamera != null) Row(Modifier.fillMaxWidth().clickable(onClick = onCamera), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Camera", style = H.body.copy(color = H.DarkText))
+                    Spacer(Modifier.weight(1f))
+                    Text(if (state.cameraOn) "On" else "Off", style = H.bold.copy(color = H.DarkText))
+                }
+                Row(Modifier.fillMaxWidth().clickable(onClick = onAudioOutput), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Audio output", style = H.body.copy(color = H.DarkText))
+                    Spacer(Modifier.weight(1f))
+                    Text("${state.audioRoute} ▾", style = H.bold.copy(color = H.DarkText))
                 }
             }
-            Row(Modifier.fillMaxWidth().clickable(onClick = onAudioOutput), verticalAlignment = Alignment.CenterVertically) {
-                Text("Audio output", style = H.body.copy(color = H.DarkText))
-                Spacer(Modifier.weight(1f))
-                Text("${state.audioRoute} ▾", style = H.bold.copy(color = H.DarkText))
+            if (state.error != null) Text(
+                state.error, style = H.body.copy(color = Color(0xFFFF8A80)), textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp),
+            )
+            Spacer(Modifier.weight(1f))
+            Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
+                if (state.cameraAllowed && state.lenses.isNotEmpty()) PillButton("Join with camera off", ButtonKind.Plain, Modifier.height(44.dp), enabled = state.joinEnabled, onClick = onJoinCameraOff)
+                PillButton(state.joinLabel, ButtonKind.Primary, Modifier.height(44.dp), enabled = state.joinEnabled, onClick = onJoin)
             }
-        }
-        Spacer(Modifier.weight(1f))
-        Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-            PillButton("Join with camera off", ButtonKind.Plain, Modifier.height(44.dp), onClick = onJoinCameraOff)
-            PillButton("Join call", ButtonKind.Primary, Modifier.height(44.dp), onClick = onJoin)
         }
     }
 }
 
+/** Room at the sides for the camera cutout and side bars (a phone on its side). */
+@Composable
+private fun sideInsets(): PaddingValues {
+    val (start, end) = org.hearth.ember.ui.hearth.sideEdges()
+    return PaddingValues(start = start, end = end)
+}
 
 /** In-call screen: title with count and time, a dismissable notice, the tiles, the pill row and the round buttons. */
 @Composable
@@ -173,47 +206,89 @@ fun InCallView(
     modifier: Modifier = Modifier,
     /** Draws a participant's video over the tile; leave empty for the plain tile. */
     video: @Composable BoxScope.(CallParticipant) -> Unit = {},
+    /** A tap on a tile (puts it on the big tile, or back). */
+    onTileClick: ((CallParticipant) -> Unit)? = null,
+    /** A long press on a tile (that person's own menu). */
+    onTileLongClick: ((CallParticipant) -> Unit)? = null,
 ) {
-    Column(modifier.fillMaxSize().background(H.Dark).statusBarsPadding().navigationBarsPadding()) {
-        Row(Modifier.padding(horizontal = 16.dp, vertical = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBackIos, "Back", tint = H.DarkText, modifier = Modifier.size(12.dp).clickable(onClick = onBack))
-            Column(Modifier.weight(1f)) {
-                Text(state.title, style = H.bold.copy(color = H.DarkText), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text("${state.connected} connected · ${state.elapsedText}", style = H.body.copy(fontSize = 12.sp, lineHeight = 16.sp, color = H.DarkText.copy(alpha = 0.8f)))
+    BoxWithConstraints(modifier.fillMaxSize().background(H.Dark)) {
+        val short = maxHeight < 480.dp && maxWidth > maxHeight
+        val header: @Composable (Modifier) -> Unit = { m ->
+            Row(m, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(32.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
+                    Icon(Icons.AutoMirrored.Filled.ArrowBackIos, "Back", tint = H.DarkText, modifier = Modifier.size(12.dp))
+                }
+                Column(Modifier.weight(1f)) {
+                    Text(state.title, style = H.bold.copy(color = H.DarkText), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(state.status ?: "${state.connected} connected · ${state.elapsedText}", style = H.body.copy(fontSize = 12.sp, lineHeight = 16.sp, color = H.DarkText.copy(alpha = 0.8f)), maxLines = 1)
+                }
+                if (state.securityTag != null) Text(
+                    state.securityTag, style = H.body.copy(fontSize = 11.sp, lineHeight = 15.sp, color = H.DarkText),
+                    modifier = Modifier.clip(RoundedCornerShape(9.dp)).background(PanelEdge).padding(horizontal = 8.dp, vertical = 2.dp),
+                )
             }
-            if (state.securityTag != null) Text(
-                state.securityTag, style = H.body.copy(fontSize = 11.sp, lineHeight = 15.sp, color = H.DarkText),
-                modifier = Modifier.clip(RoundedCornerShape(9.dp)).background(PanelEdge).padding(horizontal = 8.dp, vertical = 2.dp),
-            )
         }
-        if (state.notice != null) NoticeStrip(state.notice, onClose = onDismissNotice)
-        Tiles(state.participants, video, Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) {
-            PillButton(if (state.fitVideo) "Fit" else "Fill", ButtonKind.Plain, onClick = onFit)
-            PillButton("Share screen", if (state.sharingScreen) ButtonKind.Primary else ButtonKind.Plain, onClick = onShareScreen)
+        val pills: @Composable () -> Unit = {
+            if (state.showFit) PillButton(if (state.fitVideo) "Fit" else "Fill", ButtonKind.Plain, onClick = onFit)
+            PillButton(if (state.sharingScreen) "Stop sharing" else "Share screen", if (state.sharingScreen) ButtonKind.Primary else ButtonKind.Plain, onClick = onShareScreen)
             PillButton("Quality: ${state.qualityLabel}", ButtonKind.Plain, onClick = onQuality)
         }
-        Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 14.dp, bottom = 26.dp), horizontalArrangement = Arrangement.SpaceAround) {
+        val buttons: @Composable (androidx.compose.ui.unit.Dp) -> Unit = { size ->
             val off = Color(0xFFE8F1F7)
-            if (state.micMuted) RoundCallButton("Unmute", Icons.Filled.MicOff, off, 56.dp, onMute, ink = H.Dark)
-            else RoundCallButton("Mute", Icons.Filled.Mic, PanelEdge, 56.dp, onMute)
-            if (state.cameraOn) RoundCallButton("Camera", Icons.Filled.Videocam, PanelEdge, 56.dp, onCamera)
-            else RoundCallButton("Camera", Icons.Filled.VideocamOff, PanelEdge, 56.dp, onCamera)
-            RoundCallButton("Audio", Icons.AutoMirrored.Filled.VolumeUp, PanelEdge, 56.dp, onAudio)
-            RoundCallButton("Leave", Icons.Filled.CallEnd, RedDecline, 56.dp, onLeave)
+            if (state.micMuted) RoundCallButton("Unmute", Icons.Filled.MicOff, off, size, onMute, ink = H.Dark)
+            else RoundCallButton("Mute", Icons.Filled.Mic, PanelEdge, size, onMute)
+            if (state.cameraOn) RoundCallButton("Camera", Icons.Filled.Videocam, PanelEdge, size, onCamera)
+            else RoundCallButton("Camera", Icons.Filled.VideocamOff, PanelEdge, size, onCamera)
+            RoundCallButton("Audio", Icons.AutoMirrored.Filled.VolumeUp, PanelEdge, size, onAudio)
+            RoundCallButton("Leave", Icons.Filled.CallEnd, RedDecline, size, onLeave)
+        }
+        if (!short) Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()) {
+            header(Modifier.padding(horizontal = 12.dp, vertical = 10.dp))
+            if (state.notice != null) NoticeStrip(state.notice, onClose = onDismissNotice)
+            Tiles(state.participants, state.featuredId, video, onTileClick, onTileLongClick, false, Modifier.weight(1f).padding(horizontal = 12.dp, vertical = 10.dp))
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 10.dp, vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally)) { pills() }
+            Row(Modifier.fillMaxWidth().padding(start = 10.dp, end = 10.dp, top = 14.dp, bottom = 26.dp), horizontalArrangement = Arrangement.SpaceAround) { buttons(56.dp) }
+        } else Row(Modifier.fillMaxSize().padding(org.hearth.ember.ui.hearth.safeEdges()).navigationBarsPadding()) {
+            // A phone on its side: one row across the top, the tiles under it, the round buttons standing at the right edge.
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    header(Modifier.weight(1f))
+                    pills()
+                }
+                if (state.notice != null) NoticeStrip(state.notice, onClose = onDismissNotice)
+                Tiles(state.participants, state.featuredId, video, onTileClick, onTileLongClick, true, Modifier.weight(1f).padding(start = 8.dp, end = 4.dp, bottom = 8.dp))
+            }
+            Column(Modifier.fillMaxHeight().padding(horizontal = 10.dp, vertical = 8.dp), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.CenterHorizontally) { buttons(52.dp) }
         }
     }
 }
 
-/** The featured tile (whoever speaks, else the first remote person) across the top, the rest two to a row below. */
+/** The featured tile ([featuredId], else whoever speaks, else the first remote person) large, the rest two to a row below (or in a column beside it, [side]). */
 @Composable
-private fun Tiles(people: List<CallParticipant>, video: @Composable BoxScope.(CallParticipant) -> Unit, modifier: Modifier) {
+private fun Tiles(
+    people: List<CallParticipant>,
+    featuredId: String?,
+    video: @Composable BoxScope.(CallParticipant) -> Unit,
+    onClick: ((CallParticipant) -> Unit)?,
+    onLongClick: ((CallParticipant) -> Unit)?,
+    side: Boolean,
+    modifier: Modifier,
+) {
     if (people.isEmpty()) { Box(modifier); return }
-    val featured = people.firstOrNull { it.speaking && !it.isLocal } ?: people.firstOrNull { !it.isLocal } ?: people.first()
+    val featured = people.firstOrNull { it.id == featuredId } ?: people.firstOrNull { it.speaking && !it.isLocal } ?: people.firstOrNull { !it.isLocal } ?: people.first()
     val rest = people.filter { it !== featured }
+    if (side) {
+        Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Tile(featured, video, onClick, onLongClick, Modifier.weight(if (rest.isEmpty()) 1f else 2.2f).fillMaxHeight(), featuredTile = true)
+            if (rest.isNotEmpty()) Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                rest.forEach { Tile(it, video, onClick, onLongClick, Modifier.fillMaxWidth().height(if (rest.size <= 2) 130.dp else 96.dp)) }
+            }
+        }
+        return
+    }
     val many = rest.size > 4
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Tile(featured, video, if (rest.isEmpty()) Modifier.weight(1f) else if (many) Modifier.height(260.dp) else Modifier.weight(1.4f), featuredTile = true)
+        Tile(featured, video, onClick, onLongClick, if (rest.isEmpty()) Modifier.weight(1f) else if (many) Modifier.height(260.dp) else Modifier.weight(1.4f), featuredTile = true)
         if (rest.isNotEmpty()) {
             val grid = Modifier.then(if (many) Modifier.height(150.dp * ((rest.size + 1) / 2)) else Modifier.weight(1f))
             Column(
@@ -222,7 +297,7 @@ private fun Tiles(people: List<CallParticipant>, video: @Composable BoxScope.(Ca
             ) {
                 rest.chunked(2).forEach { pair ->
                     Row(if (many) Modifier.height(150.dp) else Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        pair.forEach { Tile(it, video, Modifier.weight(1f).fillMaxHeight()) }
+                        pair.forEach { Tile(it, video, onClick, onLongClick, Modifier.weight(1f).fillMaxHeight()) }
                         if (pair.size == 1) Spacer(Modifier.weight(1f))
                     }
                 }
@@ -232,17 +307,30 @@ private fun Tiles(people: List<CallParticipant>, video: @Composable BoxScope.(Ca
 }
 
 @Composable
-private fun Tile(p: CallParticipant, video: @Composable BoxScope.(CallParticipant) -> Unit, modifier: Modifier, featuredTile: Boolean = false) {
+private fun Tile(
+    p: CallParticipant,
+    video: @Composable BoxScope.(CallParticipant) -> Unit,
+    onClick: ((CallParticipant) -> Unit)?,
+    onLongClick: ((CallParticipant) -> Unit)?,
+    modifier: Modifier,
+    featuredTile: Boolean = false,
+) {
     val shape = RoundedCornerShape(16.dp)
     val fill = if (featuredTile) Brush.linearGradient(listOf(Color(0xFF3B4A63), Color(0xFF27303F))) else Brush.linearGradient(listOf(TileDark, TileDark))
-    Box(modifier.fillMaxWidth().clip(shape).background(fill).then(if (p.speaking) Modifier.border(BorderStroke(3.dp, SpeakRing), shape) else Modifier)) {
+    val touch = if (onClick == null && onLongClick == null) Modifier
+    else Modifier.hearthClick(onClick = { onClick?.invoke(p) }, onLongClick = onLongClick?.let { { it(p) } })
+    Box(modifier.fillMaxWidth().clip(shape).background(fill).then(touch).then(if (p.speaking) Modifier.border(BorderStroke(3.dp, SpeakRing), shape) else Modifier)) {
         video(p)
         val status = buildList {
             if (p.speaking) add("speaking")
             if (p.muted) add("muted")
+            if (p.mutedForMe) add("muted for you")
             if (p.cameraOff) add("camera off")
         }
         val label = (listOf(p.name) + status).joinToString(" · ")
-        Text(label, style = H.body.copy(color = H.DarkText), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.align(Alignment.BottomStart).padding(10.dp))
+        Text(
+            label, style = H.body.copy(color = H.DarkText), maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.align(Alignment.BottomStart).padding(8.dp).clip(RoundedCornerShape(9.dp)).background(Color.Black.copy(alpha = 0.35f)).padding(horizontal = 6.dp, vertical = 2.dp),
+        )
     }
 }
