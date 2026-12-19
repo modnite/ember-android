@@ -1190,9 +1190,14 @@ private fun DrawerPanel(
     val recentPrefs = remember { context.getSharedPreferences("ember_emoji", Context.MODE_PRIVATE) }
     val recents = remember { androidx.compose.runtime.mutableStateListOf<String>().apply { addAll((recentPrefs.getString("recent", "") ?: "").split(' ').filter { it.isNotEmpty() }.take(24)) } }
     var query by remember { mutableStateOf("") }
+    val catalog = remember { EmojiData.load(context) }
     val items = remember(query, recents.size) {
         val q = query.trim().lowercase()
-        if (q.isEmpty()) (recents + EmojiData.all.map { it.first }).distinct() else EmojiData.all.filter { it.second.contains(q) }.map { it.first }.take(80)
+        if (q.isEmpty()) emptyList() else catalog.flatMap { it.second }.filter { it.second.contains(q) }.map { it.first }.distinct().take(120)
+    }
+    val sections = remember(recents.size, recents.firstOrNull()) {
+        listOf(EmojiSection("Recently used", "🕘", recents.toList())) +
+            catalog.map { (group, list) -> EmojiSection(group, EmojiData.iconOf(group, list), list.map { it.first }) }
     }
     val pick: (String) -> Unit = { e ->
         recents.remove(e); recents.add(0, e)
@@ -1204,7 +1209,7 @@ private fun DrawerPanel(
     val current = if (reacting) 0 else tab
     Box(Modifier.fillMaxWidth().background(H.composer).navigationBarsPadding()) {
         EmojiPanel(
-            tabs, current, onTab, query, { query = it }, items, pick, modifier = Modifier.height(height),
+            tabs, current, onTab, query, { query = it }, items, pick, modifier = Modifier.height(height), sections = sections,
             body = when (current) {
                 1 -> ({ MediaPicker(MediaKind.Gif, onGif, { onOnline(it, MediaKind.Gif) }, onBytes, onSettings, height - 60.dp) })
                 2 -> ({ MediaPicker(MediaKind.Sticker, onSticker, { onOnline(it, MediaKind.Sticker) }, onBytes, onSettings, height - 60.dp) })
@@ -1214,25 +1219,37 @@ private fun DrawerPanel(
     }
 }
 
-/** The phone's own emoji with their Unicode names, so they can be searched. */
+/**
+ * Every emoji in its Unicode group (res/raw/emoji_groups.txt, made from Unicode's emoji-test.txt by
+ * tools/emoji/make_groups.py), with its Unicode name for search. Emoji the phone's font cannot draw are left out.
+ */
 private object EmojiData {
-    private val popular = ("😀 😃 😄 😁 😆 😅 😂 🤣 🙂 😉 😊 😇 🥰 😍 🤩 😘 😋 😛 😜 🤪 🤔 🤨 😐 😑 😶 🙄 😏 😣 😥 😮 🤐 😯 😪 😫 🥱 😴 😌 😎 🤓 🥳 😕 🙁 ☹️ 😟 😢 😭 😤 😠 😡 🤬 😱 😨 😰 😳 🥺 😬 🤗 🤭 🫡 🫠 " +
-        "👍 👎 👌 ✌️ 🤞 🤟 🤘 👏 🙌 🙏 🤝 💪 👋 🤙 ☝️ 👆 👇 👈 👉 🖐️ ✋ 🫶 ❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💔 ❣️ 💕 💞 💖 💗 💯 🔥 ✨ ⭐ 🌟 🎉 🎊 🎁 🏆 ☀️ 🌙 🌈 ☕ 🍕 🍔 🍺 🍷 🎵 🎶 " +
-        "🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐸 🐵 🐔 🐧 🦄 🐢 🦋 🌹 🌸 🌻 🌲 ✅ ❌ ❓ ❗ 💬 👀 💤 🚀 💡 📌 📷 🎮").split(' ')
+    @Volatile private var cache: List<Pair<String, List<Pair<String, String>>>>? = null
 
-    val all: List<Pair<String, String>> by lazy {
-        val paint = android.graphics.Paint()
-        val out = ArrayList<Pair<String, String>>()
-        val seen = HashSet<String>()
-        fun nameOf(g: String) = runCatching { android.icu.lang.UCharacter.getName(g.codePointAt(0))?.lowercase() }.getOrNull() ?: ""
-        for (e in popular) if (seen.add(e)) out.add(e to nameOf(e))
-        for (range in listOf(0x1F600..0x1F64F, 0x1F910..0x1F92F, 0x1F970..0x1F97F, 0x1F300..0x1F5FF, 0x1F680..0x1F6FF, 0x1F900..0x1F9FF, 0x1FA70..0x1FAFF, 0x2600..0x27BF)) {
-            for (cp in range) {
-                val g = String(Character.toChars(cp))
-                if (seen.add(g) && paint.hasGlyph(g)) out.add(g to (android.icu.lang.UCharacter.getName(cp)?.lowercase() ?: ""))
+    fun load(context: Context): List<Pair<String, List<Pair<String, String>>>> = cache ?: synchronized(this) {
+        cache ?: run {
+            val paint = android.graphics.Paint()
+            val out = ArrayList<Pair<String, MutableList<Pair<String, String>>>>()
+            context.resources.openRawResource(org.hearth.ember.R.raw.emoji_groups).bufferedReader().useLines { lines ->
+                for (line in lines) when {
+                    line.startsWith("#") || line.isBlank() -> {}
+                    line.startsWith("@") -> out.add(line.substring(1) to ArrayList())
+                    else -> {
+                        val tab = line.indexOf('\t')
+                        val e = if (tab < 0) line else line.substring(0, tab)
+                        if (out.isNotEmpty() && paint.hasGlyph(e)) out.last().second.add(e to (if (tab < 0) "" else line.substring(tab + 1)))
+                    }
+                }
             }
+            out.filter { it.second.isNotEmpty() }.also { cache = it }
         }
-        out
+    }
+
+    /** The strip button for a group: the usual keyboard picture, or its first emoji. */
+    fun iconOf(group: String, list: List<Pair<String, String>>): String = when (group) {
+        "Smileys & Emotion" -> "😀"; "People & Body" -> "👋"; "Animals & Nature" -> "🐻"; "Food & Drink" -> "🍔"
+        "Travel & Places" -> "🚗"; "Activities" -> "⚽"; "Objects" -> "💡"; "Symbols" -> "🔣"; "Flags" -> "🏁"
+        else -> list.firstOrNull()?.first ?: "•"
     }
 }
 

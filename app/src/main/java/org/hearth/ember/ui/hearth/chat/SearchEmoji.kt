@@ -14,6 +14,11 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -92,6 +97,10 @@ fun EmojiPanel(
     tabs: List<String>, selectedTab: Int, onTab: (Int) -> Unit, search: String, onSearch: (String) -> Unit,
     items: List<String>, onPick: (String) -> Unit, modifier: Modifier = Modifier, searchHint: String = "Search emoji",
     body: (@Composable () -> Unit)? = null,
+    /** The Unicode emoji groups (recents first), shown with a category strip while nothing is searched. */
+    sections: List<EmojiSection>? = null,
+    /** The section the grid opens at. */
+    startSection: Int = 0,
 ) {
     val shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
     Column(
@@ -111,12 +120,43 @@ fun EmojiPanel(
         }
         if (body != null) { Box(Modifier.weight(1f).fillMaxWidth()) { body() }; return@Column }
         HearthField(search, onSearch, searchHint)
-        LazyVerticalGrid(GridCells.Fixed(8), Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(items) { e ->
-                Box(Modifier.aspectRatio(1f).clickable { onPick(e) }, contentAlignment = Alignment.Center) {
-                    Text(e, style = H.body.copy(fontSize = 24.sp, lineHeight = 28.sp), textAlign = TextAlign.Center)
+        val cell: @Composable (String) -> Unit = { e ->
+            Box(Modifier.aspectRatio(1f).clickable { onPick(e) }, contentAlignment = Alignment.Center) {
+                Text(e, style = H.body.copy(fontSize = 24.sp, lineHeight = 28.sp), textAlign = TextAlign.Center)
+            }
+        }
+        val shown = sections?.filter { it.items.isNotEmpty() }
+        if (search.isNotEmpty() || shown.isNullOrEmpty()) {
+            LazyVerticalGrid(GridCells.Adaptive(34.dp), Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(items) { cell(it) }
+            }
+            return@Column
+        }
+        // Where each section's header sits in the grid, so a tap on the strip scrolls there.
+        val starts = remember(shown) { var i = 0; shown.map { sec -> i.also { i += 1 + sec.items.size } } }
+        val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState(starts.getOrElse(startSection) { 0 })
+        val scope = rememberCoroutineScope()
+        val at by remember(starts) { derivedStateOf { starts.indexOfLast { it <= grid.firstVisibleItemIndex }.coerceAtLeast(0) } }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            shown.forEachIndexed { i, sec ->
+                Box(
+                    Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).then(if (i == at) Modifier.background(H.Sky3) else Modifier)
+                        .clickable { scope.launch { grid.scrollToItem(starts[i]) } },
+                    contentAlignment = Alignment.Center,
+                ) { Text(sec.icon, style = H.body.copy(fontSize = 19.sp, lineHeight = 22.sp)) }
+            }
+        }
+        LazyVerticalGrid(GridCells.Adaptive(34.dp), Modifier.weight(1f), state = grid, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            shown.forEach { sec ->
+                item(key = "h:" + sec.name, span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                    Text(sec.name, style = H.bold.copy(fontSize = 13.sp, color = H.Section), modifier = Modifier.padding(top = 6.dp))
                 }
+                items(sec.items, key = { sec.name + it }) { cell(it) }
             }
         }
     }
 }
+
+/** One emoji group: its name as Unicode gives it, the emoji on its strip button, and its emoji in Unicode order. */
+@Immutable
+data class EmojiSection(val name: String, val icon: String, val items: List<String>)
