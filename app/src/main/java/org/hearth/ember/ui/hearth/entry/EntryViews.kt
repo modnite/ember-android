@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -100,20 +101,24 @@ fun SignInView(
     onRestore: (() -> Unit)? = null,
     onShowPassword: ((Boolean) -> Unit)? = null,
 ) {
+    val (s0, s1) = org.hearth.ember.ui.hearth.sideEdges()
     val next = KeyboardActions.Default
     val send = KeyboardActions(onDone = { if (!state.busy) onSignIn() })
     Box(modifier.fillMaxSize().sky().statusBarsPadding().imePadding()) {
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 22.dp + s0, end = 22.dp + s1),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Spacer(Modifier.height(34.dp))
-        FramedTile(104.dp, online = false) { PictureFill(state.logo) }
+        FramedTile(104.dp, online = false) { if (state.logo.url != null) PictureFill(state.logo) else AppMark() }
         Text(if (state.creating) "Create an account" else "Sign in", style = H.body.copy(fontSize = 26.sp, lineHeight = 35.sp, color = H.Section), modifier = Modifier.padding(top = 12.dp))
         HearthCard(Modifier.padding(top = 14.dp).widthIn(max = 460.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 HearthField(state.server, onServer, "Server", keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next))
-                if (state.serverInfo != null) Text(state.serverInfo, style = H.body.copy(fontSize = 12.sp, lineHeight = 16.sp, color = Color(0xFF2E7D32)))
+                // The line's room is reserved from the start, so nothing moves when the server answers.
+                Box(Modifier.fillMaxWidth().height(16.dp)) {
+                    if (state.serverInfo != null) Text(state.serverInfo, maxLines = 1, style = H.body.copy(fontSize = 12.sp, lineHeight = 16.sp, color = Color(0xFF2E7D32)))
+                }
                 if (state.creating && state.inviteRequired) HearthField(state.invite, onInvite, "Invite code or house key", keyboard = KeyboardOptions(imeAction = ImeAction.Next))
                 if (state.creating) HearthField(state.displayName, onDisplayName, "Your name", keyboard = KeyboardOptions(imeAction = ImeAction.Next))
                 HearthField(state.username, onUsername, "Username", keyboard = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next), keyboardActions = next)
@@ -153,9 +158,17 @@ fun SignInView(
         if (state.error != null) {
             Text(
                 state.error, style = H.small.copy(color = Color(0xFFC0392B)), textAlign = TextAlign.Center,
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.White.copy(alpha = 0.92f)).padding(12.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.White.copy(alpha = 0.92f)).navigationBarsPadding().padding(start = 12.dp + s0, end = 12.dp + s1, top = 12.dp, bottom = 12.dp),
             )
         }
+    }
+}
+
+/** The Hearth app mark: the launcher's speech bubble and flame on a sky-blue tile. */
+@Composable
+fun AppMark(modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF7CC4EC), Color(0xFF2F9AD0)))), contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Image(androidx.compose.ui.res.painterResource(org.hearth.ember.R.drawable.ic_launcher_foreground), null, Modifier.fillMaxSize())
     }
 }
 
@@ -178,9 +191,10 @@ fun FirstLookView(
     /** Leave everything as it comes; null hides it. */
     onSkip: (() -> Unit)? = null,
 ) {
+    val (e0, e1) = org.hearth.ember.ui.hearth.sideEdges()
     Column(modifier.fillMaxSize().background(Color.White)) {
         TitleBar("Make it yours", onBack = null) { if (onSkip != null) org.hearth.ember.ui.hearth.BarWord("Skip", onSkip) }
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 14.dp + e0, end = 14.dp + e1, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SettingRow("Theme", state.themeValue, onClick = onTheme)
             SettingRow("Accent colour", state.accentValue, onClick = onAccent)
             SettingRow("Chat wallpaper", state.wallpaperValue, onClick = onWallpaper)
@@ -217,9 +231,10 @@ fun RestoreView(
     /** Extra lines under the buttons, such as the progress of a restore. */
     footer: @Composable () -> Unit = {},
 ) {
+    val (e0, e1) = org.hearth.ember.ui.hearth.sideEdges()
     Column(modifier.fillMaxSize().background(Color.White)) {
         TitleBar("Restore a backup", onBack = null)
-        Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 14.dp + e0, end = 14.dp + e1, top = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Column(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFFE6F2F9)).border(1.dp, H.CardLine, RoundedCornerShape(10.dp))
                     .padding(horizontal = 13.dp, vertical = 11.dp),

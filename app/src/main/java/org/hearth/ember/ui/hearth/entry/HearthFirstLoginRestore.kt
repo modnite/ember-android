@@ -76,6 +76,8 @@ fun HearthFirstLoginRestore(password: String, onClose: () -> Unit) {
             withContext(Dispatchers.IO) { app.backup.backupsIn(serverPlace).firstOrNull()?.let { serverPlace to it } }
         }.getOrNull()
         checking = false
+        // Only offered when a backup was actually found: otherwise step aside (and ask again on a later first sign-in).
+        if (found == null && !choosing && form == null) { app.backup.firstLoginOffer.value = null; onClose() }
     }
 
     val openFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -105,6 +107,7 @@ fun HearthFirstLoginRestore(password: String, onClose: () -> Unit) {
     }
 
     BackHandler { finish() }
+    if (checking || found == null && !choosing) return
     val when_ = found?.second?.modified?.let { DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT).format(Date(it)) }
     val size = found?.second?.size?.takeIf { it > 0 }?.let { " \u00B7 " + android.text.format.Formatter.formatShortFileSize(context, it) } ?: ""
     RestoreView(
