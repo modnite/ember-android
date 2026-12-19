@@ -16,7 +16,6 @@ import org.hearth.ember.ui.hearth.entry.RestoreState
 import org.hearth.ember.ui.hearth.entry.RestoreView
 import org.hearth.ember.ui.hearth.entry.SignInState
 import org.hearth.ember.ui.hearth.entry.SignInView
-import org.hearth.ember.ui.hearth.entry.SkinChoice
 import org.hearth.ember.ui.hearth.home.Picture
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -45,10 +44,7 @@ class EntryAndCallsShotTest {
     @Test fun c2FirstLook() = shot("c2-firstlook", 390, 844) {
         HearthTheme {
             FirstLookView(
-                FirstLookState(
-                    listOf(SkinChoice("hearth", "Hearth", Color(0xFF49A9D6), Color(0xFFEAF5FB)), SkinChoice("ember", "Ember", Color.White, Color(0xFFFFDBCB))),
-                    "hearth",
-                ), {}, {}, {}, {}, {},
+                FirstLookState(), {}, {}, {}, {},
             )
         }
     }

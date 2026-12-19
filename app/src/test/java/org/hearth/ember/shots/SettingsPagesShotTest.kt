@@ -30,11 +30,10 @@ class SettingsPagesShotTest {
         HearthTheme {
             AppearanceSettingsView(
                 AppearanceState(
-                    listOf(SkinChoice("hearth", "Hearth", Color(0xFF49A9D6), Color(0xFFEAF5FB)), SkinChoice("classic", "Classic", Color.White, Color(0xFFFFDBCB))),
-                    "hearth", "Hearth", "Same as the phone \u00B7 Light \u00B7 Dark \u00B7 Black (OLED)", "Sky blue (Hearth default)",
+                    "Same as the phone \u00B7 Light \u00B7 Dark \u00B7 Black (OLED)", "Sky blue (Hearth default)",
                     false, true, true, "Comfortable \u00B7 Compact (20 dp rows)", "Sky wash \u00B7 doodles on \u00B7 dim 0%",
                 ),
-                n, {}, n, n, n, sw, sw, sw, n, n, n,
+                n, n, n, sw, sw, sw, n, n, n,
             )
         }
     }

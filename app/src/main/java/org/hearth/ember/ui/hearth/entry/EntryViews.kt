@@ -126,24 +126,17 @@ fun SignInView(
     }
 }
 
-/** One starting skin on the first-look screen. The two colours are the preview's top and bottom. */
-@Immutable
-data class SkinChoice(val id: String, val name: String, val top: Color, val bottom: Color)
-
 @Immutable
 data class FirstLookState(
-    val skins: List<SkinChoice>,
-    val selectedSkinId: String,
     /** Current values shown under each row. */
     val themeValue: String = "Same as the phone",
-    val accentValue: String = "Skin default",
+    val accentValue: String = "Hearth blue",
     val wallpaperValue: String = "Sky wash",
 )
 
 @Composable
 fun FirstLookView(
     state: FirstLookState,
-    onSkin: (String) -> Unit,
     onTheme: () -> Unit,
     onAccent: () -> Unit,
     onWallpaper: () -> Unit,
@@ -153,34 +146,11 @@ fun FirstLookView(
     Column(modifier.fillMaxSize().background(Color.White)) {
         TitleBar("Make it yours", onBack = null)
         Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                state.skins.chunked(2).forEach { pair ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        pair.forEach { s -> SkinCard(s, s.id == state.selectedSkinId, { onSkin(s.id) }, Modifier.weight(1f)) }
-                        if (pair.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
-            }
             SettingRow(Icons.Filled.Contrast, "Theme", state.themeValue, onClick = onTheme)
             SettingRow(Icons.Filled.Palette, "Accent colour", state.accentValue, onClick = onAccent)
             SettingRow(Icons.Filled.Wallpaper, "Chat wallpaper", state.wallpaperValue, onClick = onWallpaper)
             PillButton("Continue", ButtonKind.Primary, Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 41.dp), onClick = onContinue)
         }
-    }
-}
-
-@Composable
-private fun SkinCard(skin: SkinChoice, selected: Boolean, onClick: () -> Unit, modifier: Modifier) {
-    val shape = RoundedCornerShape(10.dp)
-    // The board draws a 2 px accent border on the chosen skin and a 1 px pale one on the others.
-    val edge = if (selected) 2.dp else 1.dp
-    Column(
-        modifier.clip(shape).background(Color.White).border(edge, if (selected) H.Accent else H.CardLine, shape)
-            .clickable(onClick = onClick).padding(horizontal = 13.dp - (edge - 1.dp), vertical = 11.dp - (edge - 1.dp)),
-        verticalArrangement = Arrangement.spacedBy(7.dp),
-    ) {
-        Box(Modifier.fillMaxWidth().height(90.dp).clip(RoundedCornerShape(8.dp)).background(Brush.verticalGradient(listOf(skin.top, skin.bottom))))
-        Text(skin.name, style = H.bold)
     }
 }
 
