@@ -279,9 +279,12 @@ fun NoticeStrip(text: String, action: String? = null, onAction: () -> Unit = {},
             .background(H.NoticeFill).border(1.dp, H.NoticeEdge, RoundedCornerShape(8.dp)).padding(horizontal = 10.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(text, style = H.body.copy(fontSize = 12.5.sp), modifier = Modifier.weight(1f, fill = false))
-        if (action != null) Text(action, style = H.body.copy(fontSize = 12.5.sp, color = H.Link), modifier = Modifier.clickable(onClick = onAction))
-        Spacer(Modifier.weight(1f))
+        // The words and their action take the room that is left, so the close mark always sits at the far right.
+        // (Two weights in one row split the room, and a fill = false share left a gap before the ×.)
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(text, style = H.body.copy(fontSize = 12.5.sp), modifier = Modifier.weight(1f, fill = false))
+            if (action != null) Text(action, style = H.body.copy(fontSize = 12.5.sp, color = H.Link), modifier = Modifier.clickable(onClick = onAction))
+        }
         if (onClose != null) Text("×", style = H.body.copy(fontSize = 16.sp, color = H.TextSoft), modifier = Modifier.clickable(onClick = onClose).padding(horizontal = 4.dp))
     }
 }
