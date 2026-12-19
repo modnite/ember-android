@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -115,12 +116,8 @@ fun HearthHome(nav: NavHostController) {
     fun openDm(userId: String, wide: Boolean) = scope.launch { runCatching { app.repo.openDm(userId) }.onSuccess { openRoom(it.id, wide) } }
 
     @Composable
-    fun ListPane(fit: Fit, modifier: Modifier) {
-        val wide = fit == Fit.TwoPane || fit == Fit.ThreePane
-        val hint = if (tab == 0) "Search chats and messages" else "Search contacts"
-        Column(modifier.background(androidx.compose.ui.graphics.Color.White)) {
-            if (tab == 2) {
-                SettingsHomeView(
+    fun SettingsTab(compact: Boolean) {
+        SettingsHomeView(
                     profile = SettingsProfile(header.name, "@" + (me?.username ?: ""), header.statusWord, me?.isOnline == true, header.picture),
                     sendCrashReports = app.prefs.crashReports.collectAsState().value, version = BuildConfig.VERSION_NAME,
                     onEditProfile = { nav.navigate("profile") }, onStatus = { statusMenu = true },
@@ -128,18 +125,29 @@ fun HearthHome(nav: NavHostController) {
                     onChatsAndCalls = { nav.navigate("settings/chats") }, onGifs = { nav.navigate("settings/online") },
                     onAccount = { nav.navigate("settings/account") }, onTwoStep = { nav.navigate("settings/twostep") }, onBackup = { nav.navigate("settings/backup") },
                     onAbout = { nav.navigate("settings/about") }, onSendCrashReports = { app.prefs.setCrashReports(it) },
-                    onSignOut = { confirmSignOut = true }, onTab = { tab = it }, tabs = Tabs,
+                    onSignOut = { confirmSignOut = true }, onTab = { tab = it }, tabs = Tabs, compact = compact,
                 )
+    }
+
+    @Composable
+    fun ListPane(fit: Fit, modifier: Modifier) {
+        val wide = fit == Fit.TwoPane || fit == Fit.ThreePane
+        val hint = if (tab == 1) "Search contacts" else "Search chats and messages"
+        Column(modifier.background(androidx.compose.ui.graphics.Color.White)) {
+            if (tab == 2 && fit != Fit.PhoneLandscape) {
+                SettingsTab(false)
                 return@Column
             }
             if (fit == Fit.PhoneLandscape) ShortHomeHeader(
-                header, query, { query = it }, hint, Tabs, tab, { tab = it },
+                header, query, { query = it; if (tab == 2) tab = 0 }, hint, Tabs, tab, { tab = it },
                 onStatus = { statusMenu = true }, onPicture = { nav.navigate("profile") },
                 onNewChat = if (tab == 0) ({ nav.navigate("newchat") }) else null,
             ) else SkyHeader(header, query, { query = it }, hint, onStatus = { statusMenu = true }, onMessage = { editMessage = me?.statusMessage ?: "" }, onPicture = { nav.navigate("profile") })
             if (tab == 0 && showArchived) TitleBar("Archived", onBack = { showArchived = false })
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                if (tab == 0) ChatsList(
+            val (e0, e1) = org.hearth.ember.ui.hearth.sideEdges()
+            Box(Modifier.weight(1f).fillMaxWidth().then(if (tab == 0) Modifier else Modifier.padding(start = e0, end = e1))) {
+                if (tab == 2) SettingsTab(true)
+                else if (tab == 0) ChatsList(
                     items, if (showArchived) 0 else archivedCount,
                     onOpen = { openRoom(it.id, wide) }, onMenu = { item -> menuRoom = rooms.firstOrNull { it.id == item.id } },
                     onArchived = { showArchived = true }, onNewChat = { nav.navigate("newchat") },

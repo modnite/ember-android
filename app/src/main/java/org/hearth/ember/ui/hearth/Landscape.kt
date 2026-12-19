@@ -1,5 +1,6 @@
 package org.hearth.ember.ui.hearth
 
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -57,7 +58,7 @@ fun ShortHomeHeader(
 ) {
     val (s0, s1) = sideEdges()
     Row(
-        Modifier.fillMaxWidth().skyShort().padding(start = 12.dp + s0, end = 12.dp + s1, top = 8.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().skyShort().statusBarsPadding().padding(start = 12.dp + s0, end = 12.dp + s1, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         FramedTile(30.dp, me.presence != Presence.Offline, Modifier.clickable(onClick = onPicture)) { PictureFill(me.picture) }
@@ -91,7 +92,7 @@ fun ShortHomeHeader(
 fun ShortChatHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit, onNudge: () -> Unit, onCall: () -> Unit, onMore: (() -> Unit)? = null) {
     val (s0, s1) = sideEdges()
     Row(
-        Modifier.fillMaxWidth().skyShort().padding(start = 8.dp + s0, end = 14.dp + s1, top = 6.dp, bottom = 6.dp),
+        Modifier.fillMaxWidth().skyShort().statusBarsPadding().padding(start = 8.dp + s0, end = 14.dp + s1, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (onBack != null) Text("‹", style = H.body.copy(fontSize = 26.sp, lineHeight = 26.sp, color = Color.White), modifier = Modifier.clickable(onClick = onBack).padding(horizontal = 6.dp))
@@ -133,7 +134,7 @@ fun ShortComposer(
         val tb = H.body.copy(fontSize = 12.5.sp, color = H.Section)
         Icon(androidx.compose.material.icons.Icons.Outlined.SentimentSatisfied, "Emoji", tint = H.Section, modifier = Modifier.size(20.dp).clickable(onClick = onEmoji))
         val shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
-        if (field != null) field(Modifier.weight(1f).heightIn(min = 36.dp).clip(shape).background(Color(0xFFF6FCFF)).border(1.dp, Color(0xFF9CC7DC), shape))
+        if (field != null) Box(Modifier.weight(1f)) { field(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(shape).background(Color(0xFFF6FCFF)).border(1.dp, Color(0xFF9CC7DC), shape)) }
         else BasicTextField(
             text, onText, textStyle = H.body, cursorBrush = SolidColor(H.Accent), maxLines = 3, modifier = Modifier.weight(1f),
             decorationBox = { inner ->

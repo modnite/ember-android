@@ -1149,7 +1149,7 @@ private fun MessageField(
         textStyle = H.body, cursorBrush = SolidColor(H.Accent), onTextLayout = { layout = it },
         keyboardOptions = KeyboardOptions(imeAction = if (enterSends) ImeAction.Send else ImeAction.Default, capitalization = KeyboardCapitalization.Sentences, autoCorrectEnabled = false),
         keyboardActions = KeyboardActions(onSend = { onSend() }),
-        modifier = Modifier.focusRequester(focus).onFocusChanged { if (it.isFocused) onFocused() }.onPreviewKeyEvent { e ->
+        modifier = Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { if (it.isFocused) onFocused() }.onPreviewKeyEvent { e ->
             if (e.type == KeyEventType.KeyDown && (e.key == Key.Enter || e.key == Key.NumPadEnter) && !e.isShiftPressed) { onSend(); true } else false
         },
         decorationBox = { inner ->

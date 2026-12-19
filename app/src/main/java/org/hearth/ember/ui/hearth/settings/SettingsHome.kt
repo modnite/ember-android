@@ -54,9 +54,11 @@ fun SettingsHomeView(
     onAccount: () -> Unit, onTwoStep: () -> Unit, onBackup: () -> Unit,
     onAbout: () -> Unit, onSendCrashReports: (Boolean) -> Unit, onSignOut: () -> Unit,
     onTab: (Int) -> Unit, tabs: List<String> = listOf("Chats", "Contacts", "Settings"),
+    /** Phone on its side: the one-row home header above carries the profile and tabs, so leave them out. */
+    compact: Boolean = false,
 ) {
     Column(Modifier.fillMaxSize().background(Color.White)) {
-        Column(Modifier.fillMaxWidth().sky().statusBarsPadding().padding(16.dp)) {
+        if (!compact) Column(Modifier.fillMaxWidth().sky().statusBarsPadding().padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 FramedTile(60.dp, profile.online) { PictureFill(profile.picture) }
                 Column(Modifier.weight(1f)) {
@@ -68,19 +70,19 @@ fun SettingsHomeView(
         }
         Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())) {
             CapsTitle("Preferences")
-            SettingRow("Notifications and sounds", "Alerts, message sound, ringtone", onClick = onNotifications)
-            SettingRow("Appearance", "Theme, accent colour, chat wallpaper", onClick = onAppearance)
-            SettingRow("Chats and calls", "Typing, photos, nudges, camera, echo", onClick = onChatsAndCalls)
-            SettingRow("GIFs and stickers", "Where to search, optional keys", onClick = onGifs)
+            SettingRow("Notifications and sounds", onClick = onNotifications)
+            SettingRow("Appearance", onClick = onAppearance)
+            SettingRow("Chats and calls", onClick = onChatsAndCalls)
+            SettingRow("GIFs and stickers", onClick = onGifs)
             CapsTitle("Account and security")
-            SettingRow("Username and password", "Change either one", onClick = onAccount)
-            SettingRow("Two-step sign-in", "A code from an authenticator app", onClick = onTwoStep)
-            SettingRow("Backup and encryption", "Automatic backups, restore, your key", onClick = onBackup)
+            SettingRow("Username and password", onClick = onAccount)
+            SettingRow("Two-step sign-in", onClick = onTwoStep)
+            SettingRow("Backup and encryption", onClick = onBackup)
             CapsTitle("About")
-            SettingRow("About Hearth Live Messenger", "Version $version, the server, updates, source code", onClick = onAbout)
+            SettingRow("About Hearth Live Messenger", "Version $version", onClick = onAbout)
             SwitchRow("Send crash reports", sendCrashReports, onSendCrashReports)
             SettingRow("Sign out", danger = true, onClick = onSignOut)
         }
-        PillTabs(tabs, 2, onTab)
+        if (!compact) PillTabs(tabs, 2, onTab)
     }
 }
