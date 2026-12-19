@@ -53,7 +53,7 @@ class BackupScheduleStatusTest {
         val s = BackupStatus.of(listOf(place), mapOf("a" to BackupRun(at(19, 4), true, "Backed up", 10, 95_000)), null, at(20, 4), true, true, now, utc)
         assertEquals(BackupStatus.Kind.Ok, s.kind)
         assertEquals("Backed up today at 4:00 AM", s.title)
-        assertEquals("Finished to This server in 1 min.", s.detail)
+        assertEquals("Sent to This server in 1 min.", s.detail)
         assertEquals("Next automatic backup tomorrow at 4:00 AM", s.next)
         assertFalse(s.inexact)
     }

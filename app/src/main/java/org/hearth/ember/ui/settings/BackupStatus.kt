@@ -63,14 +63,18 @@ data class BackupStatus(
             val failed = lastRound.filter { !it.second.ok }
             return if (failed.isEmpty()) {
                 val took = lastRound.sumOf { it.second.tookMs }
-                val where = if (lastRound.size == 1) "to ${lastRound[0].first.label}" else "to all ${lastRound.size} places"
-                BackupStatus(Kind.Ok, "Backed up ${moment(latest, now, zone)}", "Finished $where" + (if (took > 0) " in ${duration(took)}" else "") + ".", next, inexact)
+                val where = when (lastRound.size) { 1 -> "to ${lastRound[0].first.label}"; 2 -> "to both places"; else -> "to all ${lastRound.size} places" }
+                BackupStatus(Kind.Ok, "Backed up ${moment(latest, now, zone)}", "Sent $where" + (if (took > 0) " in ${duration(took)}" else "") + ".", next, inexact)
             } else {
                 val lastGood = mine.filter { it.second.ok }.maxOfOrNull { it.second.at }
                 val why = failed.joinToString("\n") { (d, r) -> if (places.size == 1) r.message else "${d.label}: ${r.message}" }
                 BackupStatus(
                     Kind.Failed, "Last backup failed, ${moment(latest, now, zone)}",
-                    why + "\n" + (if (lastGood != null) "Last good backup ${moment(lastGood, now, zone)}." else "No backup has finished yet."), next, inexact,
+                    why + "\n" + when {
+                        failed.size < lastRound.size -> lastRound.filter { it.second.ok }.joinToString(", ") { it.first.label } + " backed up fine."
+                        lastGood != null -> "Last good backup ${moment(lastGood, now, zone)}."
+                        else -> "No backup has finished yet."
+                    }, next, inexact,
                 )
             }
         }
