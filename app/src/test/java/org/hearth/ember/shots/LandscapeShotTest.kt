@@ -67,7 +67,7 @@ class LandscapeShotTest {
     @Test fun chatLandscape() = shot("l2-chat", 780, 360) {
         S23 {
             Column(Modifier.fillMaxSize().background(Color.White)) {
-                ShortChatHeader(ChatHead("mira", "Available", true, Picture(fallback = Color(0xFF6C8EBF)), true, null, true, true), {}, {}, {}, {}, {})
+                ShortChatHeader(ChatHead("mira", "Available", true, Picture(fallback = Color(0xFF6C8EBF)), true, null, true, true), {}, {}, {}, {})
                 Transcript(SampleLines, "mira is writing a message…", modifier = Modifier.weight(1f), attachmentFor = { m ->
                     if (m.key == "m4") ({ Box(Modifier.width(190.dp).height(90.dp).clip(RoundedCornerShape(10.dp)).background(Brush.linearGradient(listOf(Color(0xFFBFE0C8), Color(0xFF8FB89E))))) }) else null
                 })

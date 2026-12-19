@@ -97,15 +97,15 @@ fun RoundCallButton(label: String, icon: ImageVector, fill: Color, size: android
     }
 }
 
-/** Pre-call screen: camera preview, lens pills, microphone meter, audio output, then Voice only / Join with video. */
+/** Pre-call screen: camera preview, lens pills, microphone meter, audio output, then Join with camera off / Join call. One kind of call: a video call where anyone can keep the camera off. */
 @Composable
 fun PreCallView(
     state: PreCallState,
     onBack: () -> Unit,
     onLens: (String) -> Unit,
     onAudioOutput: () -> Unit,
-    onVoiceOnly: () -> Unit,
-    onJoinWithVideo: () -> Unit,
+    onJoinCameraOff: () -> Unit,
+    onJoin: () -> Unit,
     modifier: Modifier = Modifier,
     preview: @Composable BoxScope.() -> Unit = {},
 ) {
@@ -151,8 +151,8 @@ fun PreCallView(
         }
         Spacer(Modifier.weight(1f))
         Row(Modifier.fillMaxWidth().padding(18.dp), horizontalArrangement = Arrangement.spacedBy(22.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-            PillButton("Voice only", ButtonKind.Plain, Modifier.height(44.dp), onClick = onVoiceOnly)
-            PillButton("Join with video", ButtonKind.Primary, Modifier.height(44.dp), enabled = state.cameraAllowed, onClick = onJoinWithVideo)
+            PillButton("Join with camera off", ButtonKind.Plain, Modifier.height(44.dp), onClick = onJoinCameraOff)
+            PillButton("Join call", ButtonKind.Primary, Modifier.height(44.dp), onClick = onJoin)
         }
     }
 }

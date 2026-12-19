@@ -86,9 +86,9 @@ fun ShortHomeHeader(
     }
 }
 
-/** A chat on its side: back, small tile, name and status, the lock, and Nudge · Voice · Video, in one blue row. */
+/** A chat on its side: back, small tile, name and status, the lock, and Nudge · Call, in one blue row. */
 @Composable
-fun ShortChatHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit, onNudge: () -> Unit, onVoice: () -> Unit, onVideo: () -> Unit) {
+fun ShortChatHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit, onNudge: () -> Unit, onCall: () -> Unit) {
     val (s0, s1) = sideEdges()
     Row(
         Modifier.fillMaxWidth().skyShort().padding(start = 8.dp + s0, end = 14.dp + s1, top = 6.dp, bottom = 6.dp),
@@ -106,7 +106,7 @@ fun ShortChatHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit
         }
         val words = buildList {
             if (head.showNudge) add("Nudge" to onNudge)
-            if (head.canCall) { add("Voice" to onVoice); add("Video" to onVideo) }
+            if (head.canCall) add("Call" to onCall)
         }
         Row {
             words.forEachIndexed { i, (w, act) ->

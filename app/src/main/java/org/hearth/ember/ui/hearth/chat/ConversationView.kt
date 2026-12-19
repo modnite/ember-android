@@ -74,9 +74,9 @@ sealed interface Line {
     data class Note(override val key: String, val text: String) : Line
 }
 
-/** The tall sky header: back, large framed tile, name with status, the encryption or members line, and Nudge · Voice · Video as words. */
+/** The tall sky header: back, large framed tile, name with status, the encryption or members line, and Nudge · Call as words. */
 @Composable
-fun ConversationHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit, onNudge: () -> Unit, onVoice: () -> Unit, onVideo: () -> Unit) {
+fun ConversationHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit, onNudge: () -> Unit, onCall: () -> Unit) {
     Box(Modifier.fillMaxWidth().sky().statusBarsPadding().height(118.dp)) {
         if (onBack != null) Text(
             "‹", style = H.body.copy(fontSize = 26.sp, lineHeight = 26.sp, color = Color.White),
@@ -104,7 +104,7 @@ fun ConversationHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> U
         Row(Modifier.align(Alignment.TopEnd).padding(top = 18.dp, end = 14.dp), horizontalArrangement = Arrangement.spacedBy(0.dp)) {
             val words = buildList {
                 if (head.showNudge) add("Nudge" to onNudge)
-                if (head.canCall) { add("Voice" to onVoice); add("Video" to onVideo) }
+                if (head.canCall) add("Call" to onCall)
             }
             words.forEachIndexed { i, (w, act) ->
                 if (i > 0) Text(" · ", style = H.body.copy(fontSize = 12.sp, color = H.Section))

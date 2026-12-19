@@ -66,6 +66,6 @@ data class IncomingCallState(
     val title: String,
     val caller: String,
     val others: List<String> = emptyList(),
-    val kindLabel: String = "Hearth voice call",
+    val kindLabel: String = "Hearth call",
     val picture: Picture = Picture(),
 )
