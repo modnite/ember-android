@@ -1,7 +1,16 @@
 package org.hearth.ember.ui.hearth.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
+import org.hearth.ember.ui.hearth.H
+import org.hearth.ember.ui.hearth.sideEdges
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,9 +29,17 @@ import org.hearth.ember.ui.hearth.TitleBar
 /** The frame of every settings sub-page: the blue title bar with a back chevron, then a scrolling white body. */
 @Composable
 fun SettingsPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    // The bar and the words keep clear of the camera cutout and side bars; the colours run edge to edge.
+    val (start, end) = sideEdges()
     Column(Modifier.fillMaxSize().background(Color.White)) {
-        TitleBar(title, onBack)
-        Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).navigationBarsPadding(), content = content)
+        Box(Modifier.fillMaxWidth().background(H.bar)) { TitleBar(title, onBack, Modifier.padding(start = start, end = end)) }
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.TopCenter) {
+            Column(
+                Modifier.widthIn(max = 720.dp).fillMaxWidth().fillMaxHeight().verticalScroll(rememberScrollState())
+                    .padding(start = start, end = end).navigationBarsPadding().imePadding(),
+                content = content,
+            )
+        }
     }
 }
 

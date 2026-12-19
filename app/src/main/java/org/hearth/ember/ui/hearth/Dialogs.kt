@@ -71,16 +71,19 @@ fun HearthDialog(
     text: String? = null,
     danger: Boolean = false,
     confirmEnabled: Boolean = true,
+    showCancel: Boolean = true,
+    /** False only where closing by accident loses something for good, such as freshly made recovery codes. */
+    dismissOutside: Boolean = true,
     body: (@Composable () -> Unit)? = null,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
+    Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = dismissOutside, dismissOnClickOutside = dismissOutside)) {
         DialogCard {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(title, style = H.section)
                 if (text != null) Text(text, style = H.body)
                 body?.invoke()
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-                    PillButton("Cancel", ButtonKind.Plain, onClick = onDismiss)
+                    if (showCancel) PillButton("Cancel", ButtonKind.Plain, onClick = onDismiss)
                     PillButton(confirm, if (danger) ButtonKind.Danger else ButtonKind.Primary, enabled = confirmEnabled, onClick = { onConfirm(); onDismiss() })
                 }
             }

@@ -36,20 +36,29 @@ data class TwoStepState(val secret: String, val code: String, val recoveryCodes:
 fun TwoStepSettingsView(
     state: TwoStepState, onBack: () -> Unit, onCode: (String) -> Unit, onTurnOn: () -> Unit,
     onCopyCodes: () -> Unit, onSaveCodes: () -> Unit, onTurnOff: () -> Unit,
+    showQr: Boolean = true, showCodes: Boolean = true, showOff: Boolean = true,
+    onCopyKey: (() -> Unit)? = null, onOpenInApp: (() -> Unit)? = null, onCancel: (() -> Unit)? = null,
 ) {
     SettingsPage("Two-step sign-in", onBack) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             HearthCard {
                 Text("1 \u00B7 Add to your authenticator app", style = H.bold.copy(color = H.Section))
-                QrPlaceholder(Modifier.align(Alignment.CenterHorizontally))
+                if (showQr) QrPlaceholder(Modifier.align(Alignment.CenterHorizontally))
                 HearthField(state.secret, {}, "")
+                if (onCopyKey != null || onOpenInApp != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (onCopyKey != null) PillButton("Copy key", ButtonKind.Plain, onClick = onCopyKey)
+                    if (onOpenInApp != null) PillButton("Open in app", ButtonKind.Plain, onClick = onOpenInApp)
+                }
             }
             HearthCard {
                 Text("2 \u00B7 Enter the 6-digit code", style = H.bold.copy(color = H.Section))
                 HearthField(state.code, onCode, "123 456")
-                PillButton("Turn on", ButtonKind.Primary, onClick = onTurnOn)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    PillButton("Turn on", ButtonKind.Primary, onClick = onTurnOn)
+                    if (onCancel != null) PillButton("Cancel", ButtonKind.Plain, onClick = onCancel)
+                }
             }
-            HearthCard {
+            if (showCodes) HearthCard {
                 Text("Recovery codes", style = H.bold.copy(color = H.Section))
                 Text(
                     state.recoveryCodes.chunked(2).joinToString("\n") { it.joinToString(" \u00B7 ") },
@@ -60,7 +69,7 @@ fun TwoStepSettingsView(
                     PillButton("Save as file", ButtonKind.Plain, onClick = onSaveCodes)
                 }
             }
-            PillButton("Turn off two-step", ButtonKind.Danger, onClick = onTurnOff)
+            if (showOff) PillButton("Turn off two-step", ButtonKind.Danger, onClick = onTurnOff)
         }
     }
 }

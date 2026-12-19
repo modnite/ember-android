@@ -2,6 +2,7 @@ package org.hearth.ember.ui.hearth.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,7 +44,14 @@ import org.hearth.ember.ui.hearth.Tag
 data class BackupState(
     val quotaMb: Int, val fileMaxMb: Int, val usedMb: Int,
     val scheduleOn: Boolean, val scheduleValue: String, val chatHistory: Boolean, val media: Boolean, val keepLast: Int, val keyCipher: String,
+    val places: List<PlaceItem> = emptyList(), val serverAdded: Boolean = false,
+    val backUpNowValue: String? = null, val activity: String? = null, val progress: Float? = null, val canCancel: Boolean = false,
+    val encryption: String? = null,
 )
+
+/** A place backups already go to, with how the last backup there went. */
+@Immutable
+data class PlaceItem(val label: String, val status: String, val failed: Boolean = false)
 
 @Composable
 fun BackupSettingsView(
@@ -51,9 +59,10 @@ fun BackupSettingsView(
     onThisServer: () -> Unit, onFolder: () -> Unit, onWebDav: () -> Unit, onS3: () -> Unit, onFtp: () -> Unit, onSftp: () -> Unit,
     onSchedule: (Boolean) -> Unit, onScheduleEdit: () -> Unit, onChatHistory: (Boolean) -> Unit, onMedia: (Boolean) -> Unit,
     onKeepLast: () -> Unit, onKey: () -> Unit, onRestore: () -> Unit,
+    onPlace: (Int) -> Unit = {}, onBackUpNow: (() -> Unit)? = null, onCancelBackup: () -> Unit = {}, onEncryption: () -> Unit = {},
 ) {
     SettingsPage("Backup and encryption", onBack) {
-        Column(
+        if (state.quotaMb > 0) Column(
             Modifier.padding(start = 14.dp, end = 14.dp, top = 12.dp).fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(Color(0xFFE6F2F9))
                 .border(1.dp, H.CardLine, RoundedCornerShape(10.dp)).padding(horizontal = 13.dp, vertical = 11.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp),
@@ -68,18 +77,32 @@ fun BackupSettingsView(
             Text("${state.usedMb} MB used · files up to ${state.fileMaxMb} MB", style = H.small)
         }
         CapsTitle("Places")
-        SettingRow("This server", onClick = onThisServer)
+        state.places.forEachIndexed { i, p -> SettingRow(p.label, p.status, onClick = { onPlace(i) }) }
+        if (!state.serverAdded) SettingRow("This server", onClick = onThisServer)
         SettingRow("Folder or cloud drive", "Drive, OneDrive, Proton, Dropbox through their apps", onClick = onFolder)
         SettingRow("WebDAV or Nextcloud", onClick = onWebDav)
         SettingRow("S3-compatible storage", "Bucket, key, secret", onClick = onS3)
         SettingRow("FTP or FTPS", "Host, user, password", onClick = onFtp)
         SettingRow("SFTP", "Host, user, key", onClick = onSftp)
         CapsTitle("Schedule and contents")
-        SwitchRow("Schedule", state.scheduleOn, onSchedule, value = state.scheduleValue)
+        SettingRow(
+            "Schedule", state.scheduleValue,
+            onClick = if (state.scheduleOn) onScheduleEdit else ({ onSchedule(true) }),
+            trailing = { org.hearth.ember.ui.hearth.HearthSwitch(state.scheduleOn, onSchedule) },
+        )
         SwitchRow("Chat history", state.chatHistory, onChatHistory)
         SwitchRow("Pictures, videos and files", state.media, onMedia)
+        if (onBackUpNow != null) SettingRow("Back up now", state.backUpNowValue, onClick = onBackUpNow)
+        if (state.activity != null) Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(state.activity, style = H.small)
+            if (state.progress != null) Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(Color(0xFFCFE3EF))) {
+                Box(Modifier.fillMaxHeight().fillMaxWidth(state.progress.coerceIn(0f, 1f)).clip(RoundedCornerShape(4.dp)).background(H.Accent))
+            } else androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth(), color = H.Accent, trackColor = Color(0xFFCFE3EF))
+            if (state.canCancel) Text("Cancel backup", style = H.bold.copy(color = H.Accent), modifier = Modifier.clickable(onClick = onCancelBackup))
+        }
         SettingRow("Keep the last ${state.keepLast}", onClick = onKeepLast)
         SettingRow("Backup key", state.keyCipher, onClick = onKey)
+        if (state.encryption != null) SettingRow("End-to-end encryption", state.encryption, onClick = onEncryption)
         SettingRow("Restore", onClick = onRestore)
     }
 }
