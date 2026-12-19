@@ -81,7 +81,7 @@ sealed interface Line {
 fun ConversationHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit, onNudge: () -> Unit, onCall: () -> Unit, onMore: (() -> Unit)? = null) {
     Box(Modifier.fillMaxWidth().sky().statusBarsPadding().height(118.dp)) {
         if (onBack != null) Text(
-            "‹", style = H.body.copy(fontSize = 26.sp, lineHeight = 26.sp, color = Color.White),
+            "‹", style = H.body.copy(fontSize = 26.sp, lineHeight = 26.sp, color = H.Section),
             modifier = Modifier.padding(start = 6.dp, top = 0.dp).clickable(onClick = onBack).padding(horizontal = 6.dp),
         )
         Row(

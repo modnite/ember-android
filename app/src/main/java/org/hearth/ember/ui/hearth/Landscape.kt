@@ -93,7 +93,7 @@ fun ShortChatHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit
         Modifier.fillMaxWidth().skyShort().statusBarsPadding().padding(start = 8.dp + s0, end = 14.dp + s1, top = 6.dp, bottom = 6.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        if (onBack != null) Text("‹", style = H.body.copy(fontSize = 26.sp, lineHeight = 26.sp, color = Color.White), modifier = Modifier.clickable(onClick = onBack).padding(horizontal = 6.dp))
+        if (onBack != null) Text("‹", style = H.body.copy(fontSize = 26.sp, lineHeight = 26.sp, color = H.Section), modifier = Modifier.clickable(onClick = onBack).padding(horizontal = 6.dp))
         Row(Modifier.weight(1f).clickable(onClick = onDetails), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             FramedTile(30.dp, head.online) { PictureFill(head.picture) }
             Text(head.title, style = H.body.copy(fontSize = 16.sp, color = H.Caption), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
