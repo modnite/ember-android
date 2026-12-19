@@ -69,6 +69,7 @@ fun HearthHome(nav: NavHostController) {
     val rooms by app.repo.rooms.collectAsState()
     val users by app.repo.users.collectAsState()
     val contacts by app.repo.contacts.collectAsState()
+    val blockedUsers by app.repo.blocked.collectAsState()
     val typing by app.repo.typing.collectAsState()
     val calls by app.repo.calls.collectAsState()
     val selected by app.selectedRoom.collectAsState()
@@ -85,6 +86,7 @@ fun HearthHome(nav: NavHostController) {
     var confirmRemove by remember { mutableStateOf<User?>(null) }
     var confirmSignOut by remember { mutableStateOf(false) }
 
+    LaunchedEffect(tab) { if (tab == 1) runCatching { app.repo.refreshBlocked() } }
     LaunchedEffect(tab) { if (tab == 1 && friendCode == null) runCatching { app.api.friendCode() }.onSuccess { friendCode = it.display } }
 
     val header = meHeader(me, server)
@@ -150,6 +152,7 @@ fun HearthHome(nav: NavHostController) {
                     onCancel = { r -> scope.launch { runCatching { app.repo.removeContact(r.id) } } },
                     onCopyCode = { friendCode?.let { clipboard.setText(AnnotatedString(it)) } },
                     onNewCode = { scope.launch { runCatching { app.api.newFriendCode() }.onSuccess { friendCode = it.display } } },
+                    blocked = blockedUsers.map { buddyOf(it) }, onUnblock = { b -> scope.launch { runCatching { app.repo.unblock(b.id) } } },
                 )
             }
             if (fit != Fit.PhoneLandscape) PillTabs(Tabs, tab, { tab = it })

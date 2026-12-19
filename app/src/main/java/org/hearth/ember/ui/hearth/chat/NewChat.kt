@@ -26,6 +26,7 @@ fun NewChatView(
     contacts: List<PickContact>, search: String, draft: NewGroupDraft,
     onBack: () -> Unit, onSearch: (String) -> Unit, onToggle: (PickContact) -> Unit, onDraft: (NewGroupDraft) -> Unit,
     onFindByUsername: () -> Unit, onFriendCode: () -> Unit, onCreate: () -> Unit, modifier: Modifier = Modifier, title: String = "New chat",
+    createLabel: String = "Create group", createEnabled: Boolean = true, showGroup: Boolean = true, showEncrypted: Boolean = true, error: String? = null,
 ) {
     Column(modifier.fillMaxSize().background(Color.White)) {
         TitleBar(title, onBack)
@@ -34,11 +35,11 @@ fun NewChatView(
             contacts.forEach { c ->
                 PersonRow(c.name, c.status, c.picture, c.online, onClick = { onToggle(c) }) { HearthCheck(c.checked) }
             }
-            HearthCard(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+            if (showGroup) HearthCard(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                 Text("Group details", style = H.bold.copy(color = H.Section))
                 HearthField(draft.name, { onDraft(draft.copy(name = it)) }, "Group name")
                 HearthField(draft.topic, { onDraft(draft.copy(topic = it)) }, "Topic (optional)")
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (showEncrypted) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     HearthSwitch(draft.encrypted, { onDraft(draft.copy(encrypted = it)) })
                     Text("End-to-end encrypted", style = H.bold)
                 }
@@ -51,9 +52,10 @@ fun NewChatView(
                 }
             }
         }
+        if (error != null) Text(error, style = H.small.copy(color = H.Danger), modifier = Modifier.padding(horizontal = 14.dp))
         PillButton(
-            "Create group", ButtonKind.Primary, Modifier.navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 22.dp)
-                .fillMaxWidth().heightIn(min = 44.dp), onClick = onCreate,
+            createLabel, ButtonKind.Primary, Modifier.navigationBarsPadding().padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 22.dp)
+                .fillMaxWidth().heightIn(min = 44.dp), enabled = createEnabled, onClick = onCreate,
         )
     }
 }

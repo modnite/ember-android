@@ -42,6 +42,7 @@ fun ContactsList(
     buddies: List<Buddy>, requests: List<Request>, friendCode: String?, selected: String?,
     onOpen: (Buddy) -> Unit, onMenu: (Buddy) -> Unit, onAccept: (Request) -> Unit, onIgnore: (Request) -> Unit, onCancel: (Request) -> Unit,
     onCopyCode: () -> Unit, onNewCode: () -> Unit, modifier: Modifier = Modifier,
+    blocked: List<Buddy> = emptyList(), onUnblock: (Buddy) -> Unit = {},
 ) {
     val groups = listOf(
         "Available" to Presence.Online, "Busy" to Presence.Busy, "Away" to Presence.Away, "Offline" to Presence.Offline,
@@ -81,6 +82,19 @@ fun ContactsList(
                         Text("Sent", style = H.body.copy(fontSize = 12.sp, color = H.TextFaint))
                         PillButton("Cancel") { onCancel(r) }
                     }
+                }
+            }
+        }
+        if (blocked.isNotEmpty()) {
+            item(key = "sec-blocked") { SectionTitle("Blocked", "(${blocked.size})") }
+            items(blocked, key = { "x-" + it.id }) { b ->
+                Row(
+                    Modifier.fillMaxWidth().height(44.dp).padding(start = 26.dp, end = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Box(Modifier.width(10.dp).height(10.dp).background(Color(0xFFBBBBBB), androidx.compose.foundation.shape.RoundedCornerShape(2.dp)))
+                    Text(b.name, style = H.body, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    Text("Unblock", style = H.body.copy(fontSize = 12.sp, color = H.Typing), modifier = Modifier.clickable { onUnblock(b) })
                 }
             }
         }

@@ -30,16 +30,19 @@ data class GroupMember(
 data class GroupInfo(
     val name: String, val topic: String?, val picture: Picture, val members: List<GroupMember>,
     val mediaCount: String, val muteValue: String, val notifyValue: String, val encrypted: Boolean,
+    /** A direct chat: just the other person, no members, no editing. */
+    val dm: Boolean = false, val archived: Boolean = false, val blocked: Boolean = false,
 )
 
 @Composable
 fun GroupDetailsView(
-    g: GroupInfo, onBack: () -> Unit, onEdit: () -> Unit, onChangePicture: () -> Unit, onMakeMaker: (GroupMember) -> Unit,
+    g: GroupInfo, onBack: (() -> Unit)?, onEdit: () -> Unit, onChangePicture: () -> Unit, onMakeMaker: (GroupMember) -> Unit,
     onRemove: (GroupMember) -> Unit, onAddPeople: () -> Unit, onMedia: () -> Unit, onMute: () -> Unit, onNotify: () -> Unit,
     onInvite: () -> Unit, onEncryption: () -> Unit, onArchive: () -> Unit, onLeave: () -> Unit, modifier: Modifier = Modifier,
+    onBlock: (() -> Unit)? = null, showInvite: Boolean = true, error: String? = null,
 ) {
     Column(modifier.fillMaxSize().background(Color.White)) {
-        TitleBar(g.name, onBack) { BarWord("Edit", onEdit) }
+        TitleBar(g.name, onBack) { if (!g.dm) BarWord("Edit", onEdit) }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Row(
                 Modifier.fillMaxWidth().background(Color(0xFFE6F2F9)).padding(horizontal = 16.dp, vertical = 12.dp),
@@ -48,10 +51,11 @@ fun GroupDetailsView(
                 FramedTile(72.dp, true) { PictureFill(g.picture) }
                 Column {
                     Text(g.name, style = H.bold.copy(fontSize = 17.sp, lineHeight = 22.sp))
-                    if (g.topic != null) Text("Topic: ${g.topic}", style = H.small.copy(color = H.ReplyText))
-                    Box(Modifier.padding(top = 4.dp)) { SmallPill("Change picture", onChangePicture) }
+                    if (!g.topic.isNullOrBlank()) Text(if (g.dm) g.topic else "Topic: ${g.topic}", style = H.small.copy(color = H.ReplyText))
+                    if (!g.dm) Box(Modifier.padding(top = 4.dp)) { SmallPill("Change picture", onChangePicture) }
                 }
             }
+            if (!g.dm) {
             CapsTitle("${g.members.size} members", Modifier.padding(top = 0.dp))
             g.members.forEach { m ->
                 PersonRow(if (m.maker) "${m.name} · maker" else m.name, m.status, m.picture, m.online) {
@@ -63,13 +67,16 @@ fun GroupDetailsView(
                 "＋ Add people (your contacts)", style = H.bold.copy(color = H.Accent),
                 modifier = Modifier.fillMaxWidth().clickable(onClick = onAddPeople).padding(horizontal = 16.dp, vertical = 8.dp),
             )
-            SettingRow("Shared media, files, voice", g.mediaCount, onClick = onMedia)
+            }
+            SettingRow("Shared media, files, voice", g.mediaCount.ifEmpty { null }, onClick = onMedia)
             SettingRow("Mute this chat", g.muteValue, onClick = onMute)
             SettingRow("Notify me", g.notifyValue, onClick = onNotify)
-            SettingRow("Invite someone by link", onClick = onInvite)
+            if (showInvite && !g.dm) SettingRow("Invite someone by link", onClick = onInvite)
             if (g.encrypted) SettingRow("End-to-end encrypted", onClick = onEncryption)
-            SettingRow("Archive this chat", onClick = onArchive)
-            SettingRow("Leave group", danger = true, onClick = onLeave)
+            SettingRow(if (g.archived) "Move out of the archive" else "Archive this chat", onClick = onArchive)
+            if (g.dm) { if (onBlock != null) SettingRow(if (g.blocked) "Unblock" else "Block", danger = !g.blocked, onClick = onBlock) }
+            else SettingRow("Leave group", danger = true, onClick = onLeave)
+            if (error != null) Text(error, style = H.small.copy(color = H.Danger), modifier = Modifier.padding(16.dp))
         }
     }
 }

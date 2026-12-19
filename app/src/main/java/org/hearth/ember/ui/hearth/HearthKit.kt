@@ -163,10 +163,10 @@ fun SearchPill(value: String, onChange: (String) -> Unit, hint: String, modifier
 
 /** .in: the square-ish text field used on cards and forms. */
 @Composable
-fun HearthField(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, singleLine: Boolean = true, visual: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None, keyboard: androidx.compose.foundation.text.KeyboardOptions = androidx.compose.foundation.text.KeyboardOptions.Default) {
+fun HearthField(value: String, onChange: (String) -> Unit, hint: String, modifier: Modifier = Modifier, singleLine: Boolean = true, visual: androidx.compose.ui.text.input.VisualTransformation = androidx.compose.ui.text.input.VisualTransformation.None, keyboard: androidx.compose.foundation.text.KeyboardOptions = androidx.compose.foundation.text.KeyboardOptions.Default, keyboardActions: androidx.compose.foundation.text.KeyboardActions = androidx.compose.foundation.text.KeyboardActions.Default) {
     BasicTextField(
         value, onChange, singleLine = singleLine, textStyle = H.body, cursorBrush = SolidColor(H.Accent),
-        visualTransformation = visual, keyboardOptions = keyboard,
+        visualTransformation = visual, keyboardOptions = keyboard, keyboardActions = keyboardActions,
         modifier = modifier.fillMaxWidth(),
         decorationBox = { inner ->
             Box(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(RoundedCornerShape(5.dp)).background(Color.White).border(1.dp, H.Field, RoundedCornerShape(5.dp)).padding(horizontal = 10.dp, vertical = 8.dp)) {

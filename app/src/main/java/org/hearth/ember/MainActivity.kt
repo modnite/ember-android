@@ -314,12 +314,12 @@ private fun EmberNav(nav: NavHostController) {
             }
         }
         composable("media/{roomId}") { entry -> org.hearth.ember.ui.chat.SharedMediaScreen(nav, entry.arguments?.getString("roomId") ?: "") }
-        composable("room/{roomId}") { entry -> org.hearth.ember.ui.chat.RoomDetailsScreen(nav, entry.arguments?.getString("roomId") ?: "") }
+        composable("room/{roomId}") { entry -> org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.chat.HearthRoomDetails(nav, entry.arguments?.getString("roomId") ?: "") } }
         composable("settings/{page}") { entry -> org.hearth.ember.ui.settings.SettingsPage(nav, entry.arguments?.getString("page") ?: "") }
         composable("share") { org.hearth.ember.ui.chat.ShareScreen(nav) }
-        composable("newchat") { NewChatScreen(nav) }
-        composable("newgroup") { NewGroupScreen(nav) }
-        composable("profile") { ProfileScreen(nav) }
+        composable("newchat") { org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.home.HearthNewChat(nav) } }
+        composable("newgroup") { org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.home.HearthNewChat(nav) } }
+        composable("profile") { org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.settings.HearthProfile(nav) } }
         org.hearth.ember.call.callRoutes(this, nav)
     }
 }
