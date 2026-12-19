@@ -81,6 +81,8 @@
         </activity>
 
         <service android:name=".data.BackupKeepAliveService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <!-- A backup that waited for the network runs in WorkManager's own service, which needs the type spelled out (Android 14 and later). -->
+        <service android:name="androidx.work.impl.foreground.SystemForegroundService" android:foregroundServiceType="dataSync" tools:node="merge" />
         <service
             android:name=".notify.ReceiverService"
             android:exported="false"

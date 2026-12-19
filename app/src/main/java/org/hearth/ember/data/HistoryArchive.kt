@@ -105,7 +105,7 @@ class HistoryArchive(private val app: EmberApp) {
     suspend fun syncMedia(target: BackupTarget, refs: List<MediaRef>, cipher: ArchiveCipher, cache: File, progress: (String) -> Unit): Pair<Int, Int> {
         // The place may hold one connection for all of it (FTP, SFTP); Cancel still reaches the work inside.
         val parent = currentCoroutineContext()[kotlinx.coroutines.Job]
-        return target.batch { kotlinx.coroutines.runBlocking(Dispatchers.IO + kotlinx.coroutines.Job(parent)) {
+        return target.batch { blockingUnder(parent) {
             val have = target.list().map { it.name }.toHashSet()
             val wanted = refs.associateBy { it.name }
             val missing = wanted.values.filter { it.name !in have }
@@ -165,4 +165,13 @@ class HistoryArchive(private val app: EmberApp) {
             appendLine("and each file is its 12 byte nonce followed by the sealed data. ember-android/tools/open_archive.py opens them.")
         } else appendLine("The files are not sealed: chats.json is plain JSON and the files in media/ are the originals.")
     }
+}
+
+/**
+ * Run suspending work on this thread as part of [parent]: cancelling the parent stops it, and a failure is thrown here without failing the
+ * parent. The job in between has to be completed: left open, the parent waits for it for ever, and a backup would never let go of its lock.
+ */
+internal fun <T> blockingUnder(parent: kotlinx.coroutines.Job?, block: suspend kotlinx.coroutines.CoroutineScope.() -> T): T {
+    val job = kotlinx.coroutines.SupervisorJob(parent)
+    try { return kotlinx.coroutines.runBlocking(Dispatchers.IO + job, block) } finally { job.complete() }
 }
