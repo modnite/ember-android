@@ -37,6 +37,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.VisualTransformation
 import org.hearth.ember.ui.hearth.ButtonKind
 import org.hearth.ember.ui.hearth.FramedTile
 import org.hearth.ember.ui.hearth.H
@@ -70,6 +73,12 @@ data class SignInState(
     val error: String? = null,
     val busy: Boolean = false,
     val logo: Picture = Picture(fallback = Color(0xFF9FB2C0)),
+    /** Making a new account instead of signing in: the form asks for a display name too. */
+    val creating: Boolean = false,
+    val displayName: String = "",
+    /** Whether the "Remember this device" box is offered at all. */
+    val rememberShown: Boolean = true,
+    val showPassword: Boolean = false,
 )
 
 @Composable
@@ -84,7 +93,15 @@ fun SignInView(
     onInvite: (String) -> Unit,
     onCreateAccount: () -> Unit,
     modifier: Modifier = Modifier,
+    onDisplayName: (String) -> Unit = {},
+    /** Back from making an account to signing in. */
+    onHaveAccount: () -> Unit = {},
+    /** Restore from a backup; null hides it. */
+    onRestore: (() -> Unit)? = null,
+    onShowPassword: ((Boolean) -> Unit)? = null,
 ) {
+    val next = KeyboardActions.Default
+    val send = KeyboardActions(onDone = { if (!state.busy) onSignIn() })
     Box(modifier.fillMaxSize().sky().statusBarsPadding().imePadding()) {
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 22.dp),
@@ -92,35 +109,51 @@ fun SignInView(
     ) {
         Spacer(Modifier.height(34.dp))
         FramedTile(104.dp, online = false) { PictureFill(state.logo) }
-        Text("Sign in", style = H.body.copy(fontSize = 26.sp, lineHeight = 35.sp, color = H.Section), modifier = Modifier.padding(top = 12.dp))
-        HearthCard(Modifier.padding(top = 14.dp), ) {
+        Text(if (state.creating) "Create an account" else "Sign in", style = H.body.copy(fontSize = 26.sp, lineHeight = 35.sp, color = H.Section), modifier = Modifier.padding(top = 12.dp))
+        HearthCard(Modifier.padding(top = 14.dp).widthIn(max = 460.dp)) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                HearthField(state.server, onServer, "Server", keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri))
+                HearthField(state.server, onServer, "Server", keyboard = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next))
                 if (state.serverInfo != null) Text(state.serverInfo, style = H.body.copy(fontSize = 12.sp, lineHeight = 16.sp, color = Color(0xFF2E7D32)))
-                HearthField(state.username, onUsername, "Username")
-                HearthField(
-                    state.password, onPassword, "Password", visual = PasswordVisualTransformation(),
-                    keyboard = KeyboardOptions(keyboardType = KeyboardType.Password),
+                if (state.creating && state.inviteRequired) HearthField(state.invite, onInvite, "Invite code or house key", keyboard = KeyboardOptions(imeAction = ImeAction.Next))
+                if (state.creating) HearthField(state.displayName, onDisplayName, "Your name", keyboard = KeyboardOptions(imeAction = ImeAction.Next))
+                HearthField(state.username, onUsername, "Username", keyboard = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Next), keyboardActions = next)
+                Box {
+                    HearthField(
+                        state.password, onPassword, if (state.creating) "Password (8+ characters)" else "Password",
+                        visual = if (state.showPassword) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboard = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = if (state.askTwoStep && !state.creating) ImeAction.Next else ImeAction.Done),
+                        keyboardActions = if (state.askTwoStep && !state.creating) next else send,
+                    )
+                    if (onShowPassword != null && state.password.isNotEmpty()) Text(
+                        if (state.showPassword) "Hide" else "Show", style = H.small.copy(color = H.Accent),
+                        modifier = Modifier.align(Alignment.CenterEnd).clickable { onShowPassword(!state.showPassword) }.padding(horizontal = 10.dp, vertical = 8.dp),
+                    )
+                }
+                if (state.askTwoStep && !state.creating) HearthField(
+                    state.twoStepCode, onTwoStepCode, "Two-step code",
+                    keyboard = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done), keyboardActions = send,
                 )
-                if (state.askTwoStep) HearthField(state.twoStepCode, onTwoStepCode, "Two-step code", keyboard = KeyboardOptions(keyboardType = KeyboardType.NumberPassword))
-                Row(Modifier.clickable { onRemember(!state.remember) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (state.rememberShown && !state.creating) Row(Modifier.clickable { onRemember(!state.remember) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     HearthCheck(state.remember)
                     Text("Remember this device", style = H.body)
                 }
             }
         }
-        PillButton("Sign in", ButtonKind.Primary, Modifier.padding(top = 14.dp).widthIn(min = 140.dp).heightIn(min = 39.dp), enabled = !state.busy, onClick = onSignIn)
-        HearthCard(Modifier.padding(top = 14.dp)) {
+        PillButton(if (state.creating) "Create account" else "Sign in", ButtonKind.Primary, Modifier.padding(top = 14.dp).widthIn(min = 140.dp).heightIn(min = 39.dp), enabled = !state.busy, onClick = onSignIn)
+        if (state.creating) {
+            PillButton("I already have an account", ButtonKind.Plain, Modifier.padding(top = 14.dp), enabled = !state.busy, onClick = onHaveAccount)
+        } else HearthCard(Modifier.padding(top = 14.dp).widthIn(max = 460.dp)) {
             Text("New here?", style = H.bold.copy(color = H.Section))
             if (state.inviteRequired) HearthField(state.invite, onInvite, "Invite code or house key")
             PillButton("Create an account", ButtonKind.Plain, Modifier.align(Alignment.Start), enabled = !state.busy, onClick = onCreateAccount)
         }
+        if (onRestore != null) PillButton("Restore from a backup", ButtonKind.Plain, Modifier.padding(top = 10.dp), enabled = !state.busy, onClick = onRestore)
         Spacer(Modifier.height(64.dp))
     }
         if (state.error != null) {
             Text(
                 state.error, style = H.small.copy(color = Color(0xFFC0392B)), textAlign = TextAlign.Center,
-                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(12.dp),
+                modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color.White.copy(alpha = 0.92f)).padding(12.dp),
             )
         }
     }
@@ -142,9 +175,11 @@ fun FirstLookView(
     onWallpaper: () -> Unit,
     onContinue: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Leave everything as it comes; null hides it. */
+    onSkip: (() -> Unit)? = null,
 ) {
     Column(modifier.fillMaxSize().background(Color.White)) {
-        TitleBar("Make it yours", onBack = null)
+        TitleBar("Make it yours", onBack = null) { if (onSkip != null) org.hearth.ember.ui.hearth.BarWord("Skip", onSkip) }
         Column(Modifier.verticalScroll(rememberScrollState()).padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SettingRow("Theme", state.themeValue, onClick = onTheme)
             SettingRow("Accent colour", state.accentValue, onClick = onAccent)
@@ -158,6 +193,10 @@ fun FirstLookView(
 @Immutable
 data class RestoreState(
     val summary: String,
+    val headline: String = "A backup was found",
+    /** Whether a backup is ready to open here; false hides the unlock card. */
+    val found: Boolean = true,
+    val restoreLabel: String = "Restore",
     val usePassphrase: Boolean = false,
     val secret: String = "",
     val busy: Boolean = false,
@@ -173,6 +212,10 @@ fun RestoreView(
     onRestore: () -> Unit,
     onSkip: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Pick another place to restore from (a file, a folder, WebDAV, S3 ...); null hides it. */
+    onOtherSource: (() -> Unit)? = null,
+    /** Extra lines under the buttons, such as the progress of a restore. */
+    footer: @Composable () -> Unit = {},
 ) {
     Column(modifier.fillMaxSize().background(Color.White)) {
         TitleBar("Restore a backup", onBack = null)
@@ -182,10 +225,10 @@ fun RestoreView(
                     .padding(horizontal = 13.dp, vertical = 11.dp),
                 verticalArrangement = Arrangement.spacedBy(7.dp),
             ) {
-                Text("A backup was found", style = H.bold.copy(color = H.Section))
+                Text(state.headline, style = H.bold.copy(color = H.Section))
                 Text(state.summary, style = H.small.copy(color = Color(0xFF3B4A57), lineHeight = 19.sp))
             }
-            HearthCard {
+            if (state.found) HearthCard {
                 Text("Unlock with", style = H.bold.copy(color = H.Section))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     PillButton("Your account password", if (!state.usePassphrase) ButtonKind.Primary else ButtonKind.Plain, onClick = onUseAccountPassword)
@@ -198,9 +241,11 @@ fun RestoreView(
             }
             if (state.error != null) Text(state.error, style = H.small.copy(color = Color(0xFFC0392B)))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                PillButton("Restore", ButtonKind.Primary, Modifier.widthIn(min = 106.dp).heightIn(min = 39.dp), enabled = !state.busy, onClick = onRestore)
+                PillButton(state.restoreLabel, ButtonKind.Primary, Modifier.widthIn(min = 106.dp).heightIn(min = 39.dp), enabled = !state.busy, onClick = onRestore)
                 PillButton("Skip for now", ButtonKind.Plain, Modifier.widthIn(min = 137.dp).heightIn(min = 39.dp), onClick = onSkip)
             }
+            if (onOtherSource != null) PillButton("Another source", ButtonKind.Plain, Modifier.heightIn(min = 39.dp), enabled = !state.busy, onClick = onOtherSource)
+            footer()
         }
     }
 }

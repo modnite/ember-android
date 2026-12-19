@@ -16,6 +16,8 @@ data class CallParticipant(
     val cameraOff: Boolean = false,
     val isLocal: Boolean = false,
     val picture: Picture = Picture(),
+    /** Silenced on this phone only (they are not told). */
+    val mutedForMe: Boolean = false,
 )
 
 /** One camera the phone can use ("Front", "Main", "Wide"). [front] says which way it faces. */
@@ -31,6 +33,13 @@ data class PreCallState(
     val micLevel: Float = 0f,
     val audioRoute: String = "Speaker",
     val cameraAllowed: Boolean = true,
+    val micOn: Boolean = true,
+    val cameraOn: Boolean = true,
+    /** Why the call could not start, shown under the controls. */
+    val error: String? = null,
+    /** "Join call", "Start call" or "Answer". */
+    val joinLabel: String = "Join call",
+    val joinEnabled: Boolean = true,
 )
 
 /** The in-call screen. [elapsedSeconds] counts from the moment the call connected. */
@@ -49,6 +58,12 @@ data class InCallState(
     val sharingScreen: Boolean = false,
     val fitVideo: Boolean = true,
     val qualityLabel: String = "Everyday",
+    /** Replaces the "n connected · time" line while connecting or ringing ("Connecting…", "Ringing…"). */
+    val status: String? = null,
+    /** The tile shown large; null picks whoever speaks. */
+    val featuredId: String? = null,
+    /** Whether the Fit/Fill pill is offered (only when there is video to fit). */
+    val showFit: Boolean = true,
 ) {
     val connected: Int get() = participants.size
     val elapsedText: String

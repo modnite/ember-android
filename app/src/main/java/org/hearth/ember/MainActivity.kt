@@ -45,7 +45,6 @@ import org.hearth.ember.ui.chat.ChatScreen
 import org.hearth.ember.ui.contacts.NewChatScreen
 import org.hearth.ember.ui.contacts.NewGroupScreen
 import org.hearth.ember.ui.home.HomeScreen
-import org.hearth.ember.ui.login.LoginScreen
 import org.hearth.ember.ui.settings.ProfileScreen
 import org.hearth.ember.ui.theme.EmberTheme
 
@@ -97,8 +96,8 @@ class MainActivity : ComponentActivity() {
                         val signedIn by app.repo.signedIn.collectAsState()
                         val appearanceSetup by app.prefs.appearanceSetup.collectAsState()
                         LaunchedEffect(signedIn) { if (signedIn && appearanceSetup) app.prefs.finishAppearanceSetup() }
-                        if (!signedIn && appearanceSetup) org.hearth.ember.ui.FirstLook()
-                        else if (!signedIn) LoginScreen() else EmberRoot(pendingRoom, pendingAnswer)
+                        if (!signedIn && appearanceSetup) org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.entry.HearthFirstLook() }
+                        else if (!signedIn) org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.entry.HearthSignIn() } else EmberRoot(pendingRoom, pendingAnswer)
                     }
                     org.hearth.ember.ui.chat.OverlayLayers(overlays)
                 }
@@ -291,13 +290,13 @@ private fun EmberRoot(pendingRoom: androidx.compose.runtime.MutableState<String?
     }
     // The first sign-in on this install: offer to restore a backup (from this server if the account has one there, or another place).
     val firstLogin by app.backup.firstLoginOffer.collectAsState()
-    firstLogin?.let { pw -> org.hearth.ember.ui.settings.FirstLoginRestore(pw) { app.backup.firstLoginOffer.value = null } }
+    firstLogin?.let { pw -> org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.entry.HearthFirstLoginRestore(pw) { app.backup.firstLoginOffer.value = null } } }
     // A newer Ember was found: say so once per launch and offer to install it.
     val update by app.updater.available.collectAsState()
     var dismissedUpdate by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
     update?.let { if (dismissedUpdate != it.version) org.hearth.ember.ui.settings.UpdateDialog(it) { dismissedUpdate = it.version } }
     // Someone calling while the app is open: full screen over everything, answer takes you straight into the call.
-    org.hearth.ember.call.IncomingCallScreen(onAnswer = { room -> nav.navigate("call/$room?answer=true") { launchSingleTop = true } })
+    org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.call.HearthIncomingCall(onAnswer = { room -> nav.navigate("call/$room?answer=true") { launchSingleTop = true } }) }
 }
 
 @Composable
@@ -320,6 +319,6 @@ private fun EmberNav(nav: NavHostController) {
         composable("newchat") { org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.home.HearthNewChat(nav) } }
         composable("newgroup") { org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.home.HearthNewChat(nav) } }
         composable("profile") { org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.settings.HearthProfile(nav) } }
-        org.hearth.ember.call.callRoutes(this, nav)
+        org.hearth.ember.ui.hearth.call.hearthCallRoutes(this, nav)
     }
 }
