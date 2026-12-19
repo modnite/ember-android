@@ -96,7 +96,7 @@ fun HearthNewChat(nav: NavHostController) {
 
 /** Look someone up by exact username or friend code and send them a request. */
 @Composable
-private fun FindDialog(onDismiss: () -> Unit) {
+internal fun FindDialog(onDismiss: () -> Unit) {
     val app = LocalContext.current.ember
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }

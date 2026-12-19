@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -83,6 +86,7 @@ fun HearthHome(nav: NavHostController) {
     var menuRoom by remember { mutableStateOf<Room?>(null) }
     var menuUser by remember { mutableStateOf<User?>(null) }
     var statusMenu by remember { mutableStateOf(false) }
+    var finding by remember { mutableStateOf(false) }
     var editMessage by remember { mutableStateOf<String?>(null) }
     var confirmRemove by remember { mutableStateOf<User?>(null) }
     var confirmSignOut by remember { mutableStateOf(false) }
@@ -141,8 +145,10 @@ fun HearthHome(nav: NavHostController) {
             if (fit == Fit.PhoneLandscape) ShortHomeHeader(
                 header, query, { query = it; if (tab == 2) tab = 0 }, hint, Tabs, tab, { tab = it },
                 onStatus = { statusMenu = true }, onPicture = { nav.navigate("profile") },
-                onNewChat = if (tab == 0) ({ nav.navigate("newchat") }) else null,
-            ) else SkyHeader(header, query, { query = it }, hint, onStatus = { statusMenu = true }, onMessage = { editMessage = me?.statusMessage ?: "" }, onPicture = { nav.navigate("profile") })
+                onNewChat = when (tab) { 0 -> ({ nav.navigate("newchat") }); 1 -> ({ finding = true }); else -> null },
+            ) else SkyHeader(header, query, { query = it }, hint, onStatus = { statusMenu = true }, onMessage = { editMessage = me?.statusMessage ?: "" }, onPicture = { nav.navigate("profile") },
+                corner = if (tab == 1) ({ Text("Add +", style = H.body.copy(fontSize = 14.sp, color = H.Accent), modifier = Modifier.clickable { finding = true }.padding(8.dp)) }) else null,
+            )
             if (tab == 0 && showArchived) TitleBar("Archived", onBack = { showArchived = false })
             val (e0, e1) = org.hearth.ember.ui.hearth.sideEdges()
             Box(Modifier.weight(1f).fillMaxWidth().then(if (tab == 0) Modifier else Modifier.padding(start = e0, end = e1))) {
@@ -208,6 +214,7 @@ fun HearthHome(nav: NavHostController) {
         onConfirm = { org.hearth.ember.notify.ReceiverService.stop(app); app.notifier.cancelAll(); app.repo.signOut() },
         onDismiss = { confirmSignOut = false },
     )
+    if (finding) FindDialog(onDismiss = { finding = false })
     if (statusMenu) HearthMenu(null, StatusChoices.map { (key, word) ->
         MenuItem(word, checked = me?.status == key) { app.repo.realtime.setStatus(key, me?.statusMessage ?: "") }
     }, onDismiss = { statusMenu = false })
