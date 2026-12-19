@@ -2,6 +2,14 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta1 (19 Dec, test build, not released)
+- Ember becomes the Hearth Live Messenger Android client: every screen is redrawn in the Hearth design (sky-band headers, framed tiles, glossy bubbles, plain settings rows). Skins are gone; the Hearth look is the only look.
+- One Call button: every call is a video call where the camera can be off. Before joining, "Join with camera off" or "Join call". One-to-one calls end when the other person hangs up.
+- Phones on their side use the whole width with one-row headers, and keep words and buttons clear of the camera hole. Sign-in, the pre-call screen and the message menu have their own sideways layouts.
+- DeX and desktop windows: chat list and chat side by side from 840 dp, chat details as a third pane from 1200 dp. Right-click opens menus, and there are keyboard shortcuts (Esc, Ctrl+N, Ctrl+1/2/3, Ctrl+I).
+- Emoji picker sorted into Unicode's own categories (Emoji 18.0), with a category strip.
+- Sticker packs kept on the Hearth server (hearth-server 1.3.0 and later), animated stickers play, stickers stand on their own without a bubble.
+
 ## 1.19.1 (19 Dec)
 - Backups with pictures and files included run every time. Only the first one after Ember started used to run; later ones, the scheduled ones too, waited for it for ever without a word.
 - A picture or file that cannot be saved to one place no longer stops the backup to the other places.
