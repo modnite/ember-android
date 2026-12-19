@@ -88,7 +88,7 @@ fun ShortHomeHeader(
 
 /** A chat on its side: back, small tile, name and status, the lock, and Nudge · Call, in one blue row. */
 @Composable
-fun ShortChatHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit, onNudge: () -> Unit, onCall: () -> Unit) {
+fun ShortChatHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit, onNudge: () -> Unit, onCall: () -> Unit, onMore: (() -> Unit)? = null) {
     val (s0, s1) = sideEdges()
     Row(
         Modifier.fillMaxWidth().skyShort().padding(start = 8.dp + s0, end = 14.dp + s1, top = 6.dp, bottom = 6.dp),
@@ -107,6 +107,7 @@ fun ShortChatHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit
         val words = buildList {
             if (head.showNudge) add("Nudge" to onNudge)
             if (head.canCall) add("Call" to onCall)
+            if (onMore != null) add("More" to onMore)
         }
         Row {
             words.forEachIndexed { i, (w, act) ->
@@ -121,7 +122,7 @@ fun ShortChatHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit
 @Composable
 fun ShortComposer(
     text: String, onText: (String) -> Unit, onSend: () -> Unit, onEmoji: () -> Unit, onSticker: () -> Unit, onAttach: () -> Unit, onMic: () -> Unit,
-    hint: String = "Message",
+    hint: String = "Message", field: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val (s0, s1) = sideEdges()
     Row(
@@ -132,7 +133,8 @@ fun ShortComposer(
         val tb = H.body.copy(fontSize = 12.5.sp, color = H.Section)
         Icon(androidx.compose.material.icons.Icons.Outlined.SentimentSatisfied, "Emoji", tint = H.Section, modifier = Modifier.size(20.dp).clickable(onClick = onEmoji))
         val shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
-        BasicTextField(
+        if (field != null) field(Modifier.weight(1f).heightIn(min = 36.dp).clip(shape).background(Color(0xFFF6FCFF)).border(1.dp, Color(0xFF9CC7DC), shape))
+        else BasicTextField(
             text, onText, textStyle = H.body, cursorBrush = SolidColor(H.Accent), maxLines = 3, modifier = Modifier.weight(1f),
             decorationBox = { inner ->
                 Box(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(shape).background(Color(0xFFF6FCFF)).border(1.dp, Color(0xFF9CC7DC), shape).padding(horizontal = 14.dp, vertical = 8.dp)) {

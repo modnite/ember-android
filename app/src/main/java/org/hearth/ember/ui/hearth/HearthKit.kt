@@ -1,5 +1,8 @@
 package org.hearth.ember.ui.hearth
 
+import androidx.compose.ui.input.pointer.isSecondaryPressed
+import androidx.compose.ui.input.pointer.pointerInput
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -286,3 +289,12 @@ fun NoticeStrip(text: String, action: String? = null, onAction: () -> Unit = {},
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 fun Modifier.hearthClick(onClick: () -> Unit, onLongClick: (() -> Unit)? = null): Modifier =
     if (onLongClick == null) clickable(onClick = onClick) else combinedClickable(onClick = onClick, onLongClick = onLongClick)
+        // With a mouse (DeX, desktop windows) a right-click opens what a long press opens.
+        .pointerInput(onLongClick) {
+            awaitPointerEventScope {
+                while (true) {
+                    val e = awaitPointerEvent(androidx.compose.ui.input.pointer.PointerEventPass.Initial)
+                    if (e.type == androidx.compose.ui.input.pointer.PointerEventType.Press && e.buttons.isSecondaryPressed) onLongClick()
+                }
+            }
+        }

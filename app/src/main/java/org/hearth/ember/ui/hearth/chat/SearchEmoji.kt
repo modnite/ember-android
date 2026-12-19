@@ -87,6 +87,7 @@ private fun highlight(text: String, q: String) = buildAnnotatedString {
 fun EmojiPanel(
     tabs: List<String>, selectedTab: Int, onTab: (Int) -> Unit, search: String, onSearch: (String) -> Unit,
     items: List<String>, onPick: (String) -> Unit, modifier: Modifier = Modifier, searchHint: String = "Search emoji",
+    body: (@Composable () -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
     Column(
@@ -104,6 +105,7 @@ fun EmojiPanel(
                 )
             }
         }
+        if (body != null) { Box(Modifier.weight(1f).fillMaxWidth()) { body() }; return@Column }
         HearthField(search, onSearch, searchHint)
         LazyVerticalGrid(GridCells.Fixed(8), Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(items) { e ->

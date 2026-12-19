@@ -310,7 +310,7 @@ private fun EmberNav(nav: NavHostController) {
             androidx.compose.foundation.layout.BoxWithConstraints(androidx.compose.ui.Modifier.fillMaxSize()) {
                 if (maxWidth >= 1000.dp) {
                     LaunchedEffect(id) { nav.context.ember.selectedRoom.value = id; nav.popBackStack("home", false) }
-                } else ChatScreen(nav, id)
+                } else org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.chat.HearthChatScreen(nav, id) }
             }
         }
         composable("media/{roomId}") { entry -> org.hearth.ember.ui.chat.SharedMediaScreen(nav, entry.arguments?.getString("roomId") ?: "") }

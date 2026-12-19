@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,7 +35,7 @@ data class MenuItem(val label: String, val danger: Boolean = false, val checked:
 private val CardShape = RoundedCornerShape(14.dp)
 
 @Composable
-private fun DialogCard(content: @Composable () -> Unit) {
+private fun DialogCard(content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
     Column(
         Modifier.widthIn(min = 260.dp, max = 400.dp).shadow(12.dp, CardShape).clip(CardShape)
             .background(Color.White).border(1.dp, H.CardLine, CardShape),
@@ -47,7 +48,7 @@ fun HearthMenu(title: String?, items: List<MenuItem>, onDismiss: () -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
         DialogCard {
             if (title != null) Text(title, style = H.bold.copy(color = H.Section), modifier = Modifier.padding(start = 18.dp, end = 18.dp, top = 14.dp, bottom = 6.dp))
-            items.forEach { item ->
+            Column(Modifier.weight(1f, fill = false).verticalScroll(androidx.compose.foundation.rememberScrollState())) { items.forEach { item ->
                 Row(
                     Modifier.fillMaxWidth().clickable { onDismiss(); item.onClick() }.padding(horizontal = 18.dp, vertical = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -55,7 +56,7 @@ fun HearthMenu(title: String?, items: List<MenuItem>, onDismiss: () -> Unit) {
                     Text(item.label, style = H.body.copy(color = if (item.danger) H.Danger else H.Text), modifier = Modifier.weight(1f))
                     if (item.checked) Text("✓", style = H.bold.copy(color = H.Accent))
                 }
-            }
+            } }
             Spacer(Modifier.height(6.dp))
         }
     }
