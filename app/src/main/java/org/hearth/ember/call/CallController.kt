@@ -638,6 +638,7 @@ class CallController(private val app: EmberApp) {
 
     fun hangup() {
         watchJob?.cancel(); watchJob = null
+        lostAt = 0L
         stopMicrophoneMeter()
         fitMode.value = true
         tileFit.clear()
@@ -743,27 +744,102 @@ class CallController(private val app: EmberApp) {
     }
 
     private var watchJob: kotlinx.coroutines.Job? = null
+    @Volatile private var rejoining = false
+    /** When the call last lost its connection; kept across a rejoin so the give-up time counts the whole outage. 0 while fine. */
+    private var lostAt = 0L
+    private var rejoinedAt = 0L
+
+    private fun networkUp(): Boolean = runCatching {
+        val cm = app.getSystemService(android.net.ConnectivityManager::class.java)
+        cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    }.getOrDefault(true)
+
+    /** Bytes received so far on everyone's unmuted microphone (Opus keeps sending small packets even in silence), or null when nobody's is on. */
+    private suspend fun inboundAudioBytes(r: Room): Long? {
+        var total = 0L; var any = false
+        for (p in r.remoteParticipants.values.toList()) {
+            val pub = p.getTrackPublication(Track.Source.MICROPHONE) as? io.livekit.android.room.track.RemoteTrackPublication ?: continue
+            if (pub.muted) continue
+            val track = pub.track as? io.livekit.android.room.track.RemoteAudioTrack ?: continue
+            val report = try { track.getRTCStats() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null } ?: continue
+            any = true
+            total += report.statsMap.values.filter { it.type == "inbound-rtp" }.sumOf { (it.members["bytesReceived"] as? Number)?.toLong() ?: 0L }
+        }
+        return if (any) total else null
+    }
 
     /**
-     * Follows the room's own connection state for the whole call: shows "Reconnecting…" while LiveKit is getting it back (its events alone were
-     * missed after a long outage), and ends the call after [GIVE_UP_MS] without a connection instead of leaving a call that only looks alive.
+     * Watches the call for the whole time it is up. LiveKit's own state alone is not enough: a soft reconnect can stall while the room still says
+     * CONNECTED, so a call also counts as lost when the phone has no network, or when nothing arrives on anyone's microphone for 6 s. While lost
+     * the screen says "Reconnecting…"; if it is still lost 15 s on with the network up, the room is left and joined again with a new token; after
+     * [GIVE_UP_MS] the call ends.
      */
     private fun watchConnection() {
         val r = room ?: return
         watchJob?.cancel()
         watchJob = app.scope.launch {
-            var lostAt = 0L
+            var lastBytes = -1L; var bytesSince = 0L
             while (isActive && room === r && _state.value.phase == Phase.Connected) {
-                val ok = r.state == Room.State.CONNECTED
                 val now = android.os.SystemClock.elapsedRealtime()
+                val bytes = inboundAudioBytes(r)
+                val silentWire = if (bytes == null) { lastBytes = -1L; false } else {
+                    if (bytes != lastBytes) { lastBytes = bytes; bytesSince = now }
+                    now - bytesSince >= 6_000
+                }
+                val net = networkUp()
+                val ok = r.state == Room.State.CONNECTED && net && !silentWire
                 if (ok) {
                     if (lostAt != 0L) { lostAt = 0L; _state.update { it.copy(reconnecting = false) }; endIfAlone(r) }
                 } else {
-                    if (lostAt == 0L) { lostAt = now; _state.update { it.copy(reconnecting = true) } }
-                    else if (now - lostAt > GIVE_UP_MS) { hangup(); break }
+                    if (lostAt == 0L) { lostAt = now; _state.update { it.copy(reconnecting = true) }; Log.w("Call", "connection lost: state=${r.state} net=$net silent=$silentWire") }
+                    when {
+                        now - lostAt > GIVE_UP_MS -> { Log.w("Call", "giving up after ${GIVE_UP_MS / 1000} s"); hangup(); return@launch }
+                        net && now - lostAt > 15_000 && now - rejoinedAt > 15_000 -> { rejoin("lost for ${(now - lostAt) / 1000} s with the network up"); return@launch }
+                    }
                 }
                 delay(1000)
             }
+        }
+    }
+
+    /** Leaves the stuck room and joins the same call again with a fresh token, keeping the microphone and camera as they were. */
+    private fun rejoin(reason: String) {
+        if (rejoining) return
+        val roomId = _state.value.roomId ?: return
+        val wasCam = _state.value.camOn
+        rejoining = true
+        rejoinedAt = android.os.SystemClock.elapsedRealtime()
+        Log.w("Call", "rejoin: $reason")
+        app.scope.launch {
+            try {
+                receiveJob?.cancel(); receiveJob = null
+                stopMicrophoneMeter(); receiveHealth.clear(); repairing.clear()
+                stopCamera()
+                job?.cancel()
+                val old = room
+                room = null
+                runCatching { old?.disconnect() }; runCatching { old?.release() }
+                _state.update { it.copy(reconnecting = true, camOn = wasCam) }
+                val token = app.api.callToken(roomId, app.store.deviceId)
+                val r = ensureRoom()
+                keyProvider?.let { provider ->
+                    val key = app.e2ee.mediaKey(roomId) ?: error("The call's key is not available.")
+                    provider.setSharedKey(android.util.Base64.encodeToString(key, android.util.Base64.NO_WRAP))
+                }
+                r.connect(token.url, token.token)
+                if (_state.value.micOn) r.localParticipant.setMicrophoneEnabled(true)
+                if (wasCam) { startCamera(); publishCamera() }
+                app.realtime.joinCall(roomId)
+                _state.update { it.copy(reconnecting = false) }
+                routeApplied = false
+                refreshOutputs(); applyDefaultRoute()
+                rebuild()
+                watchConnection()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                Log.w("Call", "rejoin failed", e)
+                hangup()
+            } finally { rejoining = false }
         }
     }
 
@@ -884,7 +960,7 @@ class CallController(private val app: EmberApp) {
     }
 
     companion object {
-        private const val GIVE_UP_MS = 45_000L
+        private const val GIVE_UP_MS = 60_000L
         const val ACTION_MUTE = "org.hearth.ember.CALL_MUTE"
         const val ACTION_HANGUP = "org.hearth.ember.CALL_HANGUP"
     }
