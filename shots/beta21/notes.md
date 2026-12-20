@@ -17,11 +17,12 @@ No freezes, no crashes. "Sound" was not listened to.
 ## Still off: leftover banner after a rejoin
 23:29:14 Alice left, 23:29:17 the call ended in the app. The chat said "In a call: Alice" / "Join" at 23:29:19 (Alice had already gone), then "In a call: You" / "Switch" from 23:29:22. It was still there at 23:30:13 and gone at 23:30:24, so 56 to 67 s after the call ended. The network was fine throughout.
 
-Likely cause, from reading the code, not proven with a log: the chat websocket was still waiting to reconnect after the outage (`Realtime.lost()` waits up to 30 s between tries).
-- `Realtime.send()` drops a frame when there is no socket, so `call.leave` was lost. `call.join` in `rejoin()` can be lost the same way.
+Likely cause, from reading the code, not proven with a log: after the outage the app was not yet back on the chat websocket. It was either waiting between tries (`Realtime.lost()`, up to 30 s) or still treating the dead socket as open (pings go out every 25 s).
+- `call.leave` was then lost: `Realtime.send()` drops a frame when there is no socket, and a dead socket delivers nothing. `call.join` in `rejoin()` can be lost the same way.
 - `forgetMeInCall` worked, but the `ready` frame on reconnect then replaced the list with the server's, which still had the app in the call.
+- `Repository.onNetworkAvailable()` is meant to reconnect at once when the network returns, but nothing in the app calls it. `Realtime.nudge()`, which it uses, also does nothing while `_connected` is still true, so a dead socket would be left alone.
 
-Suggestion: call `realtime.nudge()` as soon as the network is back (or at the start of `rejoin()`), and after `ready` send `call.leave` again for a call that was left while offline.
+Suggestion: call `onNetworkAvailable()` from a network callback (or at the start of `rejoin()`), have it replace the socket even if it looks connected after an outage, and after `ready` send `call.leave` again for a call that was left while offline.
 
 ## 10 s cut compared with beta20
 In beta21 the app left and rejoined the LiveKit room in all three runs, and both pictures were blank during the cut. Beta20 on the same emulator did the same in two of three runs, and resumed without leaving in the third (picture after 4 s). So this varies from run to run and is not shown to be new in beta21.
