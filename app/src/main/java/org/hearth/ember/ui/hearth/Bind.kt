@@ -74,7 +74,7 @@ fun previewOf(
     textOf: (String) -> String? = { it },
 ): Pair<String, PreviewKind> {
     if (typingNames.isNotEmpty()) return (if (room.isDm) "typing…" else typingNames.first() + " is typing…") to PreviewKind.Typing
-    if (inCall) return "In a call · tap to join" to PreviewKind.InCall
+    if (inCall) return "In a call" to PreviewKind.InCall
     val last: Message = room.lastMessage ?: return "No messages yet" to PreviewKind.Text
     val who = when {
         last.userId == meId -> "You: "

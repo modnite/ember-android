@@ -785,7 +785,8 @@ private fun PipContent(controller: CallController, state: CallState, others: Lis
 fun CallMini(controller: CallController, state: CallState, modifier: Modifier = Modifier, onOpen: () -> Unit) {
     val others = state.people.filter { !it.isLocal }
     val active = rememberFocus(others, needCamera = false)
-    val person = others.firstOrNull { it.screen != null } ?: active ?: state.people.firstOrNull()
+    // Only ever someone else: with nobody else in yet, the call's own name and picture, never your own face over their name.
+    val person = others.firstOrNull { it.screen != null } ?: active ?: others.firstOrNull()
     val now by produceNow()
     BoxWithConstraints(modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).padding(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 76.dp)) {
         val tileW = 168.dp.coerceAtMost(maxWidth)
@@ -815,8 +816,12 @@ fun CallMini(controller: CallController, state: CallState, modifier: Modifier = 
             val track = person?.screen ?: person?.camera?.takeIf { person.camOn }
             if (track != null) key(track) { VideoView(controller.room, track, Modifier.fillMaxSize(), fill = false) }
             else {
-                val user = LocalContext.current.ember.repo.users.collectAsState().value[person?.userId]
-                Avatar(person?.name ?: state.title, user?.avatar, user?.let { parseColor(it.avatarColor) } ?: Color.Gray, 56.dp)
+                val app = LocalContext.current.ember
+                val user = app.repo.users.collectAsState().value[person?.userId]
+                // The same framed tile and single letter as everywhere else in Hearth.
+                org.hearth.ember.ui.hearth.FramedTile(64.dp, online = false) {
+                    org.hearth.ember.ui.hearth.home.PictureFill(org.hearth.ember.ui.hearth.pictureOf(user, app.store.server, person?.name ?: state.title))
+                }
             }
         }
     }

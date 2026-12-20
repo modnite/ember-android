@@ -2,6 +2,11 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta14 (20 Dec, test build, not released)
+- Fixed: the app froze when your connection to a video call dropped with your camera on (the camera was stopped twice and the second stop waited forever).
+- The floating call card shows the other person's framed picture with one letter, and never your own picture.
+- A chat in a call just says "In a call"; call times read 1:55 everywhere.
+
 ## 1.20.0-beta13 (20 Dec, test build, not released)
 - Send to asks before sending, so a wrong tap can't send to the wrong chat.
 - Shared in this chat switches with Hearth chips instead of the tall tab box.
