@@ -654,12 +654,18 @@ class CallController(private val app: EmberApp) {
         heartbeat?.cancel()
         stopBattery()
         telecom.end()
-        if (roomId != null && (s.phase == Phase.Connected || s.phase == Phase.Connecting)) { app.realtime.leaveCall(roomId); app.repo.forgetMeInCall(roomId) }
+        val leaving = roomId != null && (s.phase == Phase.Connected || s.phase == Phase.Connecting)
         stopCamera()
         job?.cancel()
         runCatching { room?.disconnect() }
         runCatching { room?.release() }
         room = null
+        // Tell the chat server only once the media room is left: it ends the call for everyone as soon as that room is empty, but if it still
+        // sees me there it waits 20 s before looking again. A second word 1.5 s later covers LiveKit finishing the leave in the background.
+        if (leaving && roomId != null) {
+            app.realtime.leaveCall(roomId); app.repo.forgetMeInCall(roomId)
+            app.scope.launch { delay(1500); if (_state.value.roomId != roomId) app.realtime.leaveCall(roomId) }
+        }
         keyProvider = null
         routeApplied = false
         projectionWanted = false
