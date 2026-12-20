@@ -241,7 +241,7 @@ fun Composer(
 ) {
     Column(
         Modifier.fillMaxWidth().background(H.composer).drawBehind { drawLine(H.Line, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
-            .then(if (bottomInset) Modifier.navigationBarsPadding() else Modifier).padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
+            .then(if (bottomInset) Modifier.navigationBarsPadding() else Modifier).padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 4.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         if (replying != null) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -262,11 +262,15 @@ fun Composer(
                 }
             },
         )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
             val tb = H.body.copy(fontSize = 12.5.sp, color = H.Section)
-            Icon(androidx.compose.material.icons.Icons.Outlined.SentimentSatisfied, "Emoji", tint = H.Section, modifier = Modifier.size(20.dp).clickable(onClick = onEmoji))
-            Text("＋ Attach", style = tb, modifier = Modifier.clickable(onClick = onAttach))
-            Text("Mic", style = tb, modifier = Modifier.clickable(onClick = onMic))
+            // Each button takes taps from a 36 dp tall area reaching 8 dp to each side of its icon or word, so a finger doesn't miss it.
+            val hit = Modifier.heightIn(min = 36.dp)
+            Box(hit.clickable(onClick = onEmoji).padding(end = 8.dp), contentAlignment = Alignment.Center) {
+                Icon(androidx.compose.material.icons.Icons.Outlined.SentimentSatisfied, "Emoji", tint = H.Section, modifier = Modifier.size(20.dp))
+            }
+            Box(hit.clickable(onClick = onAttach).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) { Text("＋ Attach", style = tb) }
+            Box(hit.clickable(onClick = onMic).padding(horizontal = 8.dp), contentAlignment = Alignment.Center) { Text("Mic", style = tb) }
             Spacer(Modifier.weight(1f))
             val pill = RoundedCornerShape(15.dp)
             Text(

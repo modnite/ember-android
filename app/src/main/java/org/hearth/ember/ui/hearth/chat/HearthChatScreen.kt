@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -658,7 +659,11 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
 
             notice?.let { Box(Modifier.padding(start = sideEdges().first, end = sideEdges().second)) { NoticeStrip(it, onClose = { notice = null }) } }
 
-            val panelHeight = keyboardDp.coerceAtMost(viewportHeight.value * 0.55f).coerceAtLeast(if (short) 190f else 260f).dp
+            // Both drawers share one height, tall enough to show the whole attach drawer without scrolling (che, Dec 20).
+            // Only a window too short for that (a phone on its side) caps it and lets the drawer scroll.
+            val navBottom = with(LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(this).toDp() }
+            val panelHeight = maxOf(keyboardDp, (AttachDrawerHeight + navBottom).value)
+                .coerceAtMost(viewportHeight.value * (if (short) 0.55f else 0.7f)).coerceAtLeast(if (short) 190f else 260f).dp
             when {
                 reactFor != null && panel -> Unit
                 room?.encrypted == true && e2eeStatus != org.hearth.ember.data.E2eeStatus.Ready -> EncryptionGate(e2eeStatus) { create ->
@@ -716,7 +721,7 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
             ) { kind ->
               when (kind) {
                 1 -> DrawerPanel(
-                    height = panelHeight, tab = panelTab, onTab = { panelTab = it }, reacting = reactFor != null,
+                    height = panelHeight - navBottom, tab = panelTab, onTab = { panelTab = it }, reacting = reactFor != null,
                     onEmoji = { e ->
                         val target = reactFor
                         if (target != null) { reactFor = null; panel = false; scope.launch { runCatching { reactWith(target, e) } } }

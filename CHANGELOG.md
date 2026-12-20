@@ -2,6 +2,10 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.1 (20 Dec, test build)
+- The attach drawer is tall enough to show everything without scrolling, and the emoji, GIF and sticker drawer opens at the same height.
+- The emoji, Attach and Mic buttons under the message box take taps from a bigger area, so a finger doesn't miss them.
+
 ## 1.20.0 (20 Dec)
 Ember becomes the Hearth Live Messenger Android client. Everything from the 1.20.0 test builds:
 - Every screen redrawn in the Hearth design: sky-band headers, framed tiles, glossy bubbles, plain settings rows, one set of Hearth buttons, fields, switches, dialogs and drawers throughout. Skins are gone. New app icon (the hearth).

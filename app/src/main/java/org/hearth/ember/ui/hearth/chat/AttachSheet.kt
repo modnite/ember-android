@@ -43,6 +43,9 @@ enum class AttachKind(val label: String, val icon: ImageVector) {
     }
 }
 
+/** The attach drawer's full height without the navigation bar; ChatSheetsShotTest checks that it still fits. */
+val AttachDrawerHeight = 356.dp
+
 @Immutable
 data class SendPreview(val hd: Boolean, val caption: String)
 
