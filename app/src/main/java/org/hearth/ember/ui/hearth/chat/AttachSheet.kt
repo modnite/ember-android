@@ -1,5 +1,8 @@
 package org.hearth.ember.ui.hearth.chat
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.heightIn
 import org.hearth.ember.ui.hearth.drawerBed
 import org.hearth.ember.ui.hearth.drawerSheet
 import androidx.compose.ui.draw.clipToBounds
@@ -42,45 +45,50 @@ data class SendPreview(val hd: Boolean, val caption: String)
 @Composable
 fun AttachDrawer(
     preview: SendPreview, onPick: (AttachKind) -> Unit, onQuality: (Boolean) -> Unit, onCaption: (String) -> Unit, onDismiss: () -> Unit,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier, maxHeight: androidx.compose.ui.unit.Dp = androidx.compose.ui.unit.Dp.Infinity,
 ) {
     // The drawer follows the finger: drag it down to close it, let go early and it springs back.
     val drag = rememberSheetDrag(onDismiss)
     Box(modifier.fillMaxWidth().drawerBed().clipToBounds()) {
         Column(
-            Modifier.fillMaxWidth().sheetOffset(drag).sheetHandle(drag).drawerSheet()
+            Modifier.fillMaxWidth().heightIn(max = maxHeight).sheetOffset(drag).drawerSheet()
                 .navigationBarsPadding().padding(start = 16.dp + sideEdges().first, end = 16.dp + sideEdges().second, top = 14.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            // The same top as the emoji, GIF and sticker drawer: grabber, then the title underlined in the accent like a picked tab.
-            Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(H.SwitchOff))
-            Text(
-                "Attach", style = H.bold.copy(color = H.Section),
-                modifier = Modifier.drawBehind { drawLine(H.Accent, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height), 2.dp.toPx()) },
-            )
-            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                AttachKind.entries.chunked(4).forEach { rowKinds ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        rowKinds.forEach { k ->
-                            Column(Modifier.weight(1f).clickable { onPick(k) }, horizontalAlignment = Alignment.CenterHorizontally) {
-                                Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(H.ChipFill), contentAlignment = Alignment.Center) {
-                                    Icon(k.icon, null, tint = H.Accent, modifier = Modifier.size(26.dp))
+            Column(Modifier.fillMaxWidth().sheetHandle(drag), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                // The same top as the emoji, GIF and sticker drawer: grabber, then the title underlined in the accent like a picked tab.
+                Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(H.SwitchOff))
+                Text(
+                    "Attach", style = H.bold.copy(color = H.Section),
+                    modifier = Modifier.drawBehind { drawLine(H.Accent, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height), 2.dp.toPx()) },
+                )
+            }
+            // In landscape the drawer can be shorter than its buttons: the part under the title scrolls.
+            Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                    AttachKind.entries.chunked(4).forEach { rowKinds ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                            rowKinds.forEach { k ->
+                                Column(Modifier.weight(1f).clickable { onPick(k) }, horizontalAlignment = Alignment.CenterHorizontally) {
+                                    Box(Modifier.size(52.dp).clip(RoundedCornerShape(16.dp)).background(H.ChipFill), contentAlignment = Alignment.Center) {
+                                        Icon(k.icon, null, tint = H.Accent, modifier = Modifier.size(26.dp))
+                                    }
+                                    Text(k.label, style = H.body.copy(fontSize = 12.sp, lineHeight = 16.sp), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
                                 }
-                                Text(k.label, style = H.body.copy(fontSize = 12.sp, lineHeight = 16.sp), textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp))
                             }
                         }
                     }
                 }
-            }
-            HearthCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Preview before sending", style = H.bold.copy(color = H.Section), modifier = Modifier.weight(1f))
+                HearthCard {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Preview before sending", style = H.bold.copy(color = H.Section), modifier = Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        PillButton("HD", if (preview.hd) ButtonKind.Primary else ButtonKind.Plain) { onQuality(true) }
+                        PillButton("Standard", if (preview.hd) ButtonKind.Plain else ButtonKind.Primary) { onQuality(false) }
+                    }
+                    HearthField(preview.caption, onCaption, "Add a caption…")
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PillButton("HD", if (preview.hd) ButtonKind.Primary else ButtonKind.Plain) { onQuality(true) }
-                    PillButton("Standard", if (preview.hd) ButtonKind.Plain else ButtonKind.Primary) { onQuality(false) }
-                }
-                HearthField(preview.caption, onCaption, "Add a caption…")
             }
         }
     }

@@ -2,6 +2,11 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta9 (20 Dec, test build, not released)
+- Drawers move smoothly: opening grows the drawer up from the message box, switching between attach, emoji, GIFs and stickers cross-fades while the height eases to the new drawer, and tabs slide in from their side.
+- Everything above the message box dims while a drawer is open; a tap there closes it.
+- Landscape: the pinned strip steps aside while a drawer is open, and the attach drawer scrolls when it is shorter than its buttons.
+
 ## 1.20.0-beta8 (20 Dec, test build, not released)
 - Dragging a drawer down brings the message box down with it, with no gap opening between them.
 - The sticker drawer shows the drawer's own gradient behind the stickers, not a white box, and empty Recent and Favourites say so.

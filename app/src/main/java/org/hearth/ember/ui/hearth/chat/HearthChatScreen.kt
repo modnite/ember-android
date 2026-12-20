@@ -1,5 +1,15 @@
 package org.hearth.ember.ui.hearth.chat
 
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.AnimatedContent
 import org.hearth.ember.ui.back
 import org.hearth.ember.ui.hearth.sky
 import org.hearth.ember.ui.hearth.drawerBed
@@ -226,6 +236,9 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
     var panel by remember { mutableStateOf(false) }
     var panelTab by remember { mutableStateOf(0) }
     var attachOpen by remember { mutableStateOf(false) }
+    val drawerKind = if (attachOpen) 2 else if (panel) 1 else 0
+    val drawerOpen = drawerKind != 0
+    val dim by androidx.compose.animation.core.animateFloatAsState(if (drawerOpen) 1f else 0f, tween(220), label = "dim")
     var attachHd by remember(hdByDefault) { mutableStateOf(hdByDefault) }
     var attachCaption by remember(roomId) { mutableStateOf("") }
     var moreMenu by remember { mutableStateOf(false) }
@@ -525,10 +538,6 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                         })
                     },
                 )
-                // A tap above an open emoji, GIF or sticker drawer closes it, as a tap outside the attach sheet does.
-                if (panel || attachOpen) Box(
-                    Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { panel = false; reactFor = null; attachOpen = false } },
-                )
                 if (uploading) UploadStrip(uploadDone, uploadTotal, Modifier.align(Alignment.TopCenter))
                 if (!atBottom && lines.isNotEmpty()) Box(
                     Modifier.align(Alignment.BottomEnd).padding(end = 14.dp + sideEdges().second, bottom = 12.dp).size(38.dp).clip(CircleShape)
@@ -613,28 +622,38 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                     behind = { TranscriptArea(Modifier.fillMaxSize()) },
                 )
             } else {
-                if (head != null) {
-                    val onBack: (() -> Unit)? = if (embedded) null else ({ nav.back(); Unit })
-                    if (short) ShortChatHeader(head, onBack, onDetails = onDetails ?: { nav.navigate("room/$roomId") }, onNudge = sendNudge, onCall = { call() }, onMore = { moreMenu = true })
-                    else ConversationHeader(head, onBack, onDetails = onDetails ?: { nav.navigate("room/$roomId") }, onNudge = sendNudge, onCall = { call() }, onMore = { moreMenu = true })
-                } else Box(Modifier.fillMaxWidth().height(if (short) 44.dp else if (org.hearth.ember.ui.hearth.HearthLook.compact) 76.dp else 118.dp).then(Modifier.sky()))
+                // Everything above the message box dims while a drawer is open (che, Dec 20); a tap on it closes the drawer.
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                Column(Modifier.fillMaxSize()) {
+                    if (head != null) {
+                        val onBack: (() -> Unit)? = if (embedded) null else ({ nav.back(); Unit })
+                        if (short) ShortChatHeader(head, onBack, onDetails = onDetails ?: { nav.navigate("room/$roomId") }, onNudge = sendNudge, onCall = { call() }, onMore = { moreMenu = true })
+                        else ConversationHeader(head, onBack, onDetails = onDetails ?: { nav.navigate("room/$roomId") }, onNudge = sendNudge, onCall = { call() }, onMore = { moreMenu = true })
+                    } else Box(Modifier.fillMaxWidth().height(if (short) 44.dp else if (org.hearth.ember.ui.hearth.HearthLook.compact) 76.dp else 118.dp).then(Modifier.sky()))
 
-                calls[roomId]?.takeIf { !inCallHere }?.let { c ->
-                    val mineElsewhere = meId.isNotEmpty() && meId in c.participants
-                    val names = c.participants.map { id -> if (id == meId) "You" else users[id]?.displayName ?: "Someone" }
-                    val text = when {
-                        c.ringing && c.startedBy.substringBefore(':') == meId -> "Ringing…"
-                        c.ringing -> "${c.startedByName} is calling"
-                        c.participants.isEmpty() -> "Call ended"
-                        else -> "In a call: " + names.take(3).joinToString(", ") + (if (names.size > 3) " +${names.size - 3}" else "")
+                    calls[roomId]?.takeIf { !inCallHere }?.let { c ->
+                        val mineElsewhere = meId.isNotEmpty() && meId in c.participants
+                        val names = c.participants.map { id -> if (id == meId) "You" else users[id]?.displayName ?: "Someone" }
+                        val text = when {
+                            c.ringing && c.startedBy.substringBefore(':') == meId -> "Ringing…"
+                            c.ringing -> "${c.startedByName} is calling"
+                            c.participants.isEmpty() -> "Call ended"
+                            else -> "In a call: " + names.take(3).joinToString(", ") + (if (names.size > 3) " +${names.size - 3}" else "")
+                        }
+                        Box(Modifier.padding(top = 6.dp, start = sideEdges().first, end = sideEdges().second)) { NoticeStrip(text, if (mineElsewhere) "Switch" else "Join", onAction = { call() }) }
                     }
-                    Box(Modifier.padding(top = 6.dp, start = sideEdges().first, end = sideEdges().second)) { NoticeStrip(text, if (mineElsewhere) "Switch" else "Join", onAction = { call() }) }
+                    // In landscape an open drawer needs every line it can get: the pinned strip steps aside.
+                    room?.pinned?.lastOrNull()?.takeIf { it.id != pinnedHidden && !(short && drawerOpen) }?.let { p ->
+                        val text = if (p.body.isBlank()) "Attachment" else app.repo.textOf(roomId, p.body)?.replace('\n', ' ') ?: "Encrypted message"
+                        Box(Modifier.padding(top = 6.dp, start = sideEdges().first, end = sideEdges().second)) { NoticeStrip("📌 $text", "Show", onAction = { jumpTo(p.id) }, onClose = { pinnedHidden = p.id }) }
+                    }
+                    TranscriptArea(Modifier.weight(1f))
                 }
-                room?.pinned?.lastOrNull()?.takeIf { it.id != pinnedHidden }?.let { p ->
-                    val text = if (p.body.isBlank()) "Attachment" else app.repo.textOf(roomId, p.body)?.replace('\n', ' ') ?: "Encrypted message"
-                    Box(Modifier.padding(top = 6.dp, start = sideEdges().first, end = sideEdges().second)) { NoticeStrip("📌 $text", "Show", onAction = { jumpTo(p.id) }, onClose = { pinnedHidden = p.id }) }
+                if (dim > 0f) Box(
+                    Modifier.matchParentSize().graphicsLayer { alpha = dim }.background(H.Scrim)
+                        .pointerInput(Unit) { detectTapGestures { panel = false; reactFor = null; attachOpen = false } },
+                )
                 }
-                TranscriptArea(Modifier.weight(1f))
             }
 
             notice?.let { Box(Modifier.padding(start = sideEdges().first, end = sideEdges().second)) { NoticeStrip(it, onClose = { notice = null }) } }
@@ -682,36 +701,53 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                     }
                 }
             }
-            if (panel) DrawerPanel(
-                height = panelHeight, tab = panelTab, onTab = { panelTab = it }, reacting = reactFor != null,
-                onEmoji = { e ->
-                    val target = reactFor
-                    if (target != null) { reactFor = null; panel = false; scope.launch { runCatching { reactWith(target, e) } } }
-                    else draft += e
+            // One drawer place: opening grows it up from the message box, switching cross-fades while the height eases to the new
+            // drawer's, closing shrinks it away. Nothing jumps (che, Dec 20).
+            AnimatedContent(
+                targetState = drawerKind, label = "drawer",
+                transitionSpec = {
+                    val size = SizeTransform(clip = true) { _, _ -> spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow) }
+                    when {
+                        initialState == 0 -> (fadeIn(tween(160)) + slideInVertically(spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)) { it / 3 }) togetherWith fadeOut(tween(1))
+                        targetState == 0 -> fadeIn(tween(1)) togetherWith (fadeOut(tween(160)) + slideOutVertically(tween(220)) { it / 3 })
+                        else -> fadeIn(tween(220, delayMillis = 70)) togetherWith fadeOut(tween(120))
+                    } using size
                 },
-                onSticker = { sendFavourite(it, "image/webp") }, onGif = { sendFavourite(it, "image/gif") },
-                onServerSticker = { sendServerSticker(it) },
-                onOnline = { item, kind -> sendOnline(item, kind) }, onBytes = { b, n, m -> sendReady(b, n, m) },
-                onSettings = { panel = false; nav.navigate("settings/online") },
-                onClose = { panel = false; reactFor = null },
-            )
-            if (attachOpen) AttachDrawer(
-                SendPreview(attachHd, attachCaption),
-                onPick = { k ->
-                    attachOpen = false
-                    when (k) {
-                        AttachKind.Photos -> pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
-                        AttachKind.Camera -> capture(false)
-                        AttachKind.Video -> capture(true)
-                        AttachKind.File -> pickFile.launch(arrayOf("*/*"))
-                        AttachKind.Voice -> record()
-                        AttachKind.Nudge -> sendNudge()
-                        AttachKind.Gifs -> openPanelOn(1)
-                        AttachKind.Stickers -> openPanelOn(2)
-                    }
-                },
-                onQuality = { attachHd = it }, onCaption = { attachCaption = it }, onDismiss = { attachOpen = false },
+            ) { kind ->
+              when (kind) {
+                1 -> DrawerPanel(
+                    height = panelHeight, tab = panelTab, onTab = { panelTab = it }, reacting = reactFor != null,
+                    onEmoji = { e ->
+                        val target = reactFor
+                        if (target != null) { reactFor = null; panel = false; scope.launch { runCatching { reactWith(target, e) } } }
+                        else draft += e
+                    },
+                    onSticker = { sendFavourite(it, "image/webp") }, onGif = { sendFavourite(it, "image/gif") },
+                    onServerSticker = { sendServerSticker(it) },
+                    onOnline = { item, kind -> sendOnline(item, kind) }, onBytes = { b, n, m -> sendReady(b, n, m) },
+                    onSettings = { panel = false; nav.navigate("settings/online") },
+                    onClose = { panel = false; reactFor = null },
                 )
+                2 -> AttachDrawer(
+                    SendPreview(attachHd, attachCaption),
+                    onPick = { k ->
+                        attachOpen = false
+                        when (k) {
+                            AttachKind.Photos -> pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                            AttachKind.Camera -> capture(false)
+                            AttachKind.Video -> capture(true)
+                            AttachKind.File -> pickFile.launch(arrayOf("*/*"))
+                            AttachKind.Voice -> record()
+                            AttachKind.Nudge -> sendNudge()
+                            AttachKind.Gifs -> openPanelOn(1)
+                            AttachKind.Stickers -> openPanelOn(2)
+                        }
+                    },
+                    onQuality = { attachHd = it }, onCaption = { attachCaption = it }, onDismiss = { attachOpen = false }, maxHeight = panelHeight,
+                    )
+                else -> Box(Modifier.fillMaxWidth())
+              }
+            }
         }
 
     }
@@ -1249,10 +1285,12 @@ private fun DrawerPanel(
         EmojiPanel(
             tabs, current, onTab, query, { query = it }, items, pick, modifier = Modifier.sheetOffset(drag).height(height), sections = sections,
             handle = Modifier.sheetHandle(drag),
-            body = when (current) {
-                1 -> ({ MediaPicker(MediaKind.Gif, onGif, { onOnline(it, MediaKind.Gif) }, onBytes, onSettings, height - 60.dp) })
-                2 -> ({ org.hearth.ember.ui.chat.StickerPicker(onServerSticker, { onOnline(it, MediaKind.Sticker) }, onBytes, onSticker, onSettings, height - 60.dp) })
-                else -> null
+            bodyFor = { t ->
+                when (if (reacting) 0 else t) {
+                    1 -> ({ MediaPicker(MediaKind.Gif, onGif, { onOnline(it, MediaKind.Gif) }, onBytes, onSettings, height - 60.dp) })
+                    2 -> ({ org.hearth.ember.ui.chat.StickerPicker(onServerSticker, { onOnline(it, MediaKind.Sticker) }, onBytes, onSticker, onSettings, height - 60.dp) })
+                    else -> null
+                }
             },
         )
     }

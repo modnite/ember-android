@@ -354,14 +354,9 @@ class SheetDrag internal constructor(
 @Composable
 fun rememberSheetDrag(onDismiss: () -> Unit): SheetDrag {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val start = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp.dp.toPx() }
     val latest = androidx.compose.runtime.rememberUpdatedState(onDismiss)
-    val drag = remember { SheetDrag(androidx.compose.animation.core.Animatable(start), scope) { latest.value() } }
-    // Slide in from below on opening.
-    androidx.compose.runtime.LaunchedEffect(Unit) {
-        drag.offset.animateTo(0f, androidx.compose.animation.core.spring(dampingRatio = 0.9f, stiffness = 600f))
-    }
-    return drag
+    // Opening is animated by the chat's drawer place (it grows the drawer up from the message box), so the drag starts at rest.
+    return remember { SheetDrag(androidx.compose.animation.core.Animatable(0f), scope) { latest.value() } }
 }
 
 /** Moves with [drag]. [handle] (the whole drawer, or only its top when the rest scrolls) takes the drag. */

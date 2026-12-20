@@ -1,5 +1,12 @@
 package org.hearth.ember.ui.hearth.chat
 
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.AnimatedContent
 import org.hearth.ember.ui.hearth.sideEdges
 
 import androidx.compose.foundation.background
@@ -97,6 +104,8 @@ fun EmojiPanel(
     tabs: List<String>, selectedTab: Int, onTab: (Int) -> Unit, search: String, onSearch: (String) -> Unit,
     items: List<String>, onPick: (String) -> Unit, modifier: Modifier = Modifier, searchHint: String = "Search emoji",
     body: (@Composable () -> Unit)? = null,
+    /** The body for each tab (null = the emoji grid), so a tab sliding out keeps showing its own content. */
+    bodyFor: ((Int) -> (@Composable () -> Unit)?)? = null,
     /** The Unicode emoji groups (recents first), shown with a category strip while nothing is searched. */
     sections: List<EmojiSection>? = null,
     /** The section the grid opens at. */
@@ -123,40 +132,53 @@ fun EmojiPanel(
             }
         }
         }
-        if (body != null) { Box(Modifier.weight(1f).fillMaxWidth()) { body() }; return@Column }
-        HearthField(search, onSearch, searchHint)
-        val cell: @Composable (String) -> Unit = { e ->
-            Box(Modifier.aspectRatio(1f).clickable { onPick(e) }, contentAlignment = Alignment.Center) {
-                Text(e, style = H.body.copy(fontSize = 24.sp, lineHeight = 28.sp), textAlign = TextAlign.Center)
-            }
-        }
-        val shown = sections?.filter { it.items.isNotEmpty() }
-        if (search.isNotEmpty() || shown.isNullOrEmpty()) {
-            LazyVerticalGrid(GridCells.Adaptive(34.dp), Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items(items) { cell(it) }
-            }
-            return@Column
-        }
-        // Where each section's header sits in the grid, so a tap on the strip scrolls there.
-        val starts = remember(shown) { var i = 0; shown.map { sec -> i.also { i += 1 + sec.items.size } } }
-        val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState(starts.getOrElse(startSection) { 0 })
-        val scope = rememberCoroutineScope()
-        val at by remember(starts) { derivedStateOf { starts.indexOfLast { it <= grid.firstVisibleItemIndex }.coerceAtLeast(0) } }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            shown.forEachIndexed { i, sec ->
-                Box(
-                    Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).then(if (i == at) Modifier.background(H.Sky3) else Modifier)
-                        .clickable { scope.launch { grid.scrollToItem(starts[i]) } },
-                    contentAlignment = Alignment.Center,
-                ) { Text(sec.icon, style = H.body.copy(fontSize = 19.sp, lineHeight = 22.sp)) }
-            }
-        }
-        LazyVerticalGrid(GridCells.Adaptive(34.dp), Modifier.weight(1f), state = grid, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            shown.forEach { sec ->
-                item(key = "h:" + sec.name, span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
-                    Text(sec.name, style = H.bold.copy(fontSize = 13.sp, color = H.Section), modifier = Modifier.padding(top = 6.dp))
+        // Switching tabs slides the new one in from the side it sits on and fades the old one out, instead of a hard cut.
+        AnimatedContent(
+            targetState = selectedTab, modifier = Modifier.weight(1f).fillMaxWidth(), label = "drawer tab",
+            transitionSpec = {
+                val dir = if (targetState > initialState) 1 else -1
+                (slideInHorizontally(tween(240)) { dir * it / 6 } + fadeIn(tween(200, delayMillis = 40))) togetherWith
+                    (slideOutHorizontally(tween(200)) { -dir * it / 6 } + fadeOut(tween(120)))
+            },
+        ) { t ->
+            val tabBody = if (bodyFor != null) bodyFor(t) else if (t == selectedTab) body else null
+            if (tabBody != null) Box(Modifier.fillMaxSize()) { tabBody() }
+            else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                HearthField(search, onSearch, searchHint)
+                val cell: @Composable (String) -> Unit = { e ->
+                    Box(Modifier.aspectRatio(1f).clickable { onPick(e) }, contentAlignment = Alignment.Center) {
+                        Text(e, style = H.body.copy(fontSize = 24.sp, lineHeight = 28.sp), textAlign = TextAlign.Center)
+                    }
                 }
-                items(sec.items, key = { sec.name + it }) { cell(it) }
+                val shown = sections?.filter { it.items.isNotEmpty() }
+                if (search.isNotEmpty() || shown.isNullOrEmpty()) {
+                    LazyVerticalGrid(GridCells.Adaptive(34.dp), Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(items) { cell(it) }
+                    }
+                    return@Column
+                }
+                // Where each section's header sits in the grid, so a tap on the strip scrolls there.
+                val starts = remember(shown) { var i = 0; shown.map { sec -> i.also { i += 1 + sec.items.size } } }
+                val grid = androidx.compose.foundation.lazy.grid.rememberLazyGridState(starts.getOrElse(startSection) { 0 })
+                val scope = rememberCoroutineScope()
+                val at by remember(starts) { derivedStateOf { starts.indexOfLast { it <= grid.firstVisibleItemIndex }.coerceAtLeast(0) } }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    shown.forEachIndexed { i, sec ->
+                        Box(
+                            Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).then(if (i == at) Modifier.background(H.Sky3) else Modifier)
+                                .clickable { scope.launch { grid.scrollToItem(starts[i]) } },
+                            contentAlignment = Alignment.Center,
+                        ) { Text(sec.icon, style = H.body.copy(fontSize = 19.sp, lineHeight = 22.sp)) }
+                    }
+                }
+                LazyVerticalGrid(GridCells.Adaptive(34.dp), Modifier.weight(1f), state = grid, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    shown.forEach { sec ->
+                        item(key = "h:" + sec.name, span = { androidx.compose.foundation.lazy.grid.GridItemSpan(maxLineSpan) }) {
+                            Text(sec.name, style = H.bold.copy(fontSize = 13.sp, color = H.Section), modifier = Modifier.padding(top = 6.dp))
+                        }
+                        items(sec.items, key = { sec.name + it }) { cell(it) }
+                    }
+                }
             }
         }
     }
