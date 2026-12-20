@@ -2,6 +2,9 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta16 (20 Dec, test build, not released)
+- Same as beta15 with the pale-sky icon che picked (beta15 went out with the night-navy draft).
+
 ## 1.20.0-beta15 (20 Dec, test build, not released)
 - New app icon: the Hearth fireplace (navy arch on its hearthstone, flame cut out) on pale sky, in the same flat style as the Ember bubble; themed icon too. The opening screen uses Hearth's surface colours.
 
