@@ -45,7 +45,6 @@ import org.hearth.ember.ui.chat.ChatScreen
 import org.hearth.ember.ui.contacts.NewChatScreen
 import org.hearth.ember.ui.contacts.NewGroupScreen
 import org.hearth.ember.ui.home.HomeScreen
-import org.hearth.ember.ui.login.LoginScreen
 import org.hearth.ember.ui.settings.ProfileScreen
 import org.hearth.ember.ui.theme.EmberTheme
 
@@ -84,21 +83,33 @@ class MainActivity : ComponentActivity() {
                 ThemeMode.Light -> false
                 ThemeMode.Dark, ThemeMode.Black -> true
             }
+            val compact by app.prefs.compactRows.collectAsState()
+            // Every Hearth screen reads its colours and look switches from HearthLook: set it here, from the Appearance prefs.
+            val phoneAccent = if (dynamic && android.os.Build.VERSION.SDK_INT >= 31) getColor(android.R.color.system_accent1_500) else null
+            org.hearth.ember.ui.hearth.HearthLook.apply {
+                palette = paletteFor(dark, mode == ThemeMode.Black, phoneAccent ?: accent)
+                this.dark = dark
+                says = saysCue ?: true
+                this.tiles = tiles ?: true
+                this.compact = compact ?: false
+            }
+            // The call screens are dark whatever the theme: while one shows, the bar icons are light (see CallBars).
+            val callScreen = org.hearth.ember.ui.hearth.call.CallBars.screens > 0
             androidx.compose.runtime.SideEffect {
                 androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightStatusBars = !dark
-                    isAppearanceLightNavigationBars = !dark
+                    isAppearanceLightStatusBars = !dark && !callScreen
+                    isAppearanceLightNavigationBars = !dark && !callScreen
                 }
             }
             EmberTheme(dark = dark, dynamic = dynamic, accent = accent, black = mode == ThemeMode.Black, skin = skin, saysCue = saysCue, tiles = tiles) {
                 val overlays = remember { org.hearth.ember.ui.chat.OverlayHost() }
                 androidx.compose.runtime.CompositionLocalProvider(org.hearth.ember.ui.chat.LocalOverlayHost provides overlays) {
-                    androidx.compose.material3.Surface(color = androidx.compose.material3.MaterialTheme.colorScheme.background) {
+                    androidx.compose.material3.Surface(color = org.hearth.ember.ui.hearth.H.Surface) {
                         val signedIn by app.repo.signedIn.collectAsState()
                         val appearanceSetup by app.prefs.appearanceSetup.collectAsState()
                         LaunchedEffect(signedIn) { if (signedIn && appearanceSetup) app.prefs.finishAppearanceSetup() }
-                        if (!signedIn && appearanceSetup) org.hearth.ember.ui.FirstLook()
-                        else if (!signedIn) LoginScreen() else EmberRoot(pendingRoom, pendingAnswer)
+                        if (!signedIn && appearanceSetup) org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.entry.HearthFirstLook() }
+                        else if (!signedIn) org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.entry.HearthSignIn() } else EmberRoot(pendingRoom, pendingAnswer)
                     }
                     org.hearth.ember.ui.chat.OverlayLayers(overlays)
                 }
@@ -276,7 +287,7 @@ private fun EmberRoot(pendingRoom: androidx.compose.runtime.MutableState<String?
         }
         // A backup or restore going on: one strip over every screen says what it is doing; tapping opens the backup page.
         backupActivity?.let { a ->
-            if (activityShown) org.hearth.ember.ui.settings.BackupActivityBar(a, padStatusBar = !callBarShown) { nav.navigate("settings/backup") { launchSingleTop = true } }
+            if (activityShown) org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.settings.BackupActivityBar(a, padStatusBar = !callBarShown) { nav.navigate("settings/backup") { launchSingleTop = true } } }
         }
         androidx.compose.foundation.layout.Box(
             androidx.compose.ui.Modifier.weight(1f).fillMaxWidth()
@@ -291,35 +302,35 @@ private fun EmberRoot(pendingRoom: androidx.compose.runtime.MutableState<String?
     }
     // The first sign-in on this install: offer to restore a backup (from this server if the account has one there, or another place).
     val firstLogin by app.backup.firstLoginOffer.collectAsState()
-    firstLogin?.let { pw -> org.hearth.ember.ui.settings.FirstLoginRestore(pw) { app.backup.firstLoginOffer.value = null } }
+    firstLogin?.let { pw -> org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.entry.HearthFirstLoginRestore(pw) { app.backup.firstLoginOffer.value = null } } }
     // A newer Ember was found: say so once per launch and offer to install it.
     val update by app.updater.available.collectAsState()
     var dismissedUpdate by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
-    update?.let { if (dismissedUpdate != it.version) org.hearth.ember.ui.settings.UpdateDialog(it) { dismissedUpdate = it.version } }
+    update?.let { if (dismissedUpdate != it.version) org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.settings.UpdateDialog(it) { dismissedUpdate = it.version } } }
     // Someone calling while the app is open: full screen over everything, answer takes you straight into the call.
-    org.hearth.ember.call.IncomingCallScreen(onAnswer = { room -> nav.navigate("call/$room?answer=true") { launchSingleTop = true } })
+    org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.call.HearthIncomingCall(onAnswer = { room -> nav.navigate("call/$room?answer=true") { launchSingleTop = true } }) }
 }
 
 @Composable
 private fun EmberNav(nav: NavHostController) {
     NavHost(navController = nav, startDestination = "home") {
-        composable("home") { HomeScreen(nav) }
+        composable("home") { org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.home.HearthHome(nav) } }
         composable("chat/{roomId}") { entry ->
             val id = entry.arguments?.getString("roomId") ?: ""
             // On a wide screen a chat opens in the pane beside the list, so a request for one (a notification, a new chat) just selects it.
             androidx.compose.foundation.layout.BoxWithConstraints(androidx.compose.ui.Modifier.fillMaxSize()) {
-                if (maxWidth >= 1000.dp) {
+                if (maxWidth >= 840.dp && maxHeight >= 480.dp) {
                     LaunchedEffect(id) { nav.context.ember.selectedRoom.value = id; nav.popBackStack("home", false) }
-                } else ChatScreen(nav, id)
+                } else org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.chat.HearthChatScreen(nav, id) }
             }
         }
-        composable("media/{roomId}") { entry -> org.hearth.ember.ui.chat.SharedMediaScreen(nav, entry.arguments?.getString("roomId") ?: "") }
-        composable("room/{roomId}") { entry -> org.hearth.ember.ui.chat.RoomDetailsScreen(nav, entry.arguments?.getString("roomId") ?: "") }
-        composable("settings/{page}") { entry -> org.hearth.ember.ui.settings.SettingsPage(nav, entry.arguments?.getString("page") ?: "") }
-        composable("share") { org.hearth.ember.ui.chat.ShareScreen(nav) }
-        composable("newchat") { NewChatScreen(nav) }
-        composable("newgroup") { NewGroupScreen(nav) }
-        composable("profile") { ProfileScreen(nav) }
-        org.hearth.ember.call.callRoutes(this, nav)
+        composable("media/{roomId}") { entry -> org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.chat.SharedMediaScreen(nav, entry.arguments?.getString("roomId") ?: "") } }
+        composable("room/{roomId}") { entry -> org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.chat.HearthRoomDetails(nav, entry.arguments?.getString("roomId") ?: "") } }
+        composable("settings/{page}") { entry -> org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.settings.HearthSettingsPage(nav, entry.arguments?.getString("page") ?: "") } }
+        composable("share") { org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.chat.ShareScreen(nav) } }
+        composable("newchat") { org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.home.HearthNewChat(nav) } }
+        composable("newgroup") { org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.home.HearthNewChat(nav) } }
+        composable("profile") { org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.settings.HearthProfile(nav) } }
+        org.hearth.ember.ui.hearth.call.hearthCallRoutes(this, nav)
     }
 }

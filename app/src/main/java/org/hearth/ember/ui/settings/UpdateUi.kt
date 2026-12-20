@@ -17,10 +17,16 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.SystemUpdate
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import org.hearth.ember.ui.hearth.H
+import org.hearth.ember.ui.hearth.HearthDialog
+import org.hearth.ember.ui.hearth.HearthProgress
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -75,44 +81,37 @@ fun UpdateDialog(info: UpdateInfo, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var progress by remember { mutableFloatStateOf(0f) }
-    AlertDialog(
-        onDismissRequest = { if (!busy) onClose() },
-        title = { Text("Ember ${info.version} is available") },
-        text = {
-            Column {
-                if (info.notes.isNotBlank()) Text(info.notes.take(600), style = MaterialTheme.typography.bodyMedium)
-                if (info.size > 0) Text("Download: ${"%.0f".format(info.size / 1048576.0)} MB", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
-                if (busy) DownloadBar(progress, Modifier.padding(top = 12.dp))
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = !busy, onClick = {
-                // Android only installs apps from sources the person has allowed; the first time it has to be allowed for Ember.
-                if (!context.packageManager.canRequestPackageInstalls()) {
-                    Toast.makeText(context, "Allow Ember to install updates, then tap Update again.", Toast.LENGTH_LONG).show()
-                    context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                    return@TextButton
-                }
-                busy = true
+    var problem by remember { mutableStateOf<String?>(null) }
+    HearthDialog(
+        title = "Version ${info.version} is ready",
+        confirm = if (busy) "Downloading…" else "Update",
+        cancel = "Later",
+        busy = busy,
+        closeOnConfirm = false,
+        onDismiss = onClose,
+        onConfirm = {
+            // Android only installs apps from sources the person has allowed; the first time it has to be allowed for this app.
+            if (!context.packageManager.canRequestPackageInstalls()) {
+                problem = "Allow installing updates, then tap Update again."
+                context.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } else {
+                busy = true; problem = null
                 scope.launch {
                     runCatching { app.updater.download(info) { progress = it } }
                         .onSuccess { app.updater.install(it); onClose() }
-                        .onFailure { Toast.makeText(context, it.message ?: "The download failed.", Toast.LENGTH_LONG).show(); busy = false }
+                        .onFailure { problem = it.message ?: "The download failed."; busy = false }
                 }
-            }) { Text(if (busy) "Downloading…" else "Update") }
+            }
         },
-        dismissButton = { TextButton(enabled = !busy, onClick = onClose) { Text("Later") } },
-    )
-}
-
-/** The download's progress: a plain rounded bar that fills from the left and ends where the download is, with nothing drawn past it (no end marker, no gap). */
-@Composable
-private fun DownloadBar(progress: Float, modifier: Modifier = Modifier) {
-    val p = progress.coerceIn(0f, 1f)
-    Column(modifier) {
-        Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(MaterialTheme.colorScheme.surfaceVariant)) {
-            Box(Modifier.fillMaxHeight().fillMaxWidth(p).background(MaterialTheme.colorScheme.primary))
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (info.notes.isNotBlank()) Text(info.notes.take(600), style = H.body, modifier = Modifier.heightIn(max = 260.dp).verticalScroll(rememberScrollState()))
+            if (info.size > 0) Text("${"%.0f".format(info.size / 1048576.0)} MB", style = H.small)
+            if (busy) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                HearthProgress(progress, Modifier.weight(1f))
+                Text("${(progress.coerceIn(0f, 1f) * 100).toInt()}%", style = H.small)
+            }
+            problem?.let { Text(it, style = H.body.copy(color = H.Danger)) }
         }
-        Text("${(p * 100).toInt()}%", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp))
     }
 }

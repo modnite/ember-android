@@ -1,5 +1,6 @@
 package org.hearth.ember.ui.chat
 
+import org.hearth.ember.ui.back
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -66,7 +67,7 @@ internal fun HybridChatHeader(
         // On its side: one slim bar with the name, who is in it and the actions, as drawn for the landscape layouts.
         Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(sky)).statusBarsPadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (!embedded) Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White, modifier = Modifier.clickable { nav.popBackStack() }.padding(end = 10.dp))
+                if (!embedded) Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White, modifier = Modifier.clickable { nav.back() }.padding(end = 10.dp))
                 Row(Modifier.weight(1f).clickable { nav.navigate("room/$roomId") }, verticalAlignment = Alignment.CenterVertically) {
                     Text(room.title(meId), color = Color.White, fontSize = 16.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                     Spacer(Modifier.width(10.dp))
@@ -86,7 +87,7 @@ internal fun HybridChatHeader(
     }
     Box(Modifier.fillMaxWidth().background(Brush.verticalGradient(sky)).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 12.dp, top = 6.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (!embedded) IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White) }
+            if (!embedded) IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back", tint = Color.White) }
             else Spacer(Modifier.width(12.dp))
             Row(Modifier.weight(1f).clickable { nav.navigate("room/$roomId") }, verticalAlignment = Alignment.CenterVertically) {
                 RoomAvatar(room, meId, 76.dp, showStatus = true)
@@ -116,7 +117,7 @@ internal fun HybridChatHeader(
                 DropdownMenu(expanded = headMenu, onDismissRequest = { headMenu = false }) {
                     if (!room.isDm) DropdownMenuItem(text = { Text("Leave group") }, onClick = {
                         headMenu = false
-                        scope.launch { runCatching { app.api.leaveRoom(roomId) }.onSuccess { if (embedded) app.selectedRoom.value = null else nav.popBackStack() } }
+                        scope.launch { runCatching { app.api.leaveRoom(roomId) }.onSuccess { if (embedded) app.selectedRoom.value = null else nav.back() } }
                     })
                     DropdownMenuItem(text = { Text("Mark as read") }, onClick = { headMenu = false; app.repo.markReadIfViewing(roomId) })
                 }

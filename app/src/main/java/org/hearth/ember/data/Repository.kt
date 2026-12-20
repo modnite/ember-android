@@ -38,6 +38,12 @@ class Repository(
 ) {
     private val _me = MutableStateFlow<User?>(null)
     val me: StateFlow<User?> = _me.asStateFlow()
+    /** Sets my status. Presence frames about me are ignored below, so my own header is updated here. */
+    fun setMyStatus(status: String, message: String) {
+        realtime.setStatus(status, message)
+        _me.update { it?.copy(status = status, statusMessage = message) }
+    }
+
 
     private val _rooms = MutableStateFlow<List<Room>>(emptyList())
     val rooms: StateFlow<List<Room>> = _rooms.asStateFlow()
@@ -54,6 +60,16 @@ class Repository(
     private val _calls = MutableStateFlow<Map<String, ActiveCall>>(emptyMap())
     val calls: StateFlow<Map<String, ActiveCall>> = _calls.asStateFlow()
 
+    /** I just left [roomId]'s call: take me out of it here at once, instead of showing it until the server's next update arrives. */
+    fun forgetMeInCall(roomId: String) {
+        val me = _me.value?.id ?: return
+        _calls.update { all ->
+            val c = all[roomId] ?: return@update all
+            val rest = c.participants.filter { it != me }
+            if (rest.isEmpty()) all - roomId else all + (roomId to c.copy(participants = rest))
+        }
+    }
+
     private val _ring = MutableStateFlow<Ring?>(null)
     val ring: StateFlow<Ring?> = _ring.asStateFlow()
 
@@ -61,6 +77,10 @@ class Repository(
 
     /** Someone nudged a chat (room id, who): the open chat shakes. */
     val nudges: kotlinx.coroutines.flow.SharedFlow<Pair<String, String>> = _nudges
+
+    /** The account's sticker picker changed on the server (another device, or this one): its new revision. */
+    private val _stickerChanges = kotlinx.coroutines.flow.MutableSharedFlow<Long>(extraBufferCapacity = 4)
+    val stickerChanges: kotlinx.coroutines.flow.SharedFlow<Long> = _stickerChanges
 
     private val _nudgeNotes = MutableStateFlow<Map<String, List<NudgeNote>>>(emptyMap())
     /** The nudge lines of each chat ("B sent a nudge ×17", see [NudgeNotes]). Kept while the app lives; a nudge is never a message. */
@@ -328,6 +348,9 @@ class Repository(
         applyMessage(message, mine = true)
     }
 
+    /** A message the server already made for us (a sticker from the server's packs). */
+    fun applySent(message: Message) = applyMessage(message, mine = true)
+
     suspend fun edit(message: Message, text: String) = applyUpdate(api.editMessage(message.id, sealIfNeeded(message.roomId, text)))
     suspend fun delete(message: Message) = api.deleteMessage(message.id)
     suspend fun react(message: Message, emoji: String) = applyUpdate(api.react(message.id, emoji))
@@ -495,6 +518,7 @@ class Repository(
                 if (from != myId) { noteNudge(room, from); _nudges.tryEmit(room to from) }
             }
             "contacts.changed" -> refreshPeople()
+            "stickers.changed" -> _stickerChanges.tryEmit(frame["rev"]?.jsonPrimitive?.longOrNull ?: 0L)
             "call.active" -> callOf(frame)?.let { call ->
                 _calls.update { it + (call.roomId to call) }
             }
@@ -538,7 +562,7 @@ class Repository(
 
     /** The network came back (airplane mode off, wifi restored): reconnect now, do not wait out the backoff. */
     fun onNetworkAvailable() {
-        realtime.nudge()
+        realtime.renew()
     }
     /** The app came back to the front: be live now, and catch up on anything missed. */
     fun onForeground() {

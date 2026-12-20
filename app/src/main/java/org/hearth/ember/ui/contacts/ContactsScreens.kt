@@ -1,5 +1,6 @@
 package org.hearth.ember.ui.contacts
 
+import org.hearth.ember.ui.back
 import androidx.compose.ui.unit.sp
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.layout.heightIn
@@ -346,7 +347,7 @@ fun NewChatScreen(nav: NavHostController) {
         topBar = {
             TopAppBar(
                 title = { Text("New chat") },
-                navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             )
         },
     ) { padding ->
@@ -376,7 +377,7 @@ fun NewChatScreen(nav: NavHostController) {
                     busy = true
                     scope.launch {
                         runCatching { app.repo.openDm(u.id) }.onSuccess { room ->
-                            nav.popBackStack()
+                            nav.back()
                             nav.navigate("chat/${room.id}")
                         }
                         busy = false
@@ -404,7 +405,7 @@ fun NewGroupScreen(nav: NavHostController) {
         topBar = {
             TopAppBar(
                 title = { Text("New group") },
-                navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             )
         },
         floatingActionButton = {
@@ -414,7 +415,7 @@ fun NewGroupScreen(nav: NavHostController) {
                     busy = true
                     scope.launch {
                         runCatching { app.repo.createGroup(name.trim(), chosen.toList()) }
-                            .onSuccess { room -> nav.popBackStack(); nav.navigate("chat/${room.id}") }
+                            .onSuccess { room -> nav.back(); nav.navigate("chat/${room.id}") }
                             .onFailure { error = it.message }
                         busy = false
                     }

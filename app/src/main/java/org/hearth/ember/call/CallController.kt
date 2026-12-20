@@ -85,6 +85,8 @@ data class CallState(
     val lowBattery: Int? = null,
     /** Others in the call whose battery is low, by identity. */
     val peerBattery: Map<String, PeerBattery> = emptyMap(),
+    /** The network dropped and LiveKit is trying to get the call back. */
+    val reconnecting: Boolean = false,
 )
 
 data class PeerBattery(val name: String, val level: Int)
@@ -509,6 +511,7 @@ class CallController(private val app: EmberApp) {
                 if (_state.value.camOn) publishCamera()
                 app.realtime.joinCall(roomId)
                 _state.update { it.copy(phase = Phase.Connected, startedAt = live?.startedAt ?: System.currentTimeMillis(), ringing = live == null) }
+                watchConnection()
                 startBattery()
                 app.scope.launch { for (wait in listOf(2000L, 4000L, 8000L)) { delay(wait); if (room === r) checkRemoteAudio("after ${wait / 1000} s") } }
                 // Register with the system so headsets, watches and cars can mute and end it. The first mute report is just the starting
@@ -634,6 +637,8 @@ class CallController(private val app: EmberApp) {
     }
 
     fun hangup() {
+        watchJob?.cancel(); watchJob = null
+        lostAt = 0L
         stopMicrophoneMeter()
         fitMode.value = true
         tileFit.clear()
@@ -649,12 +654,18 @@ class CallController(private val app: EmberApp) {
         heartbeat?.cancel()
         stopBattery()
         telecom.end()
-        if (roomId != null && (s.phase == Phase.Connected || s.phase == Phase.Connecting)) app.realtime.leaveCall(roomId)
+        val leaving = roomId != null && (s.phase == Phase.Connected || s.phase == Phase.Connecting)
         stopCamera()
         job?.cancel()
         runCatching { room?.disconnect() }
         runCatching { room?.release() }
         room = null
+        // Tell the chat server only once the media room is left: it ends the call for everyone as soon as that room is empty, but if it still
+        // sees me there it waits 20 s before looking again. A second word 1.5 s later covers LiveKit finishing the leave in the background.
+        if (leaving && roomId != null) {
+            app.realtime.leaveCall(roomId); app.repo.forgetMeInCall(roomId)
+            app.scope.launch { delay(1500); if (_state.value.roomId != roomId) app.realtime.leaveCall(roomId) }
+        }
         keyProvider = null
         routeApplied = false
         projectionWanted = false
@@ -695,10 +706,22 @@ class CallController(private val app: EmberApp) {
             val now = android.os.SystemClock.elapsedRealtime()
             for (p in event.speakers) p.identity?.value?.let { lastSpeech[it] = now }
         }
-        if (event is RoomEvent.Reconnected) { receiveHealth.clear(); checkRemoteAudio("reconnected") }
+        if (event is RoomEvent.Reconnected) {
+            receiveHealth.clear(); checkRemoteAudio("reconnected")
+            _state.update { it.copy(reconnecting = false) }
+        }
+        if (event is RoomEvent.Reconnecting) _state.update { it.copy(reconnecting = true) }
         if (event is RoomEvent.TrackE2EEStateEvent) android.util.Log.d("EmberE2EE", "track ${event.publication.sid} ${event.participant.identity} -> ${event.state}")
         when (event) {
-            is RoomEvent.Disconnected -> if (_state.value.phase == Phase.Connected) {
+            is RoomEvent.Disconnected -> if (_state.value.phase == Phase.Connected && (lostAt != 0L || !networkUp())) {
+                // LiveKit ran out of its own retries during an outage: not the end of the call. The watchdog rejoins once the network is back,
+                // until the give-up time.
+                if (lostAt == 0L) lostAt = android.os.SystemClock.elapsedRealtime()
+                _state.update { it.copy(reconnecting = true) }
+                Log.w("Call", "room disconnected during an outage; waiting to rejoin")
+                if (watchJob?.isActive != true) watchConnection()
+                return
+            } else if (_state.value.phase == Phase.Connected) {
                 // The server or network ended it: say so, then clean up.
                 hangup()
                 return
@@ -713,10 +736,116 @@ class CallController(private val app: EmberApp) {
             is RoomEvent.ParticipantDisconnected -> {
                 val gone = event.participant.identity?.value
                 if (gone != null) _state.update { it.copy(peerBattery = it.peerBattery - gone) }
+                // A one-to-one call ends when the other person leaves, as a phone call does. LiveKit only reports a
+                // disconnect after its own reconnect window, and the short wait covers them rejoining on another device.
+                // che's rule: a call stays open while anyone is still in it, so the other person can come back. It ends only when you leave.
             }
             else -> {}
         }
         rebuild()
+    }
+
+    private var watchJob: kotlinx.coroutines.Job? = null
+    @Volatile private var rejoining = false
+    /** When the call last lost its connection; kept across a rejoin so the give-up time counts the whole outage. 0 while fine. */
+    private var lostAt = 0L
+    private var rejoinedAt = 0L
+
+    private fun networkUp(): Boolean = runCatching {
+        val cm = app.getSystemService(android.net.ConnectivityManager::class.java)
+        cm.getNetworkCapabilities(cm.activeNetwork)?.hasCapability(android.net.NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    }.getOrDefault(true)
+
+    /** Bytes received so far on everyone's unmuted microphone (Opus keeps sending small packets even in silence), or null when nobody's is on. */
+    private suspend fun inboundAudioBytes(r: Room): Long? {
+        var total = 0L; var any = false
+        for (p in r.remoteParticipants.values.toList()) {
+            val pub = p.getTrackPublication(Track.Source.MICROPHONE) as? io.livekit.android.room.track.RemoteTrackPublication ?: continue
+            if (pub.muted) continue
+            val track = pub.track as? io.livekit.android.room.track.RemoteAudioTrack ?: continue
+            val report = try { track.getRTCStats() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { null } ?: continue
+            any = true
+            total += report.statsMap.values.filter { it.type == "inbound-rtp" }.sumOf { (it.members["bytesReceived"] as? Number)?.toLong() ?: 0L }
+        }
+        return if (any) total else null
+    }
+
+    /**
+     * Watches the call for the whole time it is up. LiveKit's own state alone is not enough: a soft reconnect can stall while the room still says
+     * CONNECTED, so a call also counts as lost when the phone has no network, or when nothing arrives on anyone's microphone for 6 s. While lost
+     * the screen says "Reconnecting…"; if it is still lost 15 s on with the network up, the room is left and joined again with a new token; after
+     * [GIVE_UP_MS] the call ends.
+     */
+    private fun watchConnection() {
+        val r = room ?: return
+        watchJob?.cancel()
+        watchJob = app.scope.launch {
+            var lastBytes = -1L; var bytesSince = 0L
+            while (isActive && room === r && _state.value.phase == Phase.Connected) {
+                val now = android.os.SystemClock.elapsedRealtime()
+                val bytes = inboundAudioBytes(r)
+                val silentWire = if (bytes == null) { lastBytes = -1L; false } else {
+                    if (bytes != lastBytes) { lastBytes = bytes; bytesSince = now }
+                    now - bytesSince >= 6_000
+                }
+                val net = networkUp()
+                // CONNECTING is the first moment of a join (or a rejoin), not a loss.
+                val ok = (r.state == Room.State.CONNECTED || r.state == Room.State.CONNECTING) && net && !silentWire
+                if (ok) {
+                    if (lostAt != 0L) { lostAt = 0L; _state.update { it.copy(reconnecting = false) } }
+                } else {
+                    if (lostAt == 0L) { lostAt = now; _state.update { it.copy(reconnecting = true) }; Log.w("Call", "connection lost: state=${r.state} net=$net silent=$silentWire") }
+                    when {
+                        now - lostAt > GIVE_UP_MS -> { Log.w("Call", "giving up after ${GIVE_UP_MS / 1000} s"); hangup(); return@launch }
+                        net && now - rejoinedAt > 15_000 && (now - lostAt > 15_000 || r.state == Room.State.DISCONNECTED) -> { rejoin("lost for ${(now - lostAt) / 1000} s with the network up"); return@launch }
+                    }
+                }
+                delay(1000)
+            }
+        }
+    }
+
+    /** Leaves the stuck room and joins the same call again with a fresh token, keeping the microphone and camera as they were. */
+    private fun rejoin(reason: String) {
+        if (rejoining) return
+        val roomId = _state.value.roomId ?: return
+        val wasCam = _state.value.camOn
+        rejoining = true
+        rejoinedAt = android.os.SystemClock.elapsedRealtime()
+        Log.w("Call", "rejoin: $reason")
+        app.scope.launch {
+            try {
+                receiveJob?.cancel(); receiveJob = null
+                stopMicrophoneMeter(); receiveHealth.clear(); repairing.clear()
+                stopCamera()
+                job?.cancel()
+                val old = room
+                room = null
+                runCatching { old?.disconnect() }; runCatching { old?.release() }
+                _state.update { it.copy(reconnecting = true, camOn = wasCam) }
+                // The chat connection from before the outage is probably dead too: the call join below must not be lost on it.
+                app.realtime.renew()
+                val token = app.api.callToken(roomId, app.store.deviceId)
+                val r = ensureRoom()
+                keyProvider?.let { provider ->
+                    val key = app.e2ee.mediaKey(roomId) ?: error("The call's key is not available.")
+                    provider.setSharedKey(android.util.Base64.encodeToString(key, android.util.Base64.NO_WRAP))
+                }
+                r.connect(token.url, token.token)
+                if (_state.value.micOn) r.localParticipant.setMicrophoneEnabled(true)
+                if (wasCam) { startCamera(); publishCamera() }
+                app.realtime.joinCall(roomId)
+                _state.update { it.copy(reconnecting = false) }
+                routeApplied = false
+                refreshOutputs(); applyDefaultRoute()
+                rebuild()
+                watchConnection()
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                Log.w("Call", "rejoin failed", e)
+                hangup()
+            } finally { rejoining = false }
+        }
     }
 
     private fun stopMicrophoneMeter() {
@@ -776,7 +905,15 @@ class CallController(private val app: EmberApp) {
             )
         }
         // Volume is applied on track events and user choices, not every speaker-level update.
-        val people = listOf(person(r.localParticipant, true)) + r.remoteParticipants.values.map { person(it, false) }
+        val live = listOf(person(r.localParticipant, true)) + r.remoteParticipants.values.map { person(it, false) }
+        // A full reconnect empties LiveKit's lists for a while: keep showing who was here (their pictures, not frozen video) until it is back.
+        val before = _state.value.people
+        // Their microphone and camera flags are kept as they were too: during an outage nothing is known, so nothing is claimed muted or off.
+        val people = when {
+            !_state.value.reconnecting -> live
+            r.remoteParticipants.isEmpty() && before.any { !it.isLocal } -> before.map { if (it.isLocal) it else it.copy(camera = null, screen = null, speaking = false) }
+            else -> live.map { p -> before.firstOrNull { it.identity == p.identity }?.let { b -> p.copy(micOn = b.micOn, camOn = b.camOn) } ?: p }
+        }
         // The floating window shows the speaker's (or first) camera: take that picture's shape.
         val shown = r.remoteParticipants.values.firstOrNull { it.isSpeaking && it.getTrackPublication(Track.Source.CAMERA)?.track != null }
             ?: r.remoteParticipants.values.firstOrNull { it.getTrackPublication(Track.Source.CAMERA)?.track != null }
@@ -831,6 +968,7 @@ class CallController(private val app: EmberApp) {
     }
 
     companion object {
+        private const val GIVE_UP_MS = 60_000L
         const val ACTION_MUTE = "org.hearth.ember.CALL_MUTE"
         const val ACTION_HANGUP = "org.hearth.ember.CALL_HANGUP"
     }

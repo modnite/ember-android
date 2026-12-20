@@ -1,5 +1,9 @@
 package org.hearth.ember.ui.chat
 
+import org.hearth.ember.ui.hearth.H
+import org.hearth.ember.ui.hearth.HearthSpinner
+import org.hearth.ember.ui.hearth.hearthClick
+
 import android.content.Context
 import android.media.MediaPlayer
 import android.media.MediaRecorder
@@ -164,7 +168,12 @@ fun RecordingBar(recorder: VoiceRecorder, onCancel: () -> Unit, onSend: () -> Un
 fun VoiceBubble(a: Attachment, roomId: String, mine: Boolean) {
     val context = LocalContext.current
     val app = context.ember
-    val textColor = if (mine) EmberTheme.colors.onBubbleMine else EmberTheme.colors.onBubbleTheirs
+    val textColor = if (mine) H.OutText else H.Text
+    // On your own sky-blue bubble the knob and fill take the bubble's text colour; on theirs, the accent.
+    val ink = if (mine) H.OutText else H.Accent
+    val onInk = if (mine) H.OutBottom else H.OnBar
+    // The length before it has played: Hearth records AAC at 64 kbit/s, so the size gives it to within a second.
+    val guessMs = if (a.size > 0 && a.mime.contains("aac")) a.size * 8 * 1000 / 64_000 else 0L
     var playing by remember { mutableStateOf(false) }
     var position by remember { mutableIntStateOf(0) }
     var duration by remember { mutableIntStateOf(0) }
@@ -230,11 +239,11 @@ fun VoiceBubble(a: Attachment, roomId: String, mine: Boolean) {
     val scope = androidx.compose.runtime.rememberCoroutineScope()
     Row(Modifier.padding(vertical = 2.dp).widthIn(min = 220.dp, max = 320.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary).clickable { toggle(scope) },
+            Modifier.size(38.dp).clip(CircleShape).background(ink).hearthClick({ toggle(scope) }),
             contentAlignment = Alignment.Center,
         ) {
-            if (loading) androidx.compose.material3.CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary)
-            else Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing) "Pause" else "Play", tint = MaterialTheme.colorScheme.onPrimary)
+            if (loading) HearthSpinner(size = 18.dp, color = onInk, track = onInk.copy(alpha = 0.25f))
+            else Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing) "Pause" else "Play", tint = onInk)
         }
         Column(Modifier.weight(1f).padding(horizontal = 8.dp)) {
             // A thin seek bar: tap or drag anywhere on it to move through the message.
@@ -253,26 +262,25 @@ fun VoiceBubble(a: Attachment, roomId: String, mine: Boolean) {
                     },
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(textColor.copy(alpha = 0.22f)))
-                Box(Modifier.fillMaxWidth(fraction).height(4.dp).clip(RoundedCornerShape(2.dp)).background(MaterialTheme.colorScheme.primary))
+                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(ink.copy(alpha = 0.25f)))
+                Box(Modifier.fillMaxWidth(fraction).height(4.dp).clip(RoundedCornerShape(2.dp)).background(ink))
                 Box(
                     Modifier.offset(x = with(androidx.compose.ui.platform.LocalDensity.current) { (widthPx * fraction).toDp() } - 6.dp).size(12.dp)
-                        .clip(CircleShape).background(MaterialTheme.colorScheme.primary),
+                        .clip(CircleShape).background(ink),
                 )
             }
             Text(
-                if (error) "Could not play" else if (duration > 0) callTimer(position.toLong()) + " / " + callTimer(duration.toLong()) else "Voice message",
-                fontSize = 11.sp, color = textColor.copy(alpha = 0.65f),
+                if (error) "Could not play" else if (duration > 0) callTimer(position.toLong()) + " / " + callTimer(duration.toLong()) else if (guessMs > 0) callTimer(guessMs) else "Voice message",
+                style = H.tiny.copy(color = textColor.copy(alpha = 0.7f)),
             )
         }
         Text(
-            (if (speed == 1f) "1" else speed.toString().removeSuffix(".0")) + "x", fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
-            color = textColor,
-            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(textColor.copy(alpha = 0.1f))
-                .clickable {
+            (if (speed == 1f) "1" else speed.toString().removeSuffix(".0")) + "×", style = H.bold.copy(fontSize = 12.sp, color = if (mine) textColor else H.Accent),
+            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(ink.copy(alpha = 0.14f))
+                .hearthClick({
                     speed = when (speed) { 1f -> 1.5f; 1.5f -> 2f; else -> 1f }
                     player[0]?.let { p -> if (p.isPlaying) p.playbackParams = p.playbackParams.setSpeed(speed) }
-                }.padding(horizontal = 8.dp, vertical = 4.dp),
+                }).padding(horizontal = 8.dp, vertical = 4.dp),
         )
     }
 }

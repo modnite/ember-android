@@ -12,3 +12,4 @@ tools/backup-reader/build/
 tools/backup-reader/.gradle/
 
 Ember-Backup-Reader-*.zip
+.kotlin/

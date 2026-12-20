@@ -1,5 +1,20 @@
 package org.hearth.ember.ui.chat
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.navigationBars
+import org.hearth.ember.ui.hearth.H
+import org.hearth.ember.ui.hearth.HearthDialog
+import org.hearth.ember.ui.hearth.HearthEmpty
+import org.hearth.ember.ui.hearth.HearthError
+import org.hearth.ember.ui.hearth.HearthLoading
+import org.hearth.ember.ui.hearth.PillButton
+import org.hearth.ember.ui.hearth.HearthChip
+import org.hearth.ember.ui.hearth.SectionTitle
+import org.hearth.ember.ui.hearth.TitleBar
+import org.hearth.ember.ui.hearth.hearthClick
+
+import org.hearth.ember.ui.back
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -73,7 +88,6 @@ private fun realMime(app: org.hearth.ember.EmberApp, a: RoomMediaItem): String =
     (if (a.encrypted != 0 && a.envelope.isNotBlank()) app.e2ee.mimeOf(a.envelope) else null) ?: a.mime
 
 /** Everything shared in a chat, newest first: pictures and videos in a grid by month, and files and voice messages in a list. */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SharedMediaScreen(nav: NavHostController, roomId: String) {
     val context = LocalContext.current
@@ -122,45 +136,41 @@ fun SharedMediaScreen(nav: NavHostController, roomId: String) {
 
     fun nameOf(id: String) = if (id == meId) "You" else room?.members?.firstOrNull { it.id == id }?.let { it.displayName.ifBlank { it.username } } ?: app.repo.userName(id)
 
-    Column(Modifier.fillMaxSize()) {
-        TopAppBar(
-            navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
-            title = { Text("Shared in this chat", fontWeight = FontWeight.SemiBold) },
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),
-        )
-        SecondaryTabRow(selectedTabIndex = tab, containerColor = MaterialTheme.colorScheme.background) {
-            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Pictures and videos") })
-            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Files and voice") })
+    Column(Modifier.fillMaxSize().background(H.Surface)) {
+        TitleBar("Shared in this chat", onBack = { nav.back() })
+        androidx.compose.foundation.layout.Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            HearthChip("Pictures and videos", tab == 0, { tab = 0 })
+            HearthChip("Files and voice", tab == 1, { tab = 1 })
         }
         val groups = shown.groupBy { month(it.createdAt) }
         if (tab == 0) {
-            LazyVerticalGrid(columns = GridCells.Adaptive(minSize = 110.dp), modifier = Modifier.fillMaxSize()) {
+            LazyVerticalGrid(columns = GridCells.Adaptive(minSize = 110.dp), modifier = Modifier.fillMaxSize(), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
                 groups.forEach { (label, list) ->
                     item(span = { GridItemSpan(maxLineSpan) }) {
-                        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp))
+                        SectionTitle(label, modifier = Modifier.padding(top = 8.dp))
                     }
                     items(list, key = { it.id }) { a ->
                         Cell(a, kinds[a.id].orEmpty(), roomId, onImage = { imageViewer = it }, onVideo = { videoViewer = it })
                     }
                 }
-                item(span = { GridItemSpan(maxLineSpan) }) { Footer(shown.isEmpty(), busy, more, failed, "No pictures or videos shared yet.") { scope.launch { load() } } }
+                item(span = { GridItemSpan(maxLineSpan) }) { Footer(shown.isEmpty(), busy, more, failed, "No pictures or videos yet") { scope.launch { load() } } }
             }
         } else {
-            LazyColumn(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.fillMaxSize(), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
                 groups.forEach { (label, list) ->
                     item {
-                        Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 4.dp))
+                        SectionTitle(label, modifier = Modifier.padding(top = 8.dp))
                     }
                     columnItems(list, key = { it.id }) { a ->
                         FileRow(a, kinds[a.id].orEmpty(), roomId, nameOf(a.userId)) { scope.launch { openFile(context, a.attachment) { notice = it } } }
                     }
                 }
-                item { Footer(shown.isEmpty(), busy, more, failed, "No files or voice messages shared yet.") { scope.launch { load() } } }
+                item { Footer(shown.isEmpty(), busy, more, failed, "No files or voice messages yet") { scope.launch { load() } } }
             }
         }
     }
     notice?.let { n ->
-        androidx.compose.material3.AlertDialog(onDismissRequest = { notice = null }, text = { Text(n) }, confirmButton = { TextButton(onClick = { notice = null }) { Text("OK") } })
+        HearthDialog(title = n, confirm = "OK", showCancel = false, onConfirm = {}, onDismiss = { notice = null })
     }
     imageViewer?.let { ImageViewer(it) { imageViewer = null } }
     videoViewer?.let { VideoViewer(it, roomId) { videoViewer = null } }
@@ -168,11 +178,11 @@ fun SharedMediaScreen(nav: NavHostController, roomId: String) {
 
 @Composable
 private fun Footer(empty: Boolean, busy: Boolean, more: Boolean, failed: Boolean, emptyText: String, onMore: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        if (failed) Text("Could not load what was shared.", color = MaterialTheme.colorScheme.error)
-        else if (busy) Text("Loading…", color = MaterialTheme.colorScheme.onSurfaceVariant)
-        else if (empty && !more) Text(emptyText, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        else if (more) TextButton(onClick = onMore) { Text("Show older") }
+    when {
+        failed -> HearthError("Could not load what was shared.", onRetry = onMore)
+        busy -> HearthLoading(minHeight = 80.dp)
+        empty && !more -> HearthEmpty(emptyText)
+        more -> Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { PillButton("Show older", onClick = onMore) }
     }
 }
 
@@ -183,12 +193,12 @@ private fun Cell(a: RoomMediaItem, mime: String, roomId: String, onImage: (Attac
     val app = context.ember
     val att = a.attachment
     val video = mime.startsWith("video/")
-    Box(Modifier.padding(1.dp).aspectRatio(1f).background(Color.Black.copy(alpha = 0.08f)).clickable { if (video) onVideo(att) else onImage(att) }, contentAlignment = Alignment.Center) {
+    Box(Modifier.padding(1.dp).aspectRatio(1f).background(H.Sky3).hearthClick({ if (video) onVideo(att) else onImage(att) }), contentAlignment = Alignment.Center) {
         if (video) {
             val thumb by produceState<VideoThumbs.Thumb?>(null, a.id) { if (a.encrypted == 0) value = VideoThumbs.of(app, att) }
             val bitmap = thumb?.bitmap
             if (bitmap != null) androidx.compose.foundation.Image(bitmap.asImageBitmap(), a.filename, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            else if (a.encrypted != 0) Icon(Icons.Filled.Lock, null, tint = Color.Gray, modifier = Modifier.size(24.dp))
+            else if (a.encrypted != 0) Icon(Icons.Filled.Lock, null, tint = H.TextSoft, modifier = Modifier.size(24.dp))
             Box(Modifier.align(Alignment.BottomEnd).padding(6.dp).size(26.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.5f)), contentAlignment = Alignment.Center) {
                 Icon(Icons.Filled.PlayArrow, "Video", Modifier.size(18.dp), tint = Color.White)
             }
@@ -207,16 +217,16 @@ private fun FileRow(a: RoomMediaItem, mime: String, roomId: String, who: String,
     if (mime.startsWith("audio/")) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
             VoiceBubble(a.attachment, roomId, mine = false)
-            Text("Voice message from $who · ${day(a.createdAt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("$who · ${day(a.createdAt)}", style = H.small)
         }
         return
     }
-    Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Icon(if (a.encrypted != 0 && mime.isBlank()) Icons.Filled.Lock else Icons.Filled.AttachFile, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Spacer(Modifier.width(20.dp))
+    Row(Modifier.fillMaxWidth().hearthClick(onOpen).padding(horizontal = 20.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Icon(if (a.encrypted != 0 && mime.isBlank()) Icons.Filled.Lock else Icons.Filled.AttachFile, null, tint = H.Section)
+        Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text(a.filename.ifBlank { "File" }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-            Text("${fileSize(a.size)} · $who · ${day(a.createdAt)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(a.filename.ifBlank { "File" }, maxLines = 1, overflow = TextOverflow.Ellipsis, style = H.bold)
+            Text("${fileSize(a.size)} · $who · ${day(a.createdAt)}", style = H.small)
         }
     }
 }

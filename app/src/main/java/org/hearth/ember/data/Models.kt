@@ -256,3 +256,62 @@ data class FriendCode(val code: String, val display: String)
 
 @Serializable
 data class BlocksResponse(val blocked: List<User> = emptyList())
+
+// ------------------------------------------------------------------ stickers kept on the server
+
+/** One sticker on the server. [url] is the full WebP (animated stays animated), [thumb] a small one for grids. */
+@Serializable
+data class Sticker(
+    val id: String,
+    val packId: String? = null,
+    val mine: Boolean = false,
+    val emoji: String = "",
+    val keywords: String = "",
+    val width: Int = 0,
+    val height: Int = 0,
+    val animated: Boolean = false,
+    val url: String = "",
+    val thumb: String = "",
+) {
+    /** The name a chat shows as a sticker, and that leads back to this sticker. */
+    val fileName get() = "sticker-$id.webp"
+}
+
+@Serializable
+data class StickerPack(
+    val id: String,
+    val title: String,
+    val author: String = "",
+    val licence: String = "",
+    val source: String = "",
+    val isDefault: Boolean = false,
+    val animated: Boolean = false,
+    val count: Int = 0,
+    val cover: Sticker? = null,
+    val installed: Boolean = false,
+    val stickers: List<Sticker> = emptyList(),
+)
+
+@Serializable
+data class StickerState(
+    val rev: Long = 0,
+    val packs: List<StickerPack> = emptyList(),
+    val favourites: List<Sticker> = emptyList(),
+    val recents: List<Sticker> = emptyList(),
+    val mine: List<Sticker> = emptyList(),
+    val signalPacks: List<SignalPackRef> = emptyList(),
+    val signalFavourites: List<SignalStickerRef> = emptyList(),
+)
+
+/** A Signal pack this account keeps, by its public id and key: the stickers still come from Signal. */
+@Serializable data class SignalPackRef(val id: String, val key: String, val title: String = "")
+@Serializable data class SignalStickerRef(val packId: String, val key: String, val stickerId: Int, val emoji: String = "")
+
+@Serializable data class StickerPacksResponse(val packs: List<StickerPack>)
+@Serializable data class StickerPackResponse(val pack: StickerPack)
+@Serializable data class MyStickerResponse(val sticker: Sticker)
+
+@Serializable data class GifMedia(val url: String = "", val width: Int = 0, val height: Int = 0, val mime: String = "")
+@Serializable data class GifItem(val id: String, val title: String = "", val preview: GifMedia = GifMedia(), val full: GifMedia = GifMedia())
+@Serializable data class GifStatus(val enabled: Boolean = false, val provider: String = "none", val placeholder: String = "")
+@Serializable data class GifPage(val items: List<GifItem> = emptyList(), val page: Int = 1, val hasNext: Boolean = false)

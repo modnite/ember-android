@@ -8,11 +8,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +27,11 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.hearth.ember.data.Destination
 import org.hearth.ember.ember
+import org.hearth.ember.ui.hearth.H
+import org.hearth.ember.ui.hearth.HearthDialog
+import org.hearth.ember.ui.hearth.HearthField
+import org.hearth.ember.ui.hearth.HearthSwitch
+import androidx.compose.foundation.layout.heightIn
 
 /** The kinds of place that need a form, with the words that go with them. */
 internal data class RemoteKind(val kind: String, val title: String, val subtitle: String)
@@ -83,32 +84,31 @@ internal fun RemotePlaceForm(kind: String, onCancel: () -> Unit, onDone: (Destin
         }
     }
 
-    AlertDialog(
-        onDismissRequest = { if (!busy) onCancel() },
-        title = { Text(info.title) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(host, { host = it }, singleLine = true, label = { Text(if (s3) "Address" else if (kind == Destination.KIND_DAV) "Folder address" else "Server") }, placeholder = { org.hearth.ember.ui.components.PlaceholderText(if (s3) "https://s3.example.com" else if (kind == Destination.KIND_DAV) "https://cloud.example.com/remote.php/dav/files/you/Backups" else "server.example.com or server.example.com:2222") }, modifier = Modifier.fillMaxWidth())
-                if (s3) {
-                    OutlinedTextField(region, { region = it }, singleLine = true, label = { Text("Region (optional)") }, placeholder = { org.hearth.ember.ui.components.PlaceholderText("us-east-1") }, modifier = Modifier.fillMaxWidth())
-                    OutlinedTextField(bucket, { bucket = it }, singleLine = true, label = { Text("Bucket") }, modifier = Modifier.fillMaxWidth())
-                }
-                if (kind != Destination.KIND_DAV) OutlinedTextField(folder, { folder = it }, singleLine = true, label = { Text(if (s3) "Folder in the bucket (optional)" else "Folder (optional)") }, placeholder = { org.hearth.ember.ui.components.PlaceholderText("Backups/Ember") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(user, { user = it }, singleLine = true, label = { Text(if (s3) "Access key" else "Username") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(pass, { pass = it }, singleLine = true, label = { Text(if (s3) "Secret key" else "Password") }, visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { if (ready) check() }), modifier = Modifier.fillMaxWidth())
-                if (kind == Destination.KIND_FTP) {
-                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Encrypt the connection (FTPS)")
-                        Switch(tls, { tls = it })
-                    }
-                }
-                if (busy) Text("Checking…", style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
-                problem?.let { Text(it, color = androidx.compose.material3.MaterialTheme.colorScheme.error, style = androidx.compose.material3.MaterialTheme.typography.bodySmall) }
+    HearthDialog(
+        title = info.title,
+        confirm = if (busy) "Checking…" else "Check and add",
+        confirmEnabled = ready,
+        busy = busy,
+        closeOnConfirm = false,
+        onConfirm = { check() },
+        onDismiss = onCancel,
+    ) {
+        Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            HearthField(host, { host = it }, if (s3) "Address (https://…)" else if (kind == Destination.KIND_DAV) "Folder address (https://…)" else "Server")
+            if (s3) {
+                HearthField(region, { region = it }, "Region (optional)")
+                HearthField(bucket, { bucket = it }, "Bucket")
             }
-        },
-        confirmButton = {
-            TextButton(enabled = ready, onClick = { check() }) { Text("Check and add") }
-        },
-        dismissButton = { TextButton(enabled = !busy, onClick = onCancel) { Text("Cancel") } },
-    )
+            if (kind != Destination.KIND_DAV) HearthField(folder, { folder = it }, if (s3) "Folder in the bucket (optional)" else "Folder (optional)")
+            HearthField(user, { user = it }, if (s3) "Access key" else "Username")
+            HearthField(pass, { pass = it }, if (s3) "Secret key" else "Password", visual = PasswordVisualTransformation(), keyboard = KeyboardOptions(imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { if (ready) check() }))
+            if (kind == Destination.KIND_FTP) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("Encrypt the connection (FTPS)", style = H.body)
+                    HearthSwitch(tls, { tls = it })
+                }
+            }
+            problem?.let { Text(it, style = H.body.copy(color = H.Danger)) }
+        }
+    }
 }

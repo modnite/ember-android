@@ -290,6 +290,53 @@ class Api(private val store: SessionStore, val client: OkHttpClient) {
         }
     }
 
+    // ------------------------------------------------------------------ stickers kept on the server
+    /** The whole sticker picker for this account: installed packs, favourites, recents and its own stickers. */
+    suspend fun stickersMe(): StickerState = get("/api/stickers/me")
+    suspend fun stickerPacks(): List<StickerPack> = get<StickerPacksResponse>("/api/stickers/packs").packs
+    suspend fun stickerPack(id: String): StickerPack = get<StickerPackResponse>("/api/stickers/packs/${enc(id)}").pack
+    suspend fun installStickerPack(id: String, on: Boolean) = send(if (on) "PUT" else "DELETE", "/api/stickers/me/packs/${enc(id)}")
+    suspend fun orderStickerPacks(ids: List<String>) = send("PUT", "/api/stickers/me/order", buildJsonObject { put("packs", kotlinx.serialization.json.JsonArray(ids.map { kotlinx.serialization.json.JsonPrimitive(it) })) })
+    suspend fun favouriteSticker(id: String, on: Boolean) = send(if (on) "PUT" else "DELETE", "/api/stickers/me/favourites/${enc(id)}")
+    suspend fun stickerUsed(id: String) = send("POST", "/api/stickers/me/recents/${enc(id)}")
+    suspend fun signalPack(id: String, key: String, title: String, on: Boolean) =
+        if (on) send("PUT", "/api/stickers/me/signal/${enc(id)}", buildJsonObject { put("key", key); put("title", title) })
+        else send("DELETE", "/api/stickers/me/signal/${enc(id)}")
+    suspend fun signalFavourite(packId: String, key: String, stickerId: Int, emoji: String, on: Boolean) =
+        if (on) send("PUT", "/api/stickers/me/signal/${enc(packId)}/favourites/$stickerId", buildJsonObject { put("key", key); put("emoji", emoji) })
+        else send("DELETE", "/api/stickers/me/signal/${enc(packId)}/favourites/$stickerId")
+    suspend fun deleteMySticker(id: String) = send("DELETE", "/api/stickers/me/mine/${enc(id)}")
+    suspend fun sendSticker(roomId: String, stickerId: String, replyTo: String? = null): Message =
+        post<MessageResponse>("/api/rooms/${enc(roomId)}/stickers", buildJsonObject { put("stickerId", stickerId); if (replyTo != null) put("replyTo", replyTo) }).message
+
+    /** Keeps a picture as one of this account's own stickers (favourited at once). */
+    suspend fun uploadMySticker(bytes: ByteArray, mime: String, emoji: String = ""): Sticker {
+        val form = MultipartBody.Builder().setType(MultipartBody.FORM)
+        if (emoji.isNotBlank()) form.addFormDataPart("emoji", emoji)
+        form.addFormDataPart("file", "sticker", bytes.toRequestBody(mime.toMediaType()))
+        val text = execute(Request.Builder().url(url("/api/stickers/me/mine")).post(form.build()).build())
+        return EmberJson.decodeFromString<MyStickerResponse>(text).sticker
+    }
+
+    /** A sticker's picture, for chats the server cannot write into (encrypted ones). */
+    suspend fun stickerBytes(sticker: Sticker): ByteArray {
+        val res = client.newCall(Request.Builder().url(url(sticker.url)).get().build()).await()
+        return withContext(Dispatchers.IO) {
+            res.use {
+                if (!it.isSuccessful) throw ApiException(it.code, "Could not fetch that sticker.")
+                it.body?.bytes() ?: ByteArray(0)
+            }
+        }
+    }
+
+    /** GIFs or stickers ([kind] "gif" or "sticker") found by the server; a blank [query] gives what is popular. */
+    suspend fun gifStatus(): GifStatus = get("/api/gifs/status")
+
+    suspend fun gifs(kind: String, query: String, page: Int = 1): GifPage =
+        if (query.isBlank()) get("/api/gifs/trending?kind=$kind&page=$page") else get("/api/gifs/search?kind=$kind&page=$page&q=${enc(query.trim())}")
+
+    private fun enc(s: String) = java.net.URLEncoder.encode(s, "UTF-8").replace("+", "%20")
+
     /**
      * Counts the bytes actually written to the socket, so a progress bar follows the transfer
      * instead of a timer. The count is the file's bytes, not the multipart envelope's.

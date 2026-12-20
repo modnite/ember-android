@@ -2,6 +2,127 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0 (20 Dec)
+Ember becomes the Hearth Live Messenger Android client. Everything from the 1.20.0 test builds:
+- Every screen redrawn in the Hearth design: sky-band headers, framed tiles, glossy bubbles, plain settings rows, one set of Hearth buttons, fields, switches, dialogs and drawers throughout. Skins are gone. New app icon (the hearth).
+- Appearance: Light, Dark and Black, with an accent colour that retints the whole app.
+- One Call button: every call is a video call where the camera can be off. "Join with camera off" or "Join call" before joining.
+- A call stays open while anyone is in it, so the other person can leave and rejoin. It ends only when nobody is left.
+- Calls survive network loss: "Reconnecting…" shows, the call rejoins by itself when the network is back, and gives up after 60 s.
+- Fixed a freeze when a video call dropped with the camera on.
+- Emoji, GIFs and Stickers share one drawer under the message box, with search.
+- Phones on their side use the whole width and keep clear of the camera hole; DeX and resizable windows get two and three panes.
+- Sharing into Hearth asks "Send to …?" before sending. Video viewer, voice notes, update, backup and restore dialogs use the Hearth look.
+
+## 1.20.0-beta24 (20 Dec, test build, not released)
+- A one-to-one call no longer ends by itself when the other person leaves: it stays open until you leave, so they can rejoin (calls end only when nobody is in them).
+
+## 1.20.0-beta23 (20 Dec, test build, not released)
+- Leaving a call tells the server after the media room is left (and once more 1.5 s later), so the other person stops seeing you in the call within seconds instead of 20.
+
+## 1.20.0-beta22 (20 Dec, test build, not released)
+- When the network comes back, the live chat connection is renewed at once (it used to sit on a dead socket until it timed out).
+- Joining or leaving a call is sent again on every new connection, so one lost in an outage still reaches the server: no leftover "In a call: You" after a call that rejoined.
+
+## 1.20.0-beta21 (20 Dec, test build, not released)
+- Leaving a call takes you out of the chat's call banner at once (no leftover "In a call: You" / Switch).
+- While a call reconnects, nobody is shown as muted or camera off; "Reconnecting…" no longer flashes as a call starts.
+
+## 1.20.0-beta20 (20 Dec, test build, not released)
+- When the call engine gives up during an outage, the call keeps trying: it rejoins as soon as the network is back, for up to 60 s in all.
+
+## 1.20.0-beta19 (20 Dec, test build, not released)
+- A call notices a lost connection even when LiveKit doesn't: no network on the phone, or nothing arriving from the other side for 6 s, shows "Reconnecting…".
+- If it is still lost 15 s later with the network back, the app leaves and rejoins the call by itself with a fresh token (mic and camera as they were). After 60 s in all the call ends.
+
+## 1.20.0-beta18 (20 Dec, test build, not released)
+- While a call reconnects, the other person stays on the call screen and floating card (as their picture) and your own tile keeps its camera state.
+
+## 1.20.0-beta17 (20 Dec, test build, not released)
+- Calls survive a short network loss: a one-to-one call no longer hangs up while your own connection is reconnecting (LiveKit briefly reports everyone as gone).
+- While the connection is coming back, the call screen, strip and card say "Reconnecting…"; after 45 s without a connection the call ends instead of looking alive.
+- The dark opening screen is Hearth navy, not black.
+
+## 1.20.0-beta16 (20 Dec, test build, not released)
+- Same as beta15 with the pale-sky icon che picked (beta15 went out with the night-navy draft).
+
+## 1.20.0-beta15 (20 Dec, test build, not released)
+- New app icon: the Hearth fireplace (navy arch on its hearthstone, flame cut out) on pale sky, in the same flat style as the Ember bubble; themed icon too. The opening screen uses Hearth's surface colours.
+
+## 1.20.0-beta14 (20 Dec, test build, not released)
+- Fixed: the app froze when your connection to a video call dropped with your camera on (the camera was stopped twice and the second stop waited forever).
+- The floating call card shows the other person's framed picture with one letter, and never your own picture.
+- A chat in a call just says "In a call"; call times read 1:55 everywhere.
+
+## 1.20.0-beta13 (20 Dec, test build, not released)
+- Send to asks before sending, so a wrong tap can't send to the wrong chat.
+- Shared in this chat switches with Hearth chips instead of the tall tab box.
+- Voice messages show their length before they play, and incoming ones use the accent colour for the bar and speed.
+- The call strip and the floating call picture use Hearth's call colours and buttons; the strip shows the time instead of "Tap to return".
+
+## 1.20.0-beta12 (20 Dec, test build, not released)
+- The sticker search sits in the same place and size as the emoji and GIF search; the sticker shelf below it has no tinted band.
+- GIFs > Saved keeps the search pill (typing there searches GIFs), so nothing jumps between tabs.
+- A sticker search that finds nothing says so.
+- Switching between Attach and the emoji drawers no longer fades through an empty drawer.
+
+## 1.20.0-beta11 (20 Dec, test build, not released)
+- The last old-look screens use Hearth parts: the update dialog, the backup strip and restore dialogs, the backup place form, Send to (sharing from other apps), Shared in this chat, voice messages, and the picture and video viewers.
+- Videos play with Hearth's own controls (play/pause, seek bar, times) instead of the stock player's.
+- One Hearth progress bar everywhere (updates, backups, restores).
+
+## 1.20.0-beta10 (20 Dec, test build, not released)
+- One search pill in the emoji, GIF and sticker drawers, laid out the same way; the GIF drawer's sources are Hearth chips.
+- The Stickers button is gone from the message box, and GIFs and Stickers from the attach drawer: the emoji button opens all three. The KLIPY shelf inside Stickers is gone too.
+- Loading, errors and empty places in the drawers use the Hearth spinner, Try again pill and soft words.
+
+## 1.20.0-beta9 (20 Dec, test build, not released)
+- Drawers move smoothly: opening grows the drawer up from the message box, switching between attach, emoji, GIFs and stickers cross-fades while the height eases to the new drawer, and tabs slide in from their side.
+- Everything above the message box dims while a drawer is open; a tap there closes it.
+- Landscape: the pinned strip steps aside while a drawer is open, and the attach drawer scrolls when it is shorter than its buttons.
+
+## 1.20.0-beta8 (20 Dec, test build, not released)
+- Dragging a drawer down brings the message box down with it, with no gap opening between them.
+- The sticker drawer shows the drawer's own gradient behind the stickers, not a white box, and empty Recent and Favourites say so.
+- Compact also tightens the contact rows and the Settings tab header.
+
+## 1.20.0-beta7 (20 Dec, test build, not released)
+- Every drawer is the same kind: emoji, GIFs, stickers and attach sit under the message box, which rises above them, with the same soft gradient blending into it. Nothing is dimmed, and a tap above any drawer closes it.
+- Sticker packs: everything you can add, Hearth's and Signal's, is in one "Add packs" section under one search. A server without sticker packs says so.
+- Compact density now tightens the whole app: a shorter chat header with a smaller picture, closer messages and slimmer bubbles, a shorter home header, smaller chat rows and contact rows, settings rows and title bars.
+
+## 1.20.0-beta6 (20 Dec, test build, not released)
+- Fixed the white screen that needed a force close: two quick Backs (taps on the Back arrow, or a tap and a swipe) closed the main screen too. Back now stops at the main screen.
+- The attach sheet looks like the emoji, GIF and sticker drawer, and a tap above any drawer closes it.
+- Sticker packs are one list: your Hearth and Signal packs together, more packs, then Signal search. The page scrolls to the bottom.
+- Buttons and words answer a press with a soft glow of the accent colour in place of the grey ripple.
+
+## 1.20.0-beta5 (19 Dec, test build, not released)
+- Links and names in your own bubbles use the bubble's text colour, so they stay readable with any accent.
+- The attach sheet dims the whole screen, the strip behind the status bar too.
+- Reset to Hearth defaults leaves the wallpaper doodles on, as a fresh install has them.
+
+## 1.20.0-beta4 (19 Dec, test build, not released)
+- Appearance works on the new screens: Light, Dark and Black themes, the accent colour and "Use phone colours" now colour the headers, bubbles, buttons, tabs and lists together, in the Hearth look.
+- "Name says:" lines, framed picture tiles and Compact density take effect. With tiles off, pictures are plain with a small status square.
+- Names, dates and notices on a photo or dimmed wallpaper get a soft backing so they stay readable.
+- Reset to Hearth defaults also resets the theme, phone colours and wallpaper.
+
+## 1.20.0-beta3 (19 Dec, test build, not released)
+- The microphone bar before joining a call moves with your voice. It never did: before the call connects there was no sound to measure, so the screen now listens on its own until you join.
+
+## 1.20.0-beta2 (19 Dec, test build, not released)
+- Nudge, Call and More in a chat's header have finger-sized tap areas, and only the picture and name open the details. A tap a little off a word used to open the details instead.
+- The attach sheet and the emoji, GIF and sticker drawer slide in, follow the finger when dragged down, close when let go far enough, and spring back otherwise.
+
+## 1.20.0-beta1 (19 Dec, test build, not released)
+- Ember becomes the Hearth Live Messenger Android client: every screen is redrawn in the Hearth design (sky-band headers, framed tiles, glossy bubbles, plain settings rows). Skins are gone; the Hearth look is the only look.
+- One Call button: every call is a video call where the camera can be off. Before joining, "Join with camera off" or "Join call". One-to-one calls end when the other person hangs up.
+- Phones on their side use the whole width with one-row headers, and keep words and buttons clear of the camera hole. Sign-in, the pre-call screen and the message menu have their own sideways layouts.
+- DeX and desktop windows: chat list and chat side by side from 840 dp, chat details as a third pane from 1200 dp. Right-click opens menus, and there are keyboard shortcuts (Esc, Ctrl+N, Ctrl+1/2/3, Ctrl+I).
+- Emoji picker sorted into Unicode's own categories (Emoji 18.0), with a category strip.
+- Sticker packs kept on the Hearth server (hearth-server 1.3.0 and later), animated stickers play, stickers stand on their own without a bubble.
+
 ## 1.19.1 (19 Dec)
 - Backups with pictures and files included run every time. Only the first one after Ember started used to run; later ones, the scheduled ones too, waited for it for ever without a word.
 - A picture or file that cannot be saved to one place no longer stops the backup to the other places.

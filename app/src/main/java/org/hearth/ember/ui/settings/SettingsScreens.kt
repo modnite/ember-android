@@ -1,5 +1,6 @@
 package org.hearth.ember.ui.settings
 
+import org.hearth.ember.ui.back
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.SpanStyle
@@ -140,7 +141,7 @@ fun SettingsTab(nav: NavHostController) {
                 ActionRow(Icons.Filled.Notifications, "Notifications and sounds", "Alerts, message sound, ringtone") { nav.navigate("settings/notifications") }
                 ActionRow(Icons.Filled.DarkMode, "Appearance", if (hybridSkin) "Skin, theme, accent colour, chat wallpaper" else "Theme, accent colour, chat wallpaper") { nav.navigate("settings/appearance") }
                 ActionRow(Icons.Filled.Keyboard, "Chats and calls", "Typing, photos, nudges, camera, echo") { nav.navigate("settings/chats") }
-                ActionRow(Icons.Filled.Search, "GIFs and stickers", "Where to search, optional keys") { nav.navigate("settings/online") }
+                ActionRow(Icons.Filled.Search, "Stickers", "Packs and favourites") { nav.navigate("settings/online") }
                     }
                     Column(Modifier.weight(1f)) {
                 SectionLabel("Account and security")
@@ -166,7 +167,7 @@ fun SettingsTab(nav: NavHostController) {
                 ActionRow(Icons.Filled.Notifications, "Notifications and sounds", "Alerts, message sound, ringtone") { nav.navigate("settings/notifications") }
                 ActionRow(Icons.Filled.DarkMode, "Appearance", if (hybridSkin) "Skin, theme, accent colour, chat wallpaper" else "Theme, accent colour, chat wallpaper") { nav.navigate("settings/appearance") }
                 ActionRow(Icons.Filled.Keyboard, "Chats and calls", "Typing, photos, nudges, camera, echo") { nav.navigate("settings/chats") }
-                ActionRow(Icons.Filled.Search, "GIFs and stickers", "Where to search, optional keys") { nav.navigate("settings/online") }
+                ActionRow(Icons.Filled.Search, "Stickers", "Packs and favourites") { nav.navigate("settings/online") }
                 SectionLabel("Account and security")
                 ActionRow(Icons.Filled.Person, "Username and password", "Change either one") { nav.navigate("settings/account") }
                 ActionRow(Icons.Filled.Lock, "Two-step sign-in", "A code from an authenticator app") { nav.navigate("settings/twostep") }
@@ -216,14 +217,14 @@ fun SettingsPage(nav: NavHostController, page: String) {
         "backup", "encryption" -> "Backup and encryption"
         "twostep" -> "Two-step sign-in"
         "account" -> "Username and password"
-        "online" -> "GIFs and stickers"
+        "online" -> "Stickers"
         "about" -> "About Ember"
         else -> "Settings"
     }
     Column(Modifier.fillMaxSize()) {
         org.hearth.ember.ui.components.SkyBar {
             TopAppBar(
-                navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 title = { Text(title, fontWeight = FontWeight.SemiBold) },
                 colors = org.hearth.ember.ui.components.skyBarColors(),
             )
@@ -237,7 +238,7 @@ fun SettingsPage(nav: NavHostController, page: String) {
                 "backup", "encryption" -> BackupRows()
                 "twostep" -> TwoStepRows()
                 "account" -> AccountRows()
-                "online" -> OnlineRows()
+                "online" -> org.hearth.ember.ui.chat.StickerStore(onClose = { nav.back() })
                 "about" -> AboutRows()
             }
             Spacer(Modifier.height(32.dp))
@@ -487,7 +488,7 @@ fun ProfileScreen(nav: NavHostController) {
             org.hearth.ember.ui.components.SkyBar {
                 TopAppBar(
                     title = { Text("Profile") },
-                    navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                    navigationIcon = { IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                     colors = org.hearth.ember.ui.components.skyBarColors(),
                 )
             }
@@ -515,7 +516,7 @@ fun ProfileScreen(nav: NavHostController) {
                     saving = true
                     scope.launch {
                         runCatching { app.repo.updateProfile(name.trim().ifBlank { null }, about.trim()) }
-                            .onSuccess { nav.popBackStack() }
+                            .onSuccess { nav.back() }
                             .onFailure { error = it.message }
                         saving = false
                     }

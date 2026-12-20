@@ -81,6 +81,9 @@ object Lenses {
 class LensCapturer(private val context: Context, initial: Lens) : VideoCapturer {
     private val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
     private var helper: SurfaceTextureHelper? = null
+    /** True between startListening and stopListening. stopListening waits for the helper's thread with no time limit, so it must run once
+     *  per start and never after the helper is gone (a dropped call stops the camera twice: LiveKit first, then hang-up). */
+    @Volatile private var listening = false
     private var observer: CapturerObserver? = null
     private var thread: HandlerThread? = null
     private var handler: Handler? = null
@@ -121,6 +124,7 @@ class LensCapturer(private val context: Context, initial: Lens) : VideoCapturer 
         val tex = helper ?: return
         tex.setTextureSize(size.width, size.height)
         tex.startListening { frame -> deliver(frame) }
+        listening = true
         surface = Surface(tex.surfaceTexture)
         manager.openCamera(target.cameraId, object : CameraDevice.StateCallback() {
             override fun onOpened(camera: CameraDevice) {
@@ -255,7 +259,7 @@ class LensCapturer(private val context: Context, initial: Lens) : VideoCapturer 
         runCatching { session?.close() }
         runCatching { device?.close() }
         runCatching { surface?.release() }
-        helper?.stopListening()
+        if (listening) { listening = false; runCatching { helper?.stopListening() } }
         session = null
         device = null
         surface = null
@@ -263,6 +267,7 @@ class LensCapturer(private val context: Context, initial: Lens) : VideoCapturer 
     }
 
     override fun stopCapture() {
+        val wasRunning = running
         running = false
         val t = thread
         val h = handler
@@ -270,7 +275,12 @@ class LensCapturer(private val context: Context, initial: Lens) : VideoCapturer 
             val latch = java.util.concurrent.CountDownLatch(1)
             h.post { closeCamera(); latch.countDown() }
             latch.await(2, java.util.concurrent.TimeUnit.SECONDS)
-        } else closeCamera()
+        } else {
+            // Already stopped once: only let go of what is left, without touching the helper, which may already be disposed.
+            listening = false
+            closeCamera()
+            if (!wasRunning) return
+        }
         t?.quitSafely()
         thread = null
         handler = null

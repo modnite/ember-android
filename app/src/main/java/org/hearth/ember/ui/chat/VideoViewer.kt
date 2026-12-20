@@ -21,10 +21,33 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Pause
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import kotlinx.coroutines.delay
+import org.hearth.ember.ui.hearth.H
+import org.hearth.ember.ui.hearth.HearthSpinner
+import org.hearth.ember.ui.hearth.ViewerButton
+import org.hearth.ember.ui.callTimer
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -162,6 +185,20 @@ fun VideoViewer(attachment: Attachment, roomId: String, onClose: () -> Unit) {
         onDispose { player.removeListener(listener) }
     }
     DisposableEffect(Unit) { onDispose { player.release() } }
+    // Hearth's own controls over the picture: a tap shows or hides them, and they step aside on their own while the video plays.
+    var shown by remember { mutableStateOf(true) }
+    var playing by remember { mutableStateOf(false) }
+    var position by remember { mutableLongStateOf(0L) }
+    var length by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(player) {
+        while (true) {
+            playing = player.isPlaying || (player.playWhenReady && player.playbackState == Player.STATE_BUFFERING)
+            position = player.currentPosition.coerceAtLeast(0L)
+            length = player.duration.takeIf { it > 0 } ?: 0L
+            delay(200)
+        }
+    }
+    LaunchedEffect(shown, playing) { if (shown && playing) { delay(2600); shown = false } }
     FullScreenDialog(onClose) {
         Box(Modifier.fillMaxSize().background(Color.Black)) {
             AndroidView(
@@ -169,12 +206,32 @@ fun VideoViewer(attachment: Attachment, roomId: String, onClose: () -> Unit) {
                     PlayerView(ctx).apply {
                         layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
                         this.player = player
-                        useController = true
+                        useController = false
                         setKeepScreenOn(true)
                     }
                 },
                 modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
             )
+            Box(Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { shown = !shown } })
+            val ready = source != null && playError.value == null
+            androidx.compose.animation.AnimatedVisibility(ready && shown, Modifier.fillMaxSize(), enter = fadeIn(), exit = fadeOut()) {
+                Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
+                    ViewerButton({ if (player.isPlaying) player.pause() else { if (player.playbackState == Player.STATE_ENDED) player.seekTo(0); player.play() }; shown = true }, Modifier.align(Alignment.Center), size = 64.dp) {
+                        Icon(if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow, if (playing) "Pause" else "Play", Modifier.size(34.dp))
+                    }
+                    Row(
+                        Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.55f))))
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Text(callTimer(position), style = H.small.copy(color = Color.White))
+                        Scrubber(if (length > 0) position.toFloat() / length else 0f, Modifier.weight(1f)) { f -> player.seekTo((f * length).toLong()); position = (f * length).toLong(); shown = true }
+                        Text(callTimer(length), style = H.small.copy(color = Color.White.copy(alpha = 0.75f)))
+                    }
+                }
+            }
             if (source == null) {
                 val download = org.hearth.ember.ui.Transfers.downloads[attachment.id]
                 if (download != null && download.total > 0L) {
@@ -191,30 +248,46 @@ fun VideoViewer(attachment: Attachment, roomId: String, onClose: () -> Unit) {
                         Spacer(Modifier.height(8.dp))
                         Text(
                             "${org.hearth.ember.ui.fileSize(download.done)} of ${org.hearth.ember.ui.fileSize(download.total)}",
-                            color = Color.White.copy(alpha = 0.8f),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = H.small.copy(color = Color.White.copy(alpha = 0.8f)),
                         )
                     }
-                } else CircularProgressIndicator(Modifier.align(Alignment.Center), color = Color.White)
+                } else HearthSpinner(Modifier.align(Alignment.Center), size = 36.dp, color = Color.White, track = Color.White.copy(alpha = 0.2f))
             }
-            IconButton(onClick = onClose, modifier = Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(8.dp)) {
-                Icon(Icons.Filled.Close, "Close", tint = Color.White)
+            ViewerButton(onClose, Modifier.align(Alignment.TopStart).windowInsetsPadding(WindowInsets.safeDrawing).padding(12.dp)) {
+                Icon(Icons.Filled.Close, "Close")
             }
-            if (source == null && attachment.encrypted != 0) Text("Opening the encrypted video…", color = Color.White.copy(alpha = 0.7f), modifier = Modifier.align(Alignment.BottomCenter).padding(32.dp))
+            if (source == null && attachment.encrypted != 0) Text("Opening the encrypted video…", style = H.body.copy(color = Color.White.copy(alpha = 0.75f)), modifier = Modifier.align(Alignment.BottomCenter).padding(32.dp))
             playError.value?.let {
                 Text(
                     "This video could not be played.",
-                    color = Color.White.copy(alpha = 0.85f),
+                    style = H.body.copy(color = Color.White.copy(alpha = 0.85f)),
                     modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp),
                 )
             }
             if (playError.value == null && suppression.value != 0) {
                 Text(
                     "Paused while a call or another app has the sound.",
-                    color = Color.White.copy(alpha = 0.85f),
+                    style = H.body.copy(color = Color.White.copy(alpha = 0.85f)),
                     modifier = Modifier.align(Alignment.BottomCenter).padding(24.dp),
                 )
             }
         }
+    }
+}
+
+/** The video's seek bar: a thin white track with an accent fill and a round knob; tap or drag anywhere on it. */
+@Composable
+private fun Scrubber(fraction: Float, modifier: Modifier = Modifier, onSeek: (Float) -> Unit) {
+    var widthPx by remember { mutableIntStateOf(1) }
+    val f = fraction.coerceIn(0f, 1f)
+    Box(
+        modifier.height(28.dp).onSizeChanged { widthPx = it.width.coerceAtLeast(1) }
+            .pointerInput(Unit) { detectTapGestures { o -> onSeek((o.x / widthPx).coerceIn(0f, 1f)) } }
+            .pointerInput(Unit) { detectHorizontalDragGestures { change, _ -> onSeek((change.position.x / widthPx).coerceIn(0f, 1f)) } },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(Color.White.copy(alpha = 0.3f)))
+        Box(Modifier.fillMaxWidth(f).height(4.dp).clip(RoundedCornerShape(2.dp)).background(H.Accent))
+        Box(Modifier.offset(x = with(LocalDensity.current) { (widthPx * f).toDp() } - 7.dp).size(14.dp).clip(CircleShape).background(Color.White))
     }
 }
