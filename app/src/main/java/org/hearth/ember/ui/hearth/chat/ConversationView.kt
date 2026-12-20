@@ -273,46 +273,44 @@ fun MessageBar(
     hint: String = "Message", field: (@Composable (Modifier) -> Unit)? = null, enabled: Boolean = true, drawerOpen: Boolean = false,
     short: Boolean = false, modifier: Modifier = Modifier,
 ) {
-    val tall = if (short) 40.dp else 46.dp
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        val shape = RoundedCornerShape(22.dp, 22.dp, 22.dp, 6.dp)
-        Row(
-            Modifier.weight(1f).heightIn(min = tall).clip(shape).background(H.InputFill).border(1.dp, H.InputLine, shape).padding(horizontal = 2.dp),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            val iconBox = Modifier.size(42.dp, tall - 2.dp)
-            Box(iconBox.clickable(onClick = onEmoji), contentAlignment = Alignment.Center) {
-                Icon(
-                    if (drawerOpen) Icons.Filled.Keyboard else Icons.Outlined.SentimentSatisfied, if (drawerOpen) "Keyboard" else "Emoji, GIFs and stickers",
-                    tint = H.Section, modifier = Modifier.size(22.dp),
-                )
-            }
-            Box(Modifier.weight(1f).heightIn(min = tall - 2.dp), contentAlignment = Alignment.CenterStart) {
-                if (field != null) field(Modifier.fillMaxWidth()) else BasicTextField(
-                    text, onText, enabled = enabled, textStyle = H.body, cursorBrush = SolidColor(H.Accent), maxLines = if (short) 3 else 6,
-                    modifier = Modifier.fillMaxWidth(),
-                    decorationBox = { inner ->
-                        Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = if (short) 8.dp else 10.dp)) {
-                            if (text.isEmpty()) Text(hint, style = H.body.copy(color = H.Hint))
-                            inner()
-                        }
-                    },
-                )
-            }
-            Box(iconBox.clickable(onClick = onAttach), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.AttachFile, "Attach", tint = H.Section, modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = 45f })
-            }
-        }
-        val typed = text.isNotBlank()
-        Box(
-            Modifier.size(tall).clip(CircleShape).background(H.glossy).border(1.dp, H.OutLine, CircleShape)
-                .clickable(enabled = enabled) { if (typed) onSend() else onMic() },
-            contentAlignment = Alignment.Center,
-        ) {
+    val tall = if (short) 46.dp else 54.dp
+    val button = if (short) 38.dp else 46.dp
+    val typed = text.isNotBlank()
+    val shape = RoundedCornerShape(27.dp, 27.dp, 27.dp, 8.dp)
+    Row(
+        modifier.fillMaxWidth().heightIn(min = tall).clip(shape).background(H.InputFill).border(1.dp, H.InputLine, shape).padding(horizontal = 2.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        val iconBox = Modifier.size(42.dp, tall - 2.dp)
+        Box(iconBox.clickable(onClick = onEmoji), contentAlignment = Alignment.Center) {
             Icon(
-                if (typed) Icons.AutoMirrored.Filled.Send else Icons.Filled.Mic, if (typed) "Send" else "Record a voice note",
-                tint = H.NavOnText, modifier = Modifier.size(22.dp),
+                if (drawerOpen) Icons.Filled.Keyboard else Icons.Outlined.SentimentSatisfied, if (drawerOpen) "Keyboard" else "Emoji, GIFs and stickers",
+                tint = H.Section, modifier = Modifier.size(22.dp),
             )
+        }
+        Box(Modifier.weight(1f).heightIn(min = tall - 2.dp), contentAlignment = Alignment.CenterStart) {
+            if (field != null) field(Modifier.fillMaxWidth()) else BasicTextField(
+                text, onText, enabled = enabled, textStyle = H.body, cursorBrush = SolidColor(H.Accent), maxLines = if (short) 3 else 6,
+                modifier = Modifier.fillMaxWidth(),
+                decorationBox = { inner ->
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = if (short) 8.dp else 10.dp)) {
+                        if (text.isEmpty()) Text(hint, style = H.body.copy(color = H.Hint))
+                        inner()
+                    }
+                },
+            )
+        }
+        Box(iconBox.clickable(onClick = onAttach), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.AttachFile, "Attach", tint = H.Section, modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = 45f })
+        }
+        // The round send/mic button inside the box; its tap area is the box's full height.
+        Box(Modifier.size(button + 4.dp, tall - 2.dp).clickable(enabled = enabled) { if (typed) onSend() else onMic() }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(button).clip(CircleShape).background(H.glossy).border(1.dp, H.OutLine, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(
+                    if (typed) Icons.AutoMirrored.Filled.Send else Icons.Filled.Mic, if (typed) "Send" else "Record a voice note",
+                    tint = H.NavOnText, modifier = Modifier.size(22.dp),
+                )
+            }
         }
     }
 }
