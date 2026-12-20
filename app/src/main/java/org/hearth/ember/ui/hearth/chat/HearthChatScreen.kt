@@ -42,6 +42,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -658,7 +659,11 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
 
             notice?.let { Box(Modifier.padding(start = sideEdges().first, end = sideEdges().second)) { NoticeStrip(it, onClose = { notice = null }) } }
 
-            val panelHeight = keyboardDp.coerceAtMost(viewportHeight.value * 0.55f).coerceAtLeast(if (short) 190f else 260f).dp
+            // Both drawers share one height, tall enough to show the whole attach drawer without scrolling (che, Dec 20).
+            // Only a window too short for that (a phone on its side) caps it and lets the drawer scroll.
+            val navBottom = with(LocalDensity.current) { androidx.compose.foundation.layout.WindowInsets.navigationBars.getBottom(this).toDp() }
+            val panelHeight = maxOf(keyboardDp, (AttachDrawerHeight + navBottom).value)
+                .coerceAtMost(viewportHeight.value * (if (short) 0.55f else 0.7f)).coerceAtLeast(if (short) 190f else 260f).dp
             when {
                 reactFor != null && panel -> Unit
                 room?.encrypted == true && e2eeStatus != org.hearth.ember.data.E2eeStatus.Ready -> EncryptionGate(e2eeStatus) { create ->
@@ -689,14 +694,14 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                         Box(Modifier.then(if (panel || attachOpen) Modifier else Modifier.navigationBarsPadding())) {
                             ShortComposer(
                                 draft, { draft = it }, onSend = { send() }, onEmoji = { toggleEmoji() }, onSticker = { openPanelOn(2) },
-                                onAttach = { focusManager.clearFocus(); keyboard?.hide(); panel = false; reactFor = null; attachOpen = true }, onMic = { record() }, field = field,
+                                onAttach = { focusManager.clearFocus(); keyboard?.hide(); panel = false; reactFor = null; attachOpen = true }, onMic = { record() }, field = field, drawerOpen = panel,
                             )
                         }
                     } else Composer(
                         draft, { draft = it }, onSend = { send() }, onEmoji = { toggleEmoji() }, onSticker = { openPanelOn(2) },
                         onAttach = { focusManager.clearFocus(); keyboard?.hide(); panel = false; reactFor = null; attachOpen = true }, onMic = { record() },
                         replying = replying, onCancelReply = cancelContext, enabled = !sending, field = field,
-                        replyLabel = if (editing != null) "Editing" else "Replying to", bottomInset = !panel && !attachOpen,
+                        replyLabel = if (editing != null) "Editing" else "Replying to", bottomInset = !panel && !attachOpen, drawerOpen = panel,
                     )
                     }
                 }
@@ -716,7 +721,7 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
             ) { kind ->
               when (kind) {
                 1 -> DrawerPanel(
-                    height = panelHeight, tab = panelTab, onTab = { panelTab = it }, reacting = reactFor != null,
+                    height = panelHeight - navBottom, tab = panelTab, onTab = { panelTab = it }, reacting = reactFor != null,
                     onEmoji = { e ->
                         val target = reactFor
                         if (target != null) { reactFor = null; panel = false; scope.launch { runCatching { reactWith(target, e) } } }
@@ -1241,7 +1246,7 @@ private fun MessageField(
             if (e.type == KeyEventType.KeyDown && (e.key == Key.Enter || e.key == Key.NumPadEnter) && !e.isShiftPressed) { onSend(); true } else false
         },
         decorationBox = { inner ->
-            Box(box.padding(horizontal = 14.dp, vertical = if (short) 8.dp else 10.dp)) {
+            Box(box.padding(horizontal = 4.dp, vertical = if (short) 8.dp else 10.dp)) {
                 if (tfv.text.isEmpty()) Text(hint, style = H.body.copy(color = H.Hint))
                 Box(Modifier.drawBehind { drawSpellErrors(layout, errors, H.Danger) }) { inner() }
             }

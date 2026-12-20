@@ -127,38 +127,16 @@ fun ShortChatHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit
     }
 }
 
-/** The message box on one row: emoji, the pill, Attach, Mic and Send. */
+/** The message box on its side: the same message bar as upright, a little shorter. */
 @Composable
 fun ShortComposer(
     text: String, onText: (String) -> Unit, onSend: () -> Unit, onEmoji: () -> Unit, onSticker: () -> Unit, onAttach: () -> Unit, onMic: () -> Unit,
-    hint: String = "Message", field: (@Composable (Modifier) -> Unit)? = null,
+    hint: String = "Message", field: (@Composable (Modifier) -> Unit)? = null, drawerOpen: Boolean = false,
 ) {
     val (s0, s1) = sideEdges()
-    Row(
-        Modifier.fillMaxWidth().background(H.composer).drawBehind { drawLine(H.Line, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
-            .padding(start = 12.dp + s0, end = 12.dp + s1, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        val tb = H.body.copy(fontSize = 12.5.sp, color = H.Section)
-        Icon(androidx.compose.material.icons.Icons.Outlined.SentimentSatisfied, "Emoji", tint = H.Section, modifier = Modifier.size(20.dp).clickable(onClick = onEmoji))
-        val shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
-        if (field != null) Box(Modifier.weight(1f)) { field(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(shape).background(H.InputFill).border(1.dp, H.InputLine, shape)) }
-        else BasicTextField(
-            text, onText, textStyle = H.body, cursorBrush = SolidColor(H.Accent), maxLines = 3, modifier = Modifier.weight(1f),
-            decorationBox = { inner ->
-                Box(Modifier.fillMaxWidth().heightIn(min = 36.dp).clip(shape).background(H.InputFill).border(1.dp, H.InputLine, shape).padding(horizontal = 14.dp, vertical = 8.dp)) {
-                    if (text.isEmpty()) Text(hint, style = H.body.copy(color = H.Hint))
-                    inner()
-                }
-            },
-        )
-        Text("＋ Attach", style = tb, modifier = Modifier.clickable(onClick = onAttach))
-        Text("Mic", style = tb, modifier = Modifier.clickable(onClick = onMic))
-        val pill = RoundedCornerShape(15.dp)
-        Text(
-            "Send", style = H.bold.copy(color = H.NavOnText.copy(alpha = if (text.isBlank()) 0.5f else 1f)),
-            modifier = Modifier.clip(pill).background(H.glossy).border(1.dp, H.OutLine, pill).clickable(enabled = text.isNotBlank(), onClick = onSend)
-                .padding(horizontal = 16.dp, vertical = 5.dp),
-        )
-    }
+    org.hearth.ember.ui.hearth.chat.MessageBar(
+        text, onText, onSend, onEmoji, onAttach, onMic, hint, field, drawerOpen = drawerOpen, short = true,
+        modifier = Modifier.background(H.composer).drawBehind { drawLine(H.Line, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
+            .padding(start = 10.dp + s0, end = 10.dp + s1, top = 6.dp, bottom = 6.dp),
+    )
 }

@@ -22,6 +22,12 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.filled.AttachFile
+import androidx.compose.material.icons.filled.Keyboard
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Lock
@@ -238,10 +244,11 @@ fun Composer(
     text: String, onText: (String) -> Unit, onSend: () -> Unit, onEmoji: () -> Unit, onSticker: () -> Unit, onAttach: () -> Unit, onMic: () -> Unit,
     replying: String? = null, onCancelReply: () -> Unit = {}, enabled: Boolean = true, hint: String = "Message",
     field: (@Composable (Modifier) -> Unit)? = null, replyLabel: String = "Replying to", bottomInset: Boolean = true,
+    drawerOpen: Boolean = false,
 ) {
     Column(
         Modifier.fillMaxWidth().background(H.composer).drawBehind { drawLine(H.Line, Offset(0f, 0f), Offset(size.width, 0f), 1.dp.toPx()) }
-            .then(if (bottomInset) Modifier.navigationBarsPadding() else Modifier).padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
+            .then(if (bottomInset) Modifier.navigationBarsPadding() else Modifier).padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 10.dp),
         verticalArrangement = Arrangement.spacedBy(7.dp),
     ) {
         if (replying != null) Row(verticalAlignment = Alignment.CenterVertically) {
@@ -251,29 +258,59 @@ fun Composer(
             )
             Text("×", style = H.body.copy(fontSize = 16.sp, color = H.TextSoft), modifier = Modifier.clickable(onClick = onCancelReply).padding(horizontal = 6.dp))
         }
-        val shape = RoundedCornerShape(20.dp, 20.dp, 20.dp, 6.dp)
-        val box = Modifier.fillMaxWidth().heightIn(min = 40.dp).clip(shape).background(H.InputFill).border(1.dp, H.InputLine, shape)
-        if (field != null) field(box) else BasicTextField(
-            text, onText, enabled = enabled, textStyle = H.body, cursorBrush = SolidColor(H.Accent), maxLines = 6,
-            decorationBox = { inner ->
-                Box(box.padding(horizontal = 14.dp, vertical = 10.dp)) {
-                    if (text.isEmpty()) Text(hint, style = H.body.copy(color = H.Hint))
-                    inner()
-                }
-            },
-        )
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            val tb = H.body.copy(fontSize = 12.5.sp, color = H.Section)
-            Icon(androidx.compose.material.icons.Icons.Outlined.SentimentSatisfied, "Emoji", tint = H.Section, modifier = Modifier.size(20.dp).clickable(onClick = onEmoji))
-            Text("＋ Attach", style = tb, modifier = Modifier.clickable(onClick = onAttach))
-            Text("Mic", style = tb, modifier = Modifier.clickable(onClick = onMic))
-            Spacer(Modifier.weight(1f))
-            val pill = RoundedCornerShape(15.dp)
-            Text(
-                "Send", style = H.bold.copy(color = H.NavOnText.copy(alpha = if (text.isBlank()) 0.5f else 1f)),
-                modifier = Modifier.clip(pill).background(H.glossy).border(1.dp, H.OutLine, pill).clickable(enabled = text.isNotBlank(), onClick = onSend)
-                    .padding(horizontal = 16.dp, vertical = 5.dp),
+        MessageBar(text, onText, onSend, onEmoji, onAttach, onMic, hint, field, enabled, drawerOpen)
+    }
+}
+
+/**
+ * The message box (che's pick, Dec 20): emoji on the left and the paperclip on the right inside the box, and a round
+ * button beside it that records a voice note while the box is empty and sends once something is typed.
+ * The buttons sit at the bottom, so a box that grows with a long message keeps them in place.
+ */
+@Composable
+fun MessageBar(
+    text: String, onText: (String) -> Unit, onSend: () -> Unit, onEmoji: () -> Unit, onAttach: () -> Unit, onMic: () -> Unit,
+    hint: String = "Message", field: (@Composable (Modifier) -> Unit)? = null, enabled: Boolean = true, drawerOpen: Boolean = false,
+    short: Boolean = false, modifier: Modifier = Modifier,
+) {
+    val tall = if (short) 46.dp else 54.dp
+    val button = if (short) 38.dp else 46.dp
+    val typed = text.isNotBlank()
+    val shape = RoundedCornerShape(27.dp, 27.dp, 27.dp, 8.dp)
+    Row(
+        modifier.fillMaxWidth().heightIn(min = tall).clip(shape).background(H.InputFill).border(1.dp, H.InputLine, shape).padding(horizontal = 2.dp),
+        verticalAlignment = Alignment.Bottom,
+    ) {
+        val iconBox = Modifier.size(42.dp, tall - 2.dp)
+        Box(iconBox.clickable(onClick = onEmoji), contentAlignment = Alignment.Center) {
+            Icon(
+                if (drawerOpen) Icons.Filled.Keyboard else Icons.Outlined.SentimentSatisfied, if (drawerOpen) "Keyboard" else "Emoji, GIFs and stickers",
+                tint = H.Section, modifier = Modifier.size(22.dp),
             )
+        }
+        Box(Modifier.weight(1f).heightIn(min = tall - 2.dp), contentAlignment = Alignment.CenterStart) {
+            if (field != null) field(Modifier.fillMaxWidth()) else BasicTextField(
+                text, onText, enabled = enabled, textStyle = H.body, cursorBrush = SolidColor(H.Accent), maxLines = if (short) 3 else 6,
+                modifier = Modifier.fillMaxWidth(),
+                decorationBox = { inner ->
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = if (short) 8.dp else 10.dp)) {
+                        if (text.isEmpty()) Text(hint, style = H.body.copy(color = H.Hint))
+                        inner()
+                    }
+                },
+            )
+        }
+        Box(iconBox.clickable(onClick = onAttach), contentAlignment = Alignment.Center) {
+            Icon(Icons.Filled.AttachFile, "Attach", tint = H.Section, modifier = Modifier.size(22.dp).graphicsLayer { rotationZ = 45f })
+        }
+        // The round send/mic button inside the box; its tap area is the box's full height.
+        Box(Modifier.size(button + 4.dp, tall - 2.dp).clickable(enabled = enabled) { if (typed) onSend() else onMic() }, contentAlignment = Alignment.Center) {
+            Box(Modifier.size(button).clip(CircleShape).background(H.glossy).border(1.dp, H.OutLine, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(
+                    if (typed) Icons.AutoMirrored.Filled.Send else Icons.Filled.Mic, if (typed) "Send" else "Record a voice note",
+                    tint = H.NavOnText, modifier = Modifier.size(22.dp),
+                )
+            }
         }
     }
 }
