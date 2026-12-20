@@ -2,6 +2,18 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0 (20 Dec)
+Ember becomes the Hearth Live Messenger Android client. Everything from the 1.20.0 test builds:
+- Every screen redrawn in the Hearth design: sky-band headers, framed tiles, glossy bubbles, plain settings rows, one set of Hearth buttons, fields, switches, dialogs and drawers throughout. Skins are gone. New app icon (the hearth).
+- Appearance: Light, Dark and Black, with an accent colour that retints the whole app.
+- One Call button: every call is a video call where the camera can be off. "Join with camera off" or "Join call" before joining.
+- A call stays open while anyone is in it, so the other person can leave and rejoin. It ends only when nobody is left.
+- Calls survive network loss: "Reconnecting…" shows, the call rejoins by itself when the network is back, and gives up after 60 s.
+- Fixed a freeze when a video call dropped with the camera on.
+- Emoji, GIFs and Stickers share one drawer under the message box, with search.
+- Phones on their side use the whole width and keep clear of the camera hole; DeX and resizable windows get two and three panes.
+- Sharing into Hearth asks "Send to …?" before sending. Video viewer, voice notes, update, backup and restore dialogs use the Hearth look.
+
 ## 1.20.0-beta24 (20 Dec, test build, not released)
 - A one-to-one call no longer ends by itself when the other person leaves: it stays open until you leave, so they can rejoin (calls end only when nobody is in them).
 
