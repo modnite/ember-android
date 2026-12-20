@@ -58,11 +58,12 @@ fun SettingsHomeView(
     compact: Boolean = false,
 ) {
     Column(Modifier.fillMaxSize().background(H.Surface)) {
-        if (!compact) Column(Modifier.fillMaxWidth().sky().statusBarsPadding().padding(16.dp)) {
+        val dense = org.hearth.ember.ui.hearth.HearthLook.compact
+        if (!compact) Column(Modifier.fillMaxWidth().sky().statusBarsPadding().padding(horizontal = 16.dp, vertical = if (dense) 8.dp else 16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                FramedTile(60.dp, profile.online) { PictureFill(profile.picture) }
+                FramedTile(if (dense) 38.dp else 60.dp, profile.online) { PictureFill(profile.picture) }
                 Column(Modifier.weight(1f)) {
-                    Text(profile.name, style = H.body.copy(fontSize = 20.sp, lineHeight = 26.sp), maxLines = 1)
+                    Text(profile.name, style = H.body.copy(fontSize = if (dense) 17.sp else 20.sp, lineHeight = if (dense) 22.sp else 26.sp), maxLines = 1)
                     Text("${profile.handle} · ${profile.statusWord} ▾", style = H.body.copy(fontSize = 12.5.sp, lineHeight = 17.sp), modifier = Modifier.clickable(onClick = onStatus), maxLines = 1)
                 }
                 PillButton("Edit profile", ButtonKind.Plain, onClick = onEditProfile)

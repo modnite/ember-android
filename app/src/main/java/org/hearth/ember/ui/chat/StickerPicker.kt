@@ -178,7 +178,7 @@ fun StickerShelves(
             SearchPill(query, { query = it }, if (shelf == Shelf.Klipy) "Search ${org.hearth.ember.data.GifSearch.label}" else "Search stickers", Modifier.weight(1f))
         }
         if (query.isBlank()) ShelfStrip(state, shelf, { shelf = it }, resolve, signalManifest, signalSticker, onOpenStore)
-        Box(Modifier.fillMaxWidth().weight(1f).background(Color.White)) {
+        Box(Modifier.fillMaxWidth().weight(1f)) {
             val grid: LazyGridScope.() -> Unit = when {
                 query.isNotBlank() -> {
                     val q = query.trim().lowercase()
@@ -200,8 +200,12 @@ fun StickerShelves(
                         }
                     })
                 }
-                shelf == Shelf.Recent -> ({ stickerItems(state?.recents.orEmpty(), resolve, tile, onSend, onFavourite) })
+                shelf == Shelf.Recent -> ({
+                    if (state?.recents.isNullOrEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { EmptyShelf("No recent stickers") }
+                    stickerItems(state?.recents.orEmpty(), resolve, tile, onSend, onFavourite)
+                })
                 shelf == Shelf.Favourites -> ({
+                    if (state?.favourites.isNullOrEmpty() && state?.signalFavourites.isNullOrEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { EmptyShelf("No favourites yet") }
                     stickerItems(state?.favourites.orEmpty(), resolve, tile, onSend, onFavourite)
                     val signalFavs = state?.signalFavourites.orEmpty()
                     items(signalFavs.size, key = { "sf" + signalFavs[it].packId + signalFavs[it].stickerId }) { i ->
@@ -306,7 +310,7 @@ private fun ShelfStrip(
             }
             item {
                 Box(
-                    Modifier.size(36.dp).clip(CircleShape).background(Color.White).border(1.dp, H.Line, CircleShape).combinedClickable(onClick = onOpenStore),
+                    Modifier.size(36.dp).clip(CircleShape).background(H.Surface).border(1.dp, H.Line, CircleShape).combinedClickable(onClick = onOpenStore),
                     contentAlignment = Alignment.Center,
                 ) { Icon(Icons.Filled.Add, "Sticker packs", tint = H.Accent, modifier = Modifier.size(20.dp)) }
             }
@@ -366,4 +370,11 @@ private fun BytesPicture(bytes: ByteArray?, modifier: Modifier) {
         model = remember(bytes) { coil.request.ImageRequest.Builder(context).data(ByteBuffer.wrap(bytes)).build() },
         contentDescription = "Sticker", contentScale = ContentScale.Fit, modifier = modifier,
     )
+}
+
+@Composable
+private fun EmptyShelf(text: String) {
+    Box(Modifier.fillMaxWidth().padding(vertical = 36.dp), contentAlignment = Alignment.Center) {
+        Text(text, style = H.body.copy(color = H.TextSoft))
+    }
 }

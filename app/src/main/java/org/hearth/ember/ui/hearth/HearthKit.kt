@@ -31,6 +31,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -135,7 +137,7 @@ fun CapsTitle(text: String, modifier: Modifier = Modifier) {
 /** .r: a 36 dp buddy-list row; selected rows get the pale blue wash and outline. */
 @Composable
 fun BuddyRow(selected: Boolean = false, onClick: () -> Unit = {}, onLongClick: (() -> Unit)? = null, content: @Composable RowScope.() -> Unit) {
-    var m = Modifier.fillMaxWidth().height(36.dp)
+    var m = Modifier.fillMaxWidth().height(if (HearthLook.compact) 28.dp else 36.dp)
     if (selected) m = m.background(H.selected).border(1.dp, H.SelLine)
     Row(
         m.hearthClick(onClick, onLongClick).padding(start = 26.dp, end = 16.dp),
@@ -363,8 +365,16 @@ fun rememberSheetDrag(onDismiss: () -> Unit): SheetDrag {
 }
 
 /** Moves with [drag]. [handle] (the whole drawer, or only its top when the rest scrolls) takes the drag. */
-fun Modifier.sheetOffset(drag: SheetDrag): Modifier =
-    onSizeChanged { drag.height = it.height.toFloat() }.offset { androidx.compose.ui.unit.IntOffset(0, drag.offset.value.toInt()) }
+/**
+ * The drawer gives up height as it is dragged down (and takes it as it opens), rather than sliding over a gap: the message box
+ * above it follows the drawer's top edge the whole way (che, beta7). Its content stays pinned to the top edge; the bottom is cut.
+ */
+fun Modifier.sheetOffset(drag: SheetDrag): Modifier = layout { measurable, constraints ->
+    val p = measurable.measure(constraints.copy(minHeight = 0))
+    drag.height = p.height.toFloat()
+    val shown = (p.height - drag.offset.value.toInt()).coerceIn(0, p.height)
+    layout(p.width, shown) { p.placeRelative(0, 0) }
+}.clipToBounds()
 
 @Composable
 fun Modifier.sheetHandle(drag: SheetDrag): Modifier = draggable(

@@ -1247,7 +1247,7 @@ private fun DrawerPanel(
     val current = if (reacting) 0 else tab
     Box(Modifier.fillMaxWidth().drawerBed().navigationBarsPadding().clipToBounds()) {
         EmojiPanel(
-            tabs, current, onTab, query, { query = it }, items, pick, modifier = Modifier.height(height).sheetOffset(drag), sections = sections,
+            tabs, current, onTab, query, { query = it }, items, pick, modifier = Modifier.sheetOffset(drag).height(height), sections = sections,
             handle = Modifier.sheetHandle(drag),
             body = when (current) {
                 1 -> ({ MediaPicker(MediaKind.Gif, onGif, { onOnline(it, MediaKind.Gif) }, onBytes, onSettings, height - 60.dp) })

@@ -2,6 +2,11 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta8 (20 Dec, test build, not released)
+- Dragging a drawer down brings the message box down with it, with no gap opening between them.
+- The sticker drawer shows the drawer's own gradient behind the stickers, not a white box, and empty Recent and Favourites say so.
+- Compact also tightens the contact rows and the Settings tab header.
+
 ## 1.20.0-beta7 (20 Dec, test build, not released)
 - Every drawer is the same kind: emoji, GIFs, stickers and attach sit under the message box, which rises above them, with the same soft gradient blending into it. Nothing is dimmed, and a tap above any drawer closes it.
 - Sticker packs: everything you can add, Hearth's and Signal's, is in one "Add packs" section under one search. A server without sticker packs says so.
