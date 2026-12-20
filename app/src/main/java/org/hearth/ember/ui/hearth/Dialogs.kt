@@ -66,7 +66,8 @@ fun HearthMenu(title: String?, items: List<MenuItem>, onDismiss: () -> Unit) {
 @Composable
 fun HearthDialog(
     title: String,
-    confirm: String,
+    /** Null for a dialog whose body holds the choices; then only Cancel shows. */
+    confirm: String?,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
     text: String? = null,
@@ -75,19 +76,34 @@ fun HearthDialog(
     showCancel: Boolean = true,
     /** False only where closing by accident loses something for good, such as freshly made recovery codes. */
     dismissOutside: Boolean = true,
+    cancel: String = "Cancel",
+    /** While true, nothing closes the dialog and both buttons rest (a download in progress). */
+    busy: Boolean = false,
+    /** False when the confirm starts work that closes the dialog itself once done. */
+    closeOnConfirm: Boolean = true,
     body: (@Composable () -> Unit)? = null,
 ) {
-    Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = dismissOutside, dismissOnClickOutside = dismissOutside)) {
+    Dialog(onDismissRequest = { if (!busy) onDismiss() }, properties = androidx.compose.ui.window.DialogProperties(dismissOnBackPress = dismissOutside, dismissOnClickOutside = dismissOutside)) {
+        HearthDialogCard(title, confirm, onConfirm, onDismiss, text, danger, confirmEnabled, showCancel, cancel, busy, closeOnConfirm, body)
+    }
+}
+
+/** The card of a [HearthDialog] without its window, so renders and tests can draw it in place. */
+@Composable
+internal fun HearthDialogCard(
+    title: String, confirm: String?, onConfirm: () -> Unit, onDismiss: () -> Unit, text: String? = null, danger: Boolean = false,
+    confirmEnabled: Boolean = true, showCancel: Boolean = true, cancel: String = "Cancel", busy: Boolean = false, closeOnConfirm: Boolean = true,
+    body: (@Composable () -> Unit)? = null,
+) {
         DialogCard {
             Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(title, style = H.section)
                 if (text != null) Text(text, style = H.body)
                 body?.invoke()
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-                    if (showCancel) PillButton("Cancel", ButtonKind.Plain, onClick = onDismiss)
-                    PillButton(confirm, if (danger) ButtonKind.Danger else ButtonKind.Primary, enabled = confirmEnabled, onClick = { onConfirm(); onDismiss() })
+                    if (showCancel) PillButton(cancel, ButtonKind.Plain, enabled = !busy, onClick = onDismiss)
+                    if (confirm != null) PillButton(confirm, if (danger) ButtonKind.Danger else ButtonKind.Primary, enabled = confirmEnabled && !busy, onClick = { onConfirm(); if (closeOnConfirm) onDismiss() })
                 }
             }
         }
-    }
 }

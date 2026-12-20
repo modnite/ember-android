@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
@@ -37,6 +38,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -404,8 +406,8 @@ fun HearthChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: M
 
 /** Something is loading: a thin accent ring, the only spinner in the app. */
 @Composable
-fun HearthSpinner(modifier: Modifier = Modifier, size: Dp = 22.dp) {
-    androidx.compose.material3.CircularProgressIndicator(modifier.size(size), color = H.Accent, trackColor = H.LineSoft, strokeWidth = 2.dp)
+fun HearthSpinner(modifier: Modifier = Modifier, size: Dp = 22.dp, color: Color = H.Accent, track: Color = H.LineSoft) {
+    androidx.compose.material3.CircularProgressIndicator(modifier.size(size), color = color, trackColor = track, strokeWidth = 2.dp)
 }
 
 /** A tap target for an icon or a one-character glyph, 40 dp, with the Hearth press glow (Material's IconButton ripples). */
@@ -440,5 +442,35 @@ fun HearthError(message: String, onRetry: (() -> Unit)? = null, modifier: Modifi
 fun HearthEmpty(text: String, modifier: Modifier = Modifier) {
     Box(modifier.fillMaxWidth().padding(vertical = 36.dp, horizontal = 20.dp), contentAlignment = Alignment.Center) {
         Text(text, style = H.body.copy(color = H.TextSoft), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}
+
+/** A progress bar: an accent fill on the field colour, rounded, no end marker. A null [progress] slides a short fill across while the length is unknown. */
+@Composable
+fun HearthProgress(progress: Float?, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(H.Sky3)) {
+        if (progress != null) Box(Modifier.fillMaxHeight().fillMaxWidth(progress.coerceIn(0f, 1f)).clip(RoundedCornerShape(3.dp)).background(H.Accent))
+        else {
+            val t by androidx.compose.animation.core.rememberInfiniteTransition(label = "busy").animateFloat(
+                0f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(1300, easing = androidx.compose.animation.core.LinearEasing)), label = "slide",
+            )
+            Box(Modifier.fillMaxHeight().fillMaxWidth().drawBehind {
+                val w = size.width * 0.3f
+                val x = -w + (size.width + w) * t
+                drawRoundRect(H.Accent, topLeft = androidx.compose.ui.geometry.Offset(x, 0f), size = androidx.compose.ui.geometry.Size(w, size.height), cornerRadius = androidx.compose.ui.geometry.CornerRadius(size.height / 2))
+            })
+        }
+    }
+}
+
+/** A round button over a photo or video: a dark glass circle with a white glyph, the same in light and dark. */
+@Composable
+fun ViewerButton(onClick: () -> Unit, modifier: Modifier = Modifier, size: Dp = 42.dp, content: @Composable () -> Unit) {
+    Box(
+        modifier.size(size).clip(androidx.compose.foundation.shape.CircleShape).background(Color.Black.copy(alpha = 0.45f))
+            .border(1.dp, Color.White.copy(alpha = 0.18f), androidx.compose.foundation.shape.CircleShape).hearthClick(onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides Color.White) { content() }
     }
 }

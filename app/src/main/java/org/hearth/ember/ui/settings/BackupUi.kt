@@ -1,5 +1,10 @@
 package org.hearth.ember.ui.settings
 
+import org.hearth.ember.ui.hearth.H
+import org.hearth.ember.ui.hearth.HearthDialog
+import org.hearth.ember.ui.hearth.HearthField
+import org.hearth.ember.ui.hearth.hearthClick
+
 import androidx.compose.foundation.background
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.rememberScrollState
@@ -501,47 +506,38 @@ fun RestoreOnSignIn(server: String, username: String, password: String, onClose:
     val dav by remember(url, user, davPass) { mutableStateOf(Destination("restore", Destination.KIND_DAV, "server", url.trim(), user.trim(), davPass)) }
 
     when (step) {
-        0 -> AlertDialog(
-            onDismissRequest = onClose,
-            title = { Text("Restore from a backup") },
-            text = {
-                Column {
-                    Text(
-                        if (ready) "This signs you in with the details you typed, then puts your encryption key and settings back, so your encrypted chats open."
-                        else "Type your server, username and password on the sign-in screen first. Restoring signs you in with them, and the backup needs nothing else.",
-                        style = MaterialTheme.typography.bodySmall, color = if (ready) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    if (ready) {
-                        Choice("A file", "Open a backup you saved") { openFile.launch(arrayOf("*/*")) }
-                        Choice("WebDAV or Nextcloud", "The newest backup on your server") { step = 1 }
-                    }
-                    ActivityLine()
+        0 -> HearthDialog(title = "Restore from a backup", confirm = null, onConfirm = {}, onDismiss = onClose) {
+            Column {
+                if (!ready) Text("Type your server, username and password first.", style = H.body.copy(color = H.Danger))
+                else {
+                    ChoiceRow("A file") { openFile.launch(arrayOf("*/*")) }
+                    ChoiceRow("WebDAV or Nextcloud") { step = 1 }
                 }
-            },
-            confirmButton = { TextButton(onClick = onClose) { Text("Cancel") } },
-        )
-        1 -> AlertDialog(
-            onDismissRequest = onClose,
-            title = { Text("Your backup server") },
-            text = {
-                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(url, { url = it }, singleLine = true, label = { Text("Folder address") })
-                    OutlinedTextField(user, { user = it }, singleLine = true, label = { Text("Username") })
-                    OutlinedTextField(davPass, { davPass = it }, singleLine = true, label = { Text("Password or app password") }, visualTransformation = PasswordVisualTransformation())
-                    if (busy) BackupProgress(Modifier.fillMaxWidth())
-                    ActivityLine()
-                }
-            },
-            confirmButton = { TextButton(enabled = url.isNotBlank() && !busy, onClick = { fromServer(dav, null) }) { Text("Restore") } },
-            dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } },
-        )
-        else -> AlertDialog(
-            onDismissRequest = onClose,
-            title = { Text("An older backup, sealed with a passphrase") },
-            text = { Column(Modifier.verticalScroll(rememberScrollState())) { OutlinedTextField(passphrase, { passphrase = it }, singleLine = true, label = { Text("Passphrase") }, visualTransformation = PasswordVisualTransformation()) } },
-            confirmButton = { TextButton(enabled = passphrase.isNotEmpty(), onClick = { val p = passphrase; passphrase = ""; continueWith?.invoke(p) }) { Text("Restore") } },
-            dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } },
-        )
+                ActivityLine()
+            }
+        }
+        1 -> HearthDialog(
+            title = "Your backup server", confirm = if (busy) "Restoring…" else "Restore", confirmEnabled = url.isNotBlank(), busy = busy, closeOnConfirm = false,
+            onConfirm = { fromServer(dav, null) }, onDismiss = onClose,
+        ) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                HearthField(url, { url = it }, "Folder address")
+                HearthField(user, { user = it }, "Username")
+                HearthField(davPass, { davPass = it }, "Password or app password", visual = PasswordVisualTransformation())
+                ActivityLine()
+            }
+        }
+        else -> HearthDialog(
+            title = "Passphrase", confirm = "Restore", confirmEnabled = passphrase.isNotEmpty(), closeOnConfirm = false,
+            onConfirm = { val p = passphrase; passphrase = ""; continueWith?.invoke(p) }, onDismiss = onClose,
+        ) {
+            HearthField(passphrase, { passphrase = it }, "Passphrase", visual = PasswordVisualTransformation())
+        }
     }
+}
+
+/** A plain choice inside a Hearth dialog: one line that glows when pressed. */
+@Composable
+private fun ChoiceRow(title: String, onClick: () -> Unit) {
+    Text(title, style = H.body, modifier = Modifier.fillMaxWidth().hearthClick(onClick).padding(vertical = 12.dp))
 }

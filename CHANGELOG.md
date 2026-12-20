@@ -2,6 +2,11 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta11 (20 Dec, test build, not released)
+- The last old-look screens use Hearth parts: the update dialog, the backup strip and restore dialogs, the backup place form, Send to (sharing from other apps), Shared in this chat, voice messages, and the picture and video viewers.
+- Videos play with Hearth's own controls (play/pause, seek bar, times) instead of the stock player's.
+- One Hearth progress bar everywhere (updates, backups, restores).
+
 ## 1.20.0-beta10 (20 Dec, test build, not released)
 - One search pill in the emoji, GIF and sticker drawers, laid out the same way; the GIF drawer's sources are Hearth chips.
 - The Stickers button is gone from the message box, and GIFs and Stickers from the attach drawer: the emoji button opens all three. The KLIPY shelf inside Stickers is gone too.

@@ -287,7 +287,7 @@ private fun EmberRoot(pendingRoom: androidx.compose.runtime.MutableState<String?
         }
         // A backup or restore going on: one strip over every screen says what it is doing; tapping opens the backup page.
         backupActivity?.let { a ->
-            if (activityShown) org.hearth.ember.ui.settings.BackupActivityBar(a, padStatusBar = !callBarShown) { nav.navigate("settings/backup") { launchSingleTop = true } }
+            if (activityShown) org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.settings.BackupActivityBar(a, padStatusBar = !callBarShown) { nav.navigate("settings/backup") { launchSingleTop = true } } }
         }
         androidx.compose.foundation.layout.Box(
             androidx.compose.ui.Modifier.weight(1f).fillMaxWidth()
@@ -306,7 +306,7 @@ private fun EmberRoot(pendingRoom: androidx.compose.runtime.MutableState<String?
     // A newer Ember was found: say so once per launch and offer to install it.
     val update by app.updater.available.collectAsState()
     var dismissedUpdate by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf<String?>(null) }
-    update?.let { if (dismissedUpdate != it.version) org.hearth.ember.ui.settings.UpdateDialog(it) { dismissedUpdate = it.version } }
+    update?.let { if (dismissedUpdate != it.version) org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.settings.UpdateDialog(it) { dismissedUpdate = it.version } } }
     // Someone calling while the app is open: full screen over everything, answer takes you straight into the call.
     org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.call.HearthIncomingCall(onAnswer = { room -> nav.navigate("call/$room?answer=true") { launchSingleTop = true } }) }
 }
@@ -324,10 +324,10 @@ private fun EmberNav(nav: NavHostController) {
                 } else org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.chat.HearthChatScreen(nav, id) }
             }
         }
-        composable("media/{roomId}") { entry -> org.hearth.ember.ui.chat.SharedMediaScreen(nav, entry.arguments?.getString("roomId") ?: "") }
+        composable("media/{roomId}") { entry -> org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.chat.SharedMediaScreen(nav, entry.arguments?.getString("roomId") ?: "") } }
         composable("room/{roomId}") { entry -> org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.chat.HearthRoomDetails(nav, entry.arguments?.getString("roomId") ?: "") } }
         composable("settings/{page}") { entry -> org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.settings.HearthSettingsPage(nav, entry.arguments?.getString("page") ?: "") } }
-        composable("share") { org.hearth.ember.ui.chat.ShareScreen(nav) }
+        composable("share") { org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.chat.ShareScreen(nav) } }
         composable("newchat") { org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.home.HearthNewChat(nav) } }
         composable("newgroup") { org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.home.HearthNewChat(nav) } }
         composable("profile") { org.hearth.ember.ui.hearth.HearthTheme { org.hearth.ember.ui.hearth.settings.HearthProfile(nav) } }
