@@ -66,6 +66,14 @@ class EmberApp : Application(), ImageLoaderFactory {
         realtime = Realtime(store, client, scope)
         e2ee = org.hearth.ember.data.E2ee(store, api)
         repo = Repository(this, store, api, realtime, client, scope, e2ee)
+        // A network coming back (after an outage, or a switch between Wi-Fi and mobile) renews the live connection at once instead of waiting
+        // for the old socket to time out. The first callback only reports the network the phone already has.
+        runCatching {
+            var first = true
+            getSystemService(android.net.ConnectivityManager::class.java).registerDefaultNetworkCallback(object : android.net.ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: android.net.Network) { if (first) first = false else repo.onNetworkAvailable() }
+            })
+        }
         prefs = Prefs(this)
         notifier = Notifier(this)
         callNotifier = CallNotifier(this)

@@ -829,6 +829,8 @@ class CallController(private val app: EmberApp) {
                 room = null
                 runCatching { old?.disconnect() }; runCatching { old?.release() }
                 _state.update { it.copy(reconnecting = true, camOn = wasCam) }
+                // The chat connection from before the outage is probably dead too: the call join below must not be lost on it.
+                app.realtime.renew()
                 val token = app.api.callToken(roomId, app.store.deviceId)
                 val r = ensureRoom()
                 keyProvider?.let { provider ->

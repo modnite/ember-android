@@ -2,6 +2,10 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta22 (20 Dec, test build, not released)
+- When the network comes back, the live chat connection is renewed at once (it used to sit on a dead socket until it timed out).
+- Joining or leaving a call is sent again on every new connection, so one lost in an outage still reaches the server: no leftover "In a call: You" after a call that rejoined.
+
 ## 1.20.0-beta21 (20 Dec, test build, not released)
 - Leaving a call takes you out of the chat's call banner at once (no leftover "In a call: You" / Switch).
 - While a call reconnects, nobody is shown as muted or camera off; "Reconnecting…" no longer flashes as a call starts.

@@ -68,6 +68,32 @@ class Realtime(
         open()
     }
 
+    /**
+     * The network came back after an outage: replace the socket even if it still looks connected, because a socket from before the outage is
+     * usually dead without knowing it, and anything sent on it (such as leaving a call) is lost.
+     */
+    fun renew() {
+        if (!wanted) return
+        job?.cancel()
+        runCatching { socket?.close(1000, "network changed") }
+        socket = null
+        _connected.value = false
+        attempt = 0
+        open()
+    }
+
+    /** Whether I mean to be in each call, and since when; replayed on every new connection so a join or leave lost in an outage still lands. */
+    private val callIntent = java.util.concurrent.ConcurrentHashMap<String, Pair<Boolean, Long>>()
+
+    private fun replayCalls() {
+        val now = System.currentTimeMillis()
+        for ((room, intent) in callIntent.entries.toList()) {
+            val (inCall, at) = intent
+            if (inCall) joinCall(room)
+            else { if (now - at < 120_000) send(buildJsonObject { put("t", "call.leave"); put("roomId", room) }); callIntent.remove(room) }
+        }
+    }
+
     fun send(frame: JsonObject) {
         socket?.send(frame.toString())
     }
@@ -84,8 +110,8 @@ class Realtime(
     fun nudge(roomId: String) = send(buildJsonObject { put("t", "nudge"); put("roomId", roomId) })
 
     fun startCall(roomId: String) = send(buildJsonObject { put("t", "call.start"); put("roomId", roomId) })
-    fun joinCall(roomId: String) = send(buildJsonObject { put("t", "call.join"); put("roomId", roomId) })
-    fun leaveCall(roomId: String) = send(buildJsonObject { put("t", "call.leave"); put("roomId", roomId) })
+    fun joinCall(roomId: String) { callIntent[roomId] = true to System.currentTimeMillis(); send(buildJsonObject { put("t", "call.join"); put("roomId", roomId) }) }
+    fun leaveCall(roomId: String) { callIntent[roomId] = false to System.currentTimeMillis(); send(buildJsonObject { put("t", "call.leave"); put("roomId", roomId) }) }
     fun acceptCall(roomId: String) = send(buildJsonObject { put("t", "call.accept"); put("roomId", roomId) })
     fun declineCall(roomId: String) = send(buildJsonObject { put("t", "call.decline"); put("roomId", roomId) })
     fun endCall(roomId: String) = send(buildJsonObject { put("t", "call.end"); put("roomId", roomId) })
@@ -100,8 +126,10 @@ class Realtime(
 
             override fun onMessage(webSocket: WebSocket, text: String) {
                 val frame = runCatching { EmberJson.parseToJsonElement(text).jsonObject }.getOrNull() ?: return
-                if (frame["t"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content } == "ready") _connected.value = true
+                val ready = frame["t"]?.let { (it as? kotlinx.serialization.json.JsonPrimitive)?.content } == "ready"
+                if (ready) _connected.value = true
                 _frames.tryEmit(frame)
+                if (ready) replayCalls()
             }
 
             override fun onClosed(webSocket: WebSocket, code: Int, reason: String) = lost(webSocket)

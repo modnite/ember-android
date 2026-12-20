@@ -562,7 +562,7 @@ class Repository(
 
     /** The network came back (airplane mode off, wifi restored): reconnect now, do not wait out the backoff. */
     fun onNetworkAvailable() {
-        realtime.nudge()
+        realtime.renew()
     }
     /** The app came back to the front: be live now, and catch up on anything missed. */
     fun onForeground() {
