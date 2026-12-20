@@ -8,6 +8,7 @@ import org.hearth.ember.ui.back
 import org.hearth.ember.ui.hearth.hearthClick
 import org.hearth.ember.ui.hearth.FramedTile
 import org.hearth.ember.ui.hearth.H
+import org.hearth.ember.ui.hearth.HearthDialog
 import org.hearth.ember.ui.hearth.HearthLook
 import org.hearth.ember.ui.hearth.SearchPill
 import org.hearth.ember.ui.hearth.TitleBar
@@ -64,6 +65,7 @@ fun ShareScreen(nav: NavHostController) {
     val scope = rememberCoroutineScope()
     var query by remember { mutableStateOf("") }
     var failure by remember { mutableStateOf<String?>(null) }
+    var asking by remember { mutableStateOf<org.hearth.ember.data.Room?>(null) }
     val shown = remember(rooms, query) { rooms.filter { query.isBlank() || it.title(meId).contains(query, true) } }
 
     fun close() { app.share.value = null; nav.back() }
@@ -81,8 +83,18 @@ fun ShareScreen(nav: NavHostController) {
         failure?.let { Text(it, style = H.body.copy(color = H.Danger), modifier = Modifier.padding(horizontal = 16.dp)) }
         LazyColumn(Modifier.fillMaxSize().imePadding(), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
             items(shown, key = { it.id }) { room ->
-                Row(Modifier.fillMaxWidth().hearthClick({
-                    val share = payload ?: return@hearthClick
+                Row(Modifier.fillMaxWidth().hearthClick({ if (payload != null) asking = room }).padding(horizontal = 16.dp, vertical = if (HearthLook.compact) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    FramedTile(if (HearthLook.compact) 36.dp else 44.dp, online = false) { PictureFill(pictureOf(room, meId, app.store.server)) }
+                    Spacer(Modifier.width(12.dp))
+                    Text(room.title(meId), style = H.bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
+            }
+        }
+    }
+    // A wrong tap must not send: one question first.
+    asking?.let { room ->
+        HearthDialog(title = "Send to ${room.title(meId)}?", confirm = "Send", onDismiss = { asking = null }, onConfirm = {
+                    val share = payload ?: return@HearthDialog
                     scope.launch {
                         runCatching {
                             if (!share.text.isNullOrBlank()) app.repo.send(room.id, share.text)
@@ -93,12 +105,6 @@ fun ShareScreen(nav: NavHostController) {
                             nav.navigate("chat/${room.id}") { launchSingleTop = true }
                         }.onFailure { failure = it.message ?: "Could not send." }
                     }
-                }).padding(horizontal = 16.dp, vertical = if (HearthLook.compact) 4.dp else 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    FramedTile(if (HearthLook.compact) 36.dp else 44.dp, online = false) { PictureFill(pictureOf(room, meId, app.store.server)) }
-                    Spacer(Modifier.width(12.dp))
-                    Text(room.title(meId), style = H.bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        }
+        })
     }
 }

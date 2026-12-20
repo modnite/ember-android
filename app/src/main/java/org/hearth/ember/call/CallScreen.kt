@@ -1,5 +1,7 @@
 package org.hearth.ember.call
 
+import org.hearth.ember.ui.hearth.hearthClick
+import androidx.compose.foundation.border
 import android.Manifest
 import android.app.Activity
 import androidx.activity.compose.BackHandler
@@ -827,10 +829,11 @@ internal fun MiniCallCard(
     time: String, onOpen: () -> Unit, onMute: () -> Unit, onEnd: () -> Unit,
     picture: @Composable androidx.compose.foundation.layout.BoxScope.() -> Unit,
 ) {
-    Column(modifier.clip(RoundedCornerShape(18.dp)).background(EmberTheme.colors.callBackground)) {
-        Box(Modifier.fillMaxWidth().height(pictureHeight).background(Color(0xFF241C18)).clickable(onClickLabel = "Return to the call", onClick = onOpen), contentAlignment = Alignment.Center) {
+    // Hearth's call colours (the same navy as the call screen), so the floating picture reads as part of the call, not another app.
+    Column(modifier.clip(RoundedCornerShape(18.dp)).background(org.hearth.ember.ui.hearth.H.Dark).border(1.dp, Color(0xFF2A3A48), RoundedCornerShape(18.dp))) {
+        Box(Modifier.fillMaxWidth().height(pictureHeight).background(Color(0xFF0E1A24)).hearthClick(onOpen), contentAlignment = Alignment.Center) {
             picture()
-            Text("${state.title.ifBlank { "Call" }} · $time", color = Color.White, style = MaterialTheme.typography.labelMedium,
+            Text("${state.title.ifBlank { "Call" }} · $time", style = org.hearth.ember.ui.hearth.H.small.copy(color = Color.White),
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.align(Alignment.BottomStart).padding(6.dp).clip(RoundedCornerShape(10.dp)).background(Color.Black.copy(alpha = 0.55f)).padding(horizontal = 8.dp, vertical = 2.dp))
         }
@@ -844,9 +847,10 @@ internal fun MiniCallCard(
 
 @Composable
 private fun MiniCallButton(icon: ImageVector, label: String, onClick: () -> Unit, selected: Boolean = false, danger: Boolean = false) {
-    IconButton(onClick = onClick, modifier = Modifier.size(44.dp).clip(CircleShape).background(
-        if (danger) EmberTheme.colors.callDanger else if (selected) Color.White else Color.White.copy(alpha = 0.14f))) {
-        Icon(icon, label, tint = if (selected && !danger) Color(0xFF14100E) else Color.White, modifier = Modifier.size(22.dp))
+    // The call screen's round buttons, smaller: panel navy, pale when the microphone is off, red to leave.
+    Box(Modifier.size(42.dp).clip(CircleShape).background(
+        if (danger) Color(0xFFC0392B) else if (selected) Color(0xFFE8F1F7) else Color(0xFF2A3A48)).hearthClick(onClick), contentAlignment = Alignment.Center) {
+        Icon(icon, label, tint = if (selected && !danger) org.hearth.ember.ui.hearth.H.Dark else Color.White, modifier = Modifier.size(21.dp))
     }
 }
 
@@ -855,17 +859,18 @@ private fun MiniCallButton(icon: ImageVector, label: String, onClick: () -> Unit
 fun CallReturnBar(state: CallState, onReturn: () -> Unit) {
     val now by produceNow()
     Row(
-        Modifier.fillMaxWidth().background(EmberTheme.colors.online).clickable(onClick = onReturn)
+        Modifier.fillMaxWidth().background(Color(0xFF2E9E4F)).hearthClick(onReturn)
             .windowInsetsPadding(WindowInsets.statusBars).padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Filled.Call, null, tint = Color.White, modifier = Modifier.size(18.dp))
         Spacer(Modifier.width(10.dp))
         Text(
-            state.title.ifBlank { "Call" } + if (state.phase == Phase.Connected && state.startedAt > 0) "  ·  " + callTimer(now - state.startedAt) else "  ·  connecting",
-            color = Color.White, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
+            state.title.ifBlank { "Call" },
+            style = org.hearth.ember.ui.hearth.H.bold.copy(color = Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
         )
-        Text("Tap to return", color = Color.White.copy(alpha = 0.9f), style = MaterialTheme.typography.labelLarge)
+        // Hearth's answer green, the same as the Answer button; the time on the right, no hint text.
+        Text(if (state.phase == Phase.Connected && state.startedAt > 0) callTimer(now - state.startedAt) else "Connecting…", style = org.hearth.ember.ui.hearth.H.bold.copy(color = Color.White.copy(alpha = 0.92f)))
     }
 }
 

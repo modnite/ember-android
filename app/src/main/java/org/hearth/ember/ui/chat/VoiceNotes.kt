@@ -172,6 +172,8 @@ fun VoiceBubble(a: Attachment, roomId: String, mine: Boolean) {
     // On your own sky-blue bubble the knob and fill take the bubble's text colour; on theirs, the accent.
     val ink = if (mine) H.OutText else H.Accent
     val onInk = if (mine) H.OutBottom else H.OnBar
+    // The length before it has played: Hearth records AAC at 64 kbit/s, so the size gives it to within a second.
+    val guessMs = if (a.size > 0 && a.mime.contains("aac")) a.size * 8 * 1000 / 64_000 else 0L
     var playing by remember { mutableStateOf(false) }
     var position by remember { mutableIntStateOf(0) }
     var duration by remember { mutableIntStateOf(0) }
@@ -260,7 +262,7 @@ fun VoiceBubble(a: Attachment, roomId: String, mine: Boolean) {
                     },
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(textColor.copy(alpha = 0.22f)))
+                Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(ink.copy(alpha = 0.25f)))
                 Box(Modifier.fillMaxWidth(fraction).height(4.dp).clip(RoundedCornerShape(2.dp)).background(ink))
                 Box(
                     Modifier.offset(x = with(androidx.compose.ui.platform.LocalDensity.current) { (widthPx * fraction).toDp() } - 6.dp).size(12.dp)
@@ -268,13 +270,13 @@ fun VoiceBubble(a: Attachment, roomId: String, mine: Boolean) {
                 )
             }
             Text(
-                if (error) "Could not play" else if (duration > 0) callTimer(position.toLong()) + " / " + callTimer(duration.toLong()) else "Voice message",
+                if (error) "Could not play" else if (duration > 0) callTimer(position.toLong()) + " / " + callTimer(duration.toLong()) else if (guessMs > 0) callTimer(guessMs) else "Voice message",
                 style = H.tiny.copy(color = textColor.copy(alpha = 0.7f)),
             )
         }
         Text(
-            (if (speed == 1f) "1" else speed.toString().removeSuffix(".0")) + "×", style = H.bold.copy(fontSize = 12.sp, color = textColor),
-            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(textColor.copy(alpha = 0.1f))
+            (if (speed == 1f) "1" else speed.toString().removeSuffix(".0")) + "×", style = H.bold.copy(fontSize = 12.sp, color = if (mine) textColor else H.Accent),
+            modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(ink.copy(alpha = 0.14f))
                 .hearthClick({
                     speed = when (speed) { 1f -> 1.5f; 1.5f -> 2f; else -> 1f }
                     player[0]?.let { p -> if (p.isPlaying) p.playbackParams = p.playbackParams.setSpeed(speed) }

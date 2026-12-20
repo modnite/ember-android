@@ -2,6 +2,12 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta13 (20 Dec, test build, not released)
+- Send to asks before sending, so a wrong tap can't send to the wrong chat.
+- Shared in this chat switches with Hearth chips instead of the tall tab box.
+- Voice messages show their length before they play, and incoming ones use the accent colour for the bar and speed.
+- The call strip and the floating call picture use Hearth's call colours and buttons; the strip shows the time instead of "Tap to return".
+
 ## 1.20.0-beta12 (20 Dec, test build, not released)
 - The sticker search sits in the same place and size as the emoji and GIF search; the sticker shelf below it has no tinted band.
 - GIFs > Saved keeps the search pill (typing there searches GIFs), so nothing jumps between tabs.

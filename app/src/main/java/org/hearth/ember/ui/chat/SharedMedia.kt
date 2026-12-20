@@ -9,7 +9,7 @@ import org.hearth.ember.ui.hearth.HearthEmpty
 import org.hearth.ember.ui.hearth.HearthError
 import org.hearth.ember.ui.hearth.HearthLoading
 import org.hearth.ember.ui.hearth.PillButton
-import org.hearth.ember.ui.hearth.PillTabs
+import org.hearth.ember.ui.hearth.HearthChip
 import org.hearth.ember.ui.hearth.SectionTitle
 import org.hearth.ember.ui.hearth.TitleBar
 import org.hearth.ember.ui.hearth.hearthClick
@@ -138,7 +138,10 @@ fun SharedMediaScreen(nav: NavHostController, roomId: String) {
 
     Column(Modifier.fillMaxSize().background(H.Surface)) {
         TitleBar("Shared in this chat", onBack = { nav.back() })
-        PillTabs(listOf("Pictures and videos", "Files and voice"), tab, { tab = it }, Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
+        androidx.compose.foundation.layout.Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
+            HearthChip("Pictures and videos", tab == 0, { tab = 0 })
+            HearthChip("Files and voice", tab == 1, { tab = 1 })
+        }
         val groups = shown.groupBy { month(it.createdAt) }
         if (tab == 0) {
             LazyVerticalGrid(columns = GridCells.Adaptive(minSize = 110.dp), modifier = Modifier.fillMaxSize(), contentPadding = WindowInsets.navigationBars.asPaddingValues()) {
