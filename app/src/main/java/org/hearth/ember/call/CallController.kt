@@ -709,7 +709,15 @@ class CallController(private val app: EmberApp) {
         if (event is RoomEvent.Reconnecting) _state.update { it.copy(reconnecting = true) }
         if (event is RoomEvent.TrackE2EEStateEvent) android.util.Log.d("EmberE2EE", "track ${event.publication.sid} ${event.participant.identity} -> ${event.state}")
         when (event) {
-            is RoomEvent.Disconnected -> if (_state.value.phase == Phase.Connected) {
+            is RoomEvent.Disconnected -> if (_state.value.phase == Phase.Connected && (lostAt != 0L || !networkUp())) {
+                // LiveKit ran out of its own retries during an outage: not the end of the call. The watchdog rejoins once the network is back,
+                // until the give-up time.
+                if (lostAt == 0L) lostAt = android.os.SystemClock.elapsedRealtime()
+                _state.update { it.copy(reconnecting = true) }
+                Log.w("Call", "room disconnected during an outage; waiting to rejoin")
+                if (watchJob?.isActive != true) watchConnection()
+                return
+            } else if (_state.value.phase == Phase.Connected) {
                 // The server or network ended it: say so, then clean up.
                 hangup()
                 return
@@ -794,7 +802,7 @@ class CallController(private val app: EmberApp) {
                     if (lostAt == 0L) { lostAt = now; _state.update { it.copy(reconnecting = true) }; Log.w("Call", "connection lost: state=${r.state} net=$net silent=$silentWire") }
                     when {
                         now - lostAt > GIVE_UP_MS -> { Log.w("Call", "giving up after ${GIVE_UP_MS / 1000} s"); hangup(); return@launch }
-                        net && now - lostAt > 15_000 && now - rejoinedAt > 15_000 -> { rejoin("lost for ${(now - lostAt) / 1000} s with the network up"); return@launch }
+                        net && now - rejoinedAt > 15_000 && (now - lostAt > 15_000 || r.state == Room.State.DISCONNECTED) -> { rejoin("lost for ${(now - lostAt) / 1000} s with the network up"); return@launch }
                     }
                 }
                 delay(1000)

@@ -2,6 +2,9 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta20 (20 Dec, test build, not released)
+- When the call engine gives up during an outage, the call keeps trying: it rejoins as soon as the network is back, for up to 60 s in all.
+
 ## 1.20.0-beta19 (20 Dec, test build, not released)
 - A call notices a lost connection even when LiveKit doesn't: no network on the phone, or nothing arriving from the other side for 6 s, shows "Reconnecting…".
 - If it is still lost 15 s later with the network back, the app leaves and rejoins the call by itself with a fresh token (mic and camera as they were). After 60 s in all the call ends.
