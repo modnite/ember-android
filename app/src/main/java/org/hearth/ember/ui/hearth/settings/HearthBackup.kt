@@ -1,5 +1,6 @@
 package org.hearth.ember.ui.hearth.settings
 
+import org.hearth.ember.ui.back
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
@@ -191,7 +192,7 @@ fun HearthBackupPage(nav: NavHostController) {
     )
 
     BackupSettingsView(
-        state = state, onBack = { nav.popBackStack() },
+        state = state, onBack = { nav.back() },
         onThisServer = {
             scope.launch {
                 val d = Destination("server", Destination.KIND_SERVER, app.store.server.removePrefix("https://").removePrefix("http://"), app.store.server)

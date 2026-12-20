@@ -1,5 +1,6 @@
 package org.hearth.ember.ui.settings
 
+import org.hearth.ember.ui.back
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.SpanStyle
@@ -223,7 +224,7 @@ fun SettingsPage(nav: NavHostController, page: String) {
     Column(Modifier.fillMaxSize()) {
         org.hearth.ember.ui.components.SkyBar {
             TopAppBar(
-                navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                navigationIcon = { IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 title = { Text(title, fontWeight = FontWeight.SemiBold) },
                 colors = org.hearth.ember.ui.components.skyBarColors(),
             )
@@ -237,7 +238,7 @@ fun SettingsPage(nav: NavHostController, page: String) {
                 "backup", "encryption" -> BackupRows()
                 "twostep" -> TwoStepRows()
                 "account" -> AccountRows()
-                "online" -> org.hearth.ember.ui.chat.StickerStore(onClose = { nav.popBackStack() })
+                "online" -> org.hearth.ember.ui.chat.StickerStore(onClose = { nav.back() })
                 "about" -> AboutRows()
             }
             Spacer(Modifier.height(32.dp))
@@ -487,7 +488,7 @@ fun ProfileScreen(nav: NavHostController) {
             org.hearth.ember.ui.components.SkyBar {
                 TopAppBar(
                     title = { Text("Profile") },
-                    navigationIcon = { IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+                    navigationIcon = { IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                     colors = org.hearth.ember.ui.components.skyBarColors(),
                 )
             }
@@ -515,7 +516,7 @@ fun ProfileScreen(nav: NavHostController) {
                     saving = true
                     scope.launch {
                         runCatching { app.repo.updateProfile(name.trim().ifBlank { null }, about.trim()) }
-                            .onSuccess { nav.popBackStack() }
+                            .onSuccess { nav.back() }
                             .onFailure { error = it.message }
                         saving = false
                     }

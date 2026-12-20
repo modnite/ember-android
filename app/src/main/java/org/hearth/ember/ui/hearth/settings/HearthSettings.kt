@@ -1,5 +1,6 @@
 package org.hearth.ember.ui.hearth.settings
 
+import org.hearth.ember.ui.back
 import android.app.Activity
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -97,7 +98,7 @@ fun HearthSettingsPage(nav: NavHostController, page: String) {
         "account" -> AccountBinder(nav)
         "online" -> OnlineBinder(nav)
         "about" -> AboutBinder(nav)
-        else -> SettingsPage("Settings", { nav.popBackStack() }) {}
+        else -> SettingsPage("Settings", { nav.back() }) {}
     }
 }
 
@@ -149,7 +150,7 @@ private fun NotificationsBinder(nav: NavHostController) {
             messageSound = soundName(messageSound), ringtone = soundName(callSound), nudgeSound = "",
             updateNotify = tell, customSounds = messageSound != null || callSound != null,
         ),
-        onBack = { nav.popBackStack() },
+        onBack = { nav.back() },
         onAlerts = { app.prefs.setNotifications(it); Delivery.apply(app) },
         onInstantDelivery = { app.prefs.setInstantDelivery(it); Delivery.apply(app) },
         onShowText = { app.prefs.setPreviews(it) },
@@ -225,7 +226,7 @@ private fun AppearanceBinder(nav: NavHostController) {
             density = if (compactNow) "Compact" else "Comfortable", wallpaper = Wallpapers.label(wallpaper, doodles),
             showPhoneColours = Build.VERSION.SDK_INT >= 31,
         ),
-        onBack = { nav.popBackStack() },
+        onBack = { nav.back() },
         onTheme = { pick = Pick.Theme },
         onAccent = { hex = ""; pick = Pick.Accent },
         onUsePhoneColours = { app.prefs.setDynamicColor(it) },
@@ -337,7 +338,7 @@ private fun ChatsBinder(nav: NavHostController) {
             mirrorOwnPicture = mirrorSelf, flipFrontCamera = flipFront, extraEchoCancelling = softwareEcho,
             keyLine = encryptionLine(app.e2ee.latestKeyId, e2ee),
         ),
-        onBack = { nav.popBackStack() },
+        onBack = { nav.back() },
         onEnterSends = { app.prefs.setEnterSends(it) },
         onReadAloud = { app.prefs.setReadAloud(it) },
         onCheckSpelling = { app.prefs.setSpellCheck(it) },
@@ -439,7 +440,7 @@ private fun TwoStepBinder(nav: NavHostController) {
         val (secret, uri) = pending
         TwoStepSettingsView(
             state = TwoStepState(groupedSecret(secret), code, emptyList()),
-            onBack = { nav.popBackStack() }, onCode = { code = it },
+            onBack = { nav.back() }, onCode = { code = it },
             onTurnOn = {
                 if (code.isNotBlank() && !busy) run { recovery = app.api.twoStepEnable(code.trim()).recovery; setup = null; code = ""; refresh() }
             },
@@ -452,7 +453,7 @@ private fun TwoStepBinder(nav: NavHostController) {
             },
             onCancel = { setup = null; code = "" },
         )
-    } else SettingsPage("Two-step sign-in", { nav.popBackStack() }) {
+    } else SettingsPage("Two-step sign-in", { nav.back() }) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             HearthCard {
                 when {
@@ -515,7 +516,7 @@ private fun AccountBinder(nav: NavHostController) {
     val password = PasswordVisualTransformation()
     val passwordKeys = KeyboardOptions(keyboardType = KeyboardType.Password)
 
-    SettingsPage("Username and password", { nav.popBackStack() }) {
+    SettingsPage("Username and password", { nav.back() }) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             HearthCard {
                 Text("Username \u00B7 ${me?.username.orEmpty()}", style = H.bold.copy(color = H.Section))
@@ -567,7 +568,7 @@ private fun AccountBinder(nav: NavHostController) {
 @Composable
 private fun OnlineBinder(nav: NavHostController) {
     // Sticker packs: the server's (add, remove, order) and Signal's. GIF search needs nothing here: the server holds the key.
-    org.hearth.ember.ui.chat.StickerStore(onClose = { nav.popBackStack() })
+    org.hearth.ember.ui.chat.StickerStore(onClose = { nav.back() })
 }
 
 // ---------------------------------------------------------------------------------------------------------------- about
@@ -603,7 +604,7 @@ private fun AboutBinder(nav: NavHostController) {
         else -> "Checking…"
     }
 
-    SettingsPage("About", { nav.popBackStack() }) {
+    SettingsPage("About", { nav.back() }) {
         CapsTitle("Versions")
         SettingRow("Hearth for Android", "Version ${BuildConfig.VERSION_NAME}")
         SettingRow(app.store.server.removePrefix("https://"), serverLine)

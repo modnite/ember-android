@@ -1,5 +1,6 @@
 package org.hearth.ember.ui.chat
 
+import org.hearth.ember.ui.back
 import androidx.compose.foundation.layout.imePadding
 import android.net.Uri
 import androidx.compose.foundation.clickable
@@ -59,7 +60,7 @@ fun ShareScreen(nav: NavHostController) {
     var failure by remember { mutableStateOf<String?>(null) }
     val shown = remember(rooms, query) { rooms.filter { query.isBlank() || it.title(meId).contains(query, true) } }
 
-    fun close() { app.share.value = null; nav.popBackStack() }
+    fun close() { app.share.value = null; nav.back() }
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(

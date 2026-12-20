@@ -1,5 +1,6 @@
 package org.hearth.ember.ui.chat
 
+import org.hearth.ember.ui.back
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
@@ -96,7 +97,7 @@ fun RoomDetailsScreen(nav: NavHostController, roomId: String, embedded: Boolean 
 
     Column(Modifier.fillMaxSize()) {
         TopAppBar(
-            navigationIcon = { if (!embedded) IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+            navigationIcon = { if (!embedded) IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             title = { Text(if (room?.isDm == true) (if (embedded) "Contact details" else "Contact") else (if (embedded) "Group details" else "Group"), fontWeight = FontWeight.SemiBold) },
             actions = { if (room != null && !room.isDm) IconButton(onClick = { editing = true }) { Icon(Icons.Filled.Edit, "Edit group") } },
             colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.background),

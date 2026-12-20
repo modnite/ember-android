@@ -2,6 +2,12 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta6 (20 Dec, test build, not released)
+- Fixed the white screen that needed a force close: two quick Backs (taps on the Back arrow, or a tap and a swipe) closed the main screen too. Back now stops at the main screen.
+- The attach sheet looks like the emoji, GIF and sticker drawer, and a tap above any drawer closes it.
+- Sticker packs are one list: your Hearth and Signal packs together, more packs, then Signal search. The page scrolls to the bottom.
+- Buttons and words answer a press with a soft glow of the accent colour in place of the grey ripple.
+
 ## 1.20.0-beta5 (19 Dec, test build, not released)
 - Links and names in your own bubbles use the bubble's text colour, so they stay readable with any accent.
 - The attach sheet dims the whole screen, the strip behind the status bar too.

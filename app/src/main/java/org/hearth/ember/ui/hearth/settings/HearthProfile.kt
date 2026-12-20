@@ -1,5 +1,6 @@
 package org.hearth.ember.ui.hearth.settings
 
+import org.hearth.ember.ui.back
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -49,7 +50,7 @@ fun HearthProfile(nav: NavHostController) {
     }
     val (startEdge, endEdge) = sideEdges()
 
-    SettingsPage("Profile", onBack = { nav.popBackStack() }) {
+    SettingsPage("Profile", onBack = { nav.back() }) {
         Column(Modifier.padding(start = 16.dp + startEdge, end = 16.dp + endEdge, top = 16.dp, bottom = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 FramedTile(96.dp, me?.isOnline == true) { PictureFill(pictureOf(me, app.store.server)) }
@@ -67,7 +68,7 @@ fun HearthProfile(nav: NavHostController) {
                     saving = true
                     scope.launch {
                         runCatching { app.repo.updateProfile(name.trim().ifBlank { null }, about.trim()) }
-                            .onSuccess { nav.popBackStack() }
+                            .onSuccess { nav.back() }
                             .onFailure { error = it.message }
                         saving = false
                     }

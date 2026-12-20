@@ -1,5 +1,6 @@
 package org.hearth.ember.ui.hearth.chat
 
+import org.hearth.ember.ui.back
 import org.hearth.ember.ui.hearth.hearthClick
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -611,7 +612,7 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                 )
             } else {
                 if (head != null) {
-                    val onBack: (() -> Unit)? = if (embedded) null else ({ nav.popBackStack(); Unit })
+                    val onBack: (() -> Unit)? = if (embedded) null else ({ nav.back(); Unit })
                     if (short) ShortChatHeader(head, onBack, onDetails = onDetails ?: { nav.navigate("room/$roomId") }, onNudge = sendNudge, onCall = { call() }, onMore = { moreMenu = true })
                     else ConversationHeader(head, onBack, onDetails = onDetails ?: { nav.navigate("room/$roomId") }, onNudge = sendNudge, onCall = { call() }, onMore = { moreMenu = true })
                 } else Box(Modifier.fillMaxWidth().height(if (short) 44.dp else 118.dp).background(H.Sky))
@@ -775,7 +776,7 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
         MenuItem("Shared media") { nav.navigate("media/$roomId") },
         MenuItem("Mark as read") { app.repo.markReadIfViewing(roomId) },
         if (room?.isDm == false) MenuItem("Leave group", danger = true) {
-            scope.launch { runCatching { app.api.leaveRoom(roomId) }.onSuccess { if (embedded) app.selectedRoom.value = null else nav.popBackStack() }.onFailure { notice = it.message } }
+            scope.launch { runCatching { app.api.leaveRoom(roomId) }.onSuccess { if (embedded) app.selectedRoom.value = null else nav.back() }.onFailure { notice = it.message } }
         } else null,
     ), onDismiss = { moreMenu = false })
 

@@ -1,5 +1,6 @@
 package org.hearth.ember.ui.hearth.chat
 
+import org.hearth.ember.ui.back
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -73,7 +74,7 @@ fun HearthRoomDetails(nav: NavHostController, roomId: String, embedded: Boolean 
     val (startEdge, endEdge) = sideEdges()
     Box(Modifier.fillMaxSize().background(H.Surface)) {
         if (room == null) {
-            Column(Modifier.fillMaxSize()) { TitleBar(if (embedded) "Details" else "Chat", if (embedded) null else ({ nav.popBackStack() })) }
+            Column(Modifier.fillMaxSize()) { TitleBar(if (embedded) "Details" else "Chat", if (embedded) null else ({ nav.back() })) }
             return@Box
         }
         val other = room.other(meId)
@@ -101,7 +102,7 @@ fun HearthRoomDetails(nav: NavHostController, roomId: String, embedded: Boolean 
             encrypted = room.encrypted, dm = room.isDm, archived = room.archived, blocked = isBlocked,
         )
         GroupDetailsView(
-            info, if (embedded) null else ({ nav.popBackStack() }),
+            info, if (embedded) null else ({ nav.back() }),
             onEdit = { editing = true }, onChangePicture = { pictureMenu = true },
             onMakeMaker = { m -> scope.launch { runCatching { app.repo.setOwner(roomId, m.id) }.onFailure { error = it.message } } },
             onRemove = { m -> removing = room.members.firstOrNull { it.id == m.id } },

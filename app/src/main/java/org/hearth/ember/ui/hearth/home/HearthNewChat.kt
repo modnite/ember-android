@@ -1,5 +1,6 @@
 package org.hearth.ember.ui.hearth.home
 
+import org.hearth.ember.ui.back
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -67,11 +68,11 @@ fun HearthNewChat(nav: NavHostController) {
         scope.launch {
             if (group) {
                 runCatching { app.api.createRoom(draft.name.trim(), chosen.toList(), draft.topic.trim()).also { app.repo.refreshAll() } }
-                    .onSuccess { room -> nav.popBackStack(); nav.navigate("chat/${room.id}") }
+                    .onSuccess { room -> nav.back(); nav.navigate("chat/${room.id}") }
                     .onFailure { error = it.message }
             } else {
                 runCatching { app.repo.openDm(chosen.first()) }
-                    .onSuccess { room -> nav.popBackStack(); nav.navigate("chat/${room.id}") }
+                    .onSuccess { room -> nav.back(); nav.navigate("chat/${room.id}") }
                     .onFailure { error = it.message }
             }
             busy = false
@@ -81,7 +82,7 @@ fun HearthNewChat(nav: NavHostController) {
     Box(Modifier.fillMaxSize().background(H.Surface)) {
         NewChatView(
             contacts, search, draft,
-            onBack = { nav.popBackStack() }, onSearch = { search = it },
+            onBack = { nav.back() }, onSearch = { search = it },
             onToggle = { c -> if (c.id in chosen) chosen.remove(c.id) else chosen.add(c.id) },
             onDraft = { draft = it }, onFindByUsername = { finding = true }, onFriendCode = { finding = true },
             onCreate = ::create, modifier = Modifier.imePadding().padding(start = startEdge, end = endEdge),

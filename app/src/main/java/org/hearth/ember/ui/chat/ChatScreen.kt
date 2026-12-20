@@ -1,5 +1,6 @@
 package org.hearth.ember.ui.chat
 
+import org.hearth.ember.ui.back
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -452,7 +453,7 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
         ) else if (emojiSearching && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp < 500) Spacer(Modifier.statusBarsPadding()) else if (org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid && room != null) {
             HybridChatHeader(nav, roomId, room, meId, embedded, typing, calls, sendNudge)
         } else org.hearth.ember.ui.components.SkyBar { TopAppBar(
-            navigationIcon = { if (!embedded) IconButton(onClick = { nav.popBackStack() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
+            navigationIcon = { if (!embedded) IconButton(onClick = { nav.back() }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
             title = {
                 if (room != null) Row(Modifier.clickable { nav.navigate("room/$roomId") }, verticalAlignment = Alignment.CenterVertically) {
                     RoomAvatar(room, meId, 38.dp, showStatus = org.hearth.ember.ui.theme.LocalEmberSkin.current.skin == org.hearth.ember.ui.theme.Skin.Hybrid)
@@ -495,7 +496,7 @@ fun ChatScreen(nav: NavHostController, roomId: String, embedded: Boolean = false
                     DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
                         if (room?.isDm == false) DropdownMenuItem(text = { Text("Leave group") }, onClick = {
                             menu = false
-                            scope.launch { runCatching { app.api.leaveRoom(roomId) }.onSuccess { if (embedded) app.selectedRoom.value = null else nav.popBackStack() } }
+                            scope.launch { runCatching { app.api.leaveRoom(roomId) }.onSuccess { if (embedded) app.selectedRoom.value = null else nav.back() } }
                         })
                         DropdownMenuItem(text = { Text("Mark as read") }, onClick = { menu = false; app.repo.markReadIfViewing(roomId) })
                     }
