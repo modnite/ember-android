@@ -2,6 +2,9 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta18 (20 Dec, test build, not released)
+- While a call reconnects, the other person stays on the call screen and floating card (as their picture) and your own tile keeps its camera state.
+
 ## 1.20.0-beta17 (20 Dec, test build, not released)
 - Calls survive a short network loss: a one-to-one call no longer hangs up while your own connection is reconnecting (LiveKit briefly reports everyone as gone).
 - While the connection is coming back, the call screen, strip and card say "Reconnecting…"; after 45 s without a connection the call ends instead of looking alive.

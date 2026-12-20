@@ -824,7 +824,12 @@ class CallController(private val app: EmberApp) {
             )
         }
         // Volume is applied on track events and user choices, not every speaker-level update.
-        val people = listOf(person(r.localParticipant, true)) + r.remoteParticipants.values.map { person(it, false) }
+        val live = listOf(person(r.localParticipant, true)) + r.remoteParticipants.values.map { person(it, false) }
+        // A full reconnect empties LiveKit's lists for a while: keep showing who was here (their pictures, not frozen video) until it is back.
+        val before = _state.value.people
+        val people = if (_state.value.reconnecting && r.remoteParticipants.isEmpty() && before.any { !it.isLocal })
+            before.map { if (it.isLocal) it else it.copy(camera = null, screen = null, speaking = false) }
+        else live
         // The floating window shows the speaker's (or first) camera: take that picture's shape.
         val shown = r.remoteParticipants.values.firstOrNull { it.isSpeaking && it.getTrackPublication(Track.Source.CAMERA)?.track != null }
             ?: r.remoteParticipants.values.firstOrNull { it.getTrackPublication(Track.Source.CAMERA)?.track != null }
