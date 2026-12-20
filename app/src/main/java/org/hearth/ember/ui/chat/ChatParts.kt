@@ -308,23 +308,19 @@ fun FavouritesGrid(sticker: Boolean, onSend: (java.io.File) -> Unit, gridMax: an
         if (uri != null) scope.launch { added(store.addFrom(uri)) }
     }
     Column(Modifier.fillMaxWidth()) {
-        if (items.isEmpty()) Text(
-            if (sticker) "No stickers yet. Make one from any picture with the plus, or tap a sticker someone sent you and add it to your favourites."
-            else "No GIFs yet. Add a GIF file with the plus, or open a GIF in a chat and save it.",
-            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
-        )
+        if (items.isEmpty()) org.hearth.ember.ui.hearth.HearthEmpty(if (sticker) "No stickers yet" else "No GIFs yet")
         androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
             columns = androidx.compose.foundation.lazy.grid.GridCells.Adaptive(92.dp),
-            modifier = Modifier.fillMaxWidth().heightIn(max = gridMax).padding(horizontal = 12.dp),
+            modifier = Modifier.fillMaxWidth().heightIn(max = gridMax),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(bottom = 24.dp, top = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             item {
                 Box(
-                    Modifier.size(92.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    Modifier.size(92.dp).clip(RoundedCornerShape(14.dp)).background(org.hearth.ember.ui.hearth.H.Sky3)
                         .clickable { if (sticker) pickSticker.launch(androidx.activity.result.PickVisualMediaRequest(androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia.ImageOnly)) else pickGif.launch("image/gif") },
                     contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Filled.Add, if (sticker) "Make a sticker" else "Add a GIF", Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant) }
+                ) { Icon(Icons.Filled.Add, if (sticker) "Make a sticker" else "Add a GIF", Modifier.size(32.dp), tint = org.hearth.ember.ui.hearth.H.Accent) }
             }
             items(items.size, key = { items[it].name }) { i ->
                 val file = items[i]

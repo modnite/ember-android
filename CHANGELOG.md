@@ -2,6 +2,11 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta10 (20 Dec, test build, not released)
+- One search pill in the emoji, GIF and sticker drawers, laid out the same way; the GIF drawer's sources are Hearth chips.
+- The Stickers button is gone from the message box, and GIFs and Stickers from the attach drawer: the emoji button opens all three. The KLIPY shelf inside Stickers is gone too.
+- Loading, errors and empty places in the drawers use the Hearth spinner, Try again pill and soft words.
+
 ## 1.20.0-beta9 (20 Dec, test build, not released)
 - Drawers move smoothly: opening grows the drawer up from the message box, switching between attach, emoji, GIFs and stickers cross-fades while the height eases to the new drawer, and tabs slide in from their side.
 - Everything above the message box dims while a drawer is open; a tap there closes it.

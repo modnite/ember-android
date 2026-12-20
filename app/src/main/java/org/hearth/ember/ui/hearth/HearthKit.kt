@@ -31,6 +31,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.Modifier
@@ -389,3 +390,55 @@ fun Modifier.drawerSheet(): Modifier {
 }
 
 fun Modifier.drawerBed(): Modifier = background(H.ComposerBottom)
+
+/** A choice among a few (sources, filters): the same pill as the bottom tabs, NavOn when picked. */
+@Composable
+fun HearthChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    Text(
+        text, style = H.body.copy(fontSize = 12.5.sp, fontWeight = FontWeight.SemiBold, color = if (selected) H.NavOnText else H.Section),
+        maxLines = 1,
+        modifier = modifier.clip(RoundedCornerShape(12.dp)).background(if (selected) H.NavOn else H.ChipFill.copy(alpha = 0.5f))
+            .clickable(onClick = onClick).padding(horizontal = 12.dp, vertical = 5.dp),
+    )
+}
+
+/** Something is loading: a thin accent ring, the only spinner in the app. */
+@Composable
+fun HearthSpinner(modifier: Modifier = Modifier, size: Dp = 22.dp) {
+    androidx.compose.material3.CircularProgressIndicator(modifier.size(size), color = H.Accent, trackColor = H.LineSoft, strokeWidth = 2.dp)
+}
+
+/** A tap target for an icon or a one-character glyph, 40 dp, with the Hearth press glow (Material's IconButton ripples). */
+@Composable
+fun HearthIconButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, content: @Composable () -> Unit) {
+    Box(
+        modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).clickable(enabled = enabled, onClick = onClick)
+            .graphicsLayer { alpha = if (enabled) 1f else 0.4f },
+        contentAlignment = Alignment.Center,
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.material3.LocalContentColor provides H.Section) { content() }
+    }
+}
+
+/** A loading place in a list or grid: the spinner, centred, at least [minHeight] tall. */
+@Composable
+fun HearthLoading(modifier: Modifier = Modifier, minHeight: Dp = 120.dp) {
+    Box(modifier.fillMaxWidth().heightIn(min = minHeight), contentAlignment = Alignment.Center) { HearthSpinner() }
+}
+
+/** Something went wrong in place (a search, a pack): the reason in Danger and a Try again pill. */
+@Composable
+fun HearthError(message: String, onRetry: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(message, style = H.body.copy(color = H.Danger), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        if (onRetry != null) PillButton("Try again", onClick = onRetry)
+    }
+}
+
+/** Nothing here yet, in soft words, centred. */
+@Composable
+fun HearthEmpty(text: String, modifier: Modifier = Modifier) {
+    Box(modifier.fillMaxWidth().padding(vertical = 36.dp, horizontal = 20.dp), contentAlignment = Alignment.Center) {
+        Text(text, style = H.body.copy(color = H.TextSoft), textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+    }
+}

@@ -266,7 +266,7 @@ private fun Heading(text: String) =
 
 @Composable
 private fun Spinner() = Box(Modifier.fillMaxWidth().height(96.dp), contentAlignment = Alignment.Center) {
-    CircularProgressIndicator(Modifier.size(22.dp), color = H.Accent, strokeWidth = 2.dp)
+    org.hearth.ember.ui.hearth.HearthSpinner()
 }
 
 /** The strip of shelves: recent, favourites, each pack's cover, Signal packs, KLIPY, and + for the pack list. */
@@ -301,11 +301,6 @@ private fun ShelfStrip(
                         value = runCatching { val m = signalManifest(ref); signalSticker(ref, m.cover) }.getOrNull()
                     }
                     BytesPicture(cover, Modifier.size(30.dp))
-                }
-            }
-            item {
-                ShelfButton(shelf == Shelf.Klipy, { onShelf(Shelf.Klipy) }, wide = true) {
-                    Text(org.hearth.ember.data.GifSearch.label.uppercase(), style = H.bold.copy(fontSize = 11.sp, letterSpacing = 0.6.sp, color = H.Section))
                 }
             }
             item {
@@ -365,7 +360,7 @@ private fun SignalCell(
 @Composable
 private fun BytesPicture(bytes: ByteArray?, modifier: Modifier) {
     val context = LocalContext.current
-    if (bytes == null) Box(modifier, contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(16.dp), color = H.Accent, strokeWidth = 2.dp) }
+    if (bytes == null) Box(modifier, contentAlignment = Alignment.Center) { org.hearth.ember.ui.hearth.HearthSpinner(size = 16.dp) }
     else AsyncImage(
         model = remember(bytes) { coil.request.ImageRequest.Builder(context).data(ByteBuffer.wrap(bytes)).build() },
         contentDescription = "Sticker", contentScale = ContentScale.Fit, modifier = modifier,

@@ -35,7 +35,12 @@ enum class AttachKind(val label: String, val icon: ImageVector) {
     Photos("Photos and videos", Icons.Filled.PhotoLibrary), Camera("Take a photo", Icons.Filled.PhotoCamera),
     Video("Record a video", Icons.Filled.Videocam), File("File", Icons.Filled.InsertDriveFile),
     Voice("Voice note", Icons.Filled.Mic), Nudge("Nudge", Icons.Filled.Vibration),
-    Gifs("GIFs", Icons.Filled.Gif), Stickers("Stickers", Icons.Filled.EmojiEmotions),
+    Gifs("GIFs", Icons.Filled.Gif), Stickers("Stickers", Icons.Filled.EmojiEmotions);
+
+    companion object {
+        /** What the attach drawer offers: GIFs and stickers live behind the emoji button with emoji (che, Dec 20). */
+        val shown = listOf(Photos, Camera, Video, File, Voice, Nudge)
+    }
 }
 
 @Immutable
@@ -66,7 +71,7 @@ fun AttachDrawer(
             // In landscape the drawer can be shorter than its buttons: the part under the title scrolls.
             Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    AttachKind.entries.chunked(4).forEach { rowKinds ->
+                    AttachKind.shown.chunked(3).forEach { rowKinds ->
                         Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                             rowKinds.forEach { k ->
                                 Column(Modifier.weight(1f).clickable { onPick(k) }, horizontalAlignment = Alignment.CenterHorizontally) {

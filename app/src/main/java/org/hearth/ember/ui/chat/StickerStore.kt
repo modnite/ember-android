@@ -114,7 +114,7 @@ fun StickerStore(onClose: () -> Unit) {
                 val p = others[i]
                 PackRow(p, { app.repo.api.url(it) }, { preview = p }) { PillButton("Add", ButtonKind.Primary) { sync.install(p, true) } }
             }
-            if (catalogue == null) item { Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(22.dp), color = H.Accent, strokeWidth = 2.dp) } }
+            if (catalogue == null) item { Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) { org.hearth.ember.ui.hearth.HearthSpinner() } }
             item {
                 SignalPicker(
                     app.online.signal, query, 76.dp, 900.dp,
@@ -185,7 +185,7 @@ fun StorePackList(
             val p = others[i]
             PackRow(p, resolve, { onOpen(p) }) { PillButton("Add", ButtonKind.Primary) { onToggle(p, true) } }
         }
-        if (loading) item { Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(22.dp), color = H.Accent, strokeWidth = 2.dp) } }
+        if (loading) item { Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) { org.hearth.ember.ui.hearth.HearthSpinner() } }
     }
 }
 
@@ -226,7 +226,7 @@ fun PackPreviewCard(p: StickerPack, installed: Boolean, resolve: (String) -> Str
                 Text(p.title, style = H.title.copy(color = H.Caption), modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 PillButton(if (installed) "Remove" else "Add", if (installed) ButtonKind.Plain else ButtonKind.Primary) { onToggle(); onClose() }
             }
-            if (p.stickers.isEmpty()) Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(22.dp), color = H.Accent, strokeWidth = 2.dp) }
+            if (p.stickers.isEmpty()) Box(Modifier.fillMaxWidth().height(160.dp), contentAlignment = Alignment.Center) { org.hearth.ember.ui.hearth.HearthSpinner() }
             else LazyVerticalGrid(
                 GridCells.Adaptive(68.dp), Modifier.fillMaxWidth().height(360.dp).padding(8.dp),
                 horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp),

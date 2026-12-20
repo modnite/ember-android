@@ -40,6 +40,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import java.nio.ByteBuffer
 import kotlinx.coroutines.CancellationException
@@ -58,10 +59,10 @@ private sealed interface Packs {
 @Composable
 private fun Picture(bytes: ByteArray?, modifier: Modifier) {
     val context = LocalContext.current
-    if (bytes == null) Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
+    if (bytes == null) Box(modifier.background(org.hearth.ember.ui.hearth.H.Sky3), contentAlignment = Alignment.Center) { org.hearth.ember.ui.hearth.HearthSpinner(size = 20.dp) }
     else AsyncImage(
         model = remember(bytes) { coil.request.ImageRequest.Builder(context).data(ByteBuffer.wrap(bytes)).build() },
-        contentDescription = "Sticker", contentScale = ContentScale.Fit, modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        contentDescription = "Sticker", contentScale = ContentScale.Fit, modifier = modifier.background(org.hearth.ember.ui.hearth.H.Sky3),
     )
 }
 
@@ -97,10 +98,10 @@ fun SignalPicker(
         val loaded by produceState<Result<SignalManifest>?>(null, pack.id, attempt) { value = null; value = runCatching { signal.manifest(pack) } }
         val manifest = loaded?.getOrNull()
         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { open = null }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back to the packs") }
+            org.hearth.ember.ui.hearth.HearthIconButton({ open = null }) { Text("‹", style = org.hearth.ember.ui.hearth.H.body.copy(fontSize = 24.sp, lineHeight = 24.sp, color = org.hearth.ember.ui.hearth.H.Section)) }
             Column(Modifier.weight(1f)) {
-                Text(manifest?.title?.ifBlank { null } ?: "Sticker pack", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                manifest?.author?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
+                Text(manifest?.title?.ifBlank { null } ?: "Sticker pack", style = org.hearth.ember.ui.hearth.H.bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                manifest?.author?.takeIf { it.isNotBlank() }?.let { Text(it, style = org.hearth.ember.ui.hearth.H.small, maxLines = 1) }
             }
             if (followed != null && onFollow != null && manifest != null) {
                 val on = followed(pack.id)
@@ -111,11 +112,8 @@ fun SignalPicker(
         }
         val stickers = manifest?.stickers
         val failed = loaded?.exceptionOrNull()
-        if (failed != null) Column(Modifier.fillMaxWidth().padding(20.dp)) {
-            Text(failed.message ?: "Could not open that pack.", color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = { attempt++ }) { Text("Try again") }
-        }
-        else if (stickers == null) Box(Modifier.fillMaxWidth().heightIn(min = 120.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        if (failed != null) org.hearth.ember.ui.hearth.HearthError(failed.message ?: "Could not open that pack.", { attempt++ })
+        else if (stickers == null) org.hearth.ember.ui.hearth.HearthLoading()
         else LazyVerticalGrid(
             columns = GridCells.Adaptive(tile), modifier = Modifier.fillMaxWidth().heightIn(max = gridMax).padding(horizontal = 12.dp),
             contentPadding = PaddingValues(bottom = 16.dp, top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -126,9 +124,9 @@ fun SignalPicker(
                 val got by produceState<Result<ByteArray>?>(null, pack.id, s.id, tries) { value = null; value = runCatching { signal.sticker(pack, s.id) } }
                 val b = got?.getOrNull()
                 if (got?.isFailure == true) Box(
-                    Modifier.size(tile).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.surfaceContainerHighest).clickable { tries++ },
+                    Modifier.size(tile).clip(RoundedCornerShape(14.dp)).background(org.hearth.ember.ui.hearth.H.Sky3).clickable { tries++ },
                     contentAlignment = Alignment.Center,
-                ) { Text("↻", style = MaterialTheme.typography.titleLarge) }
+                ) { Text("↻", style = org.hearth.ember.ui.hearth.H.section) }
                 else Picture(b, Modifier.size(tile).clip(RoundedCornerShape(14.dp)).combinedClickable(
                     enabled = b != null,
                     onClick = { if (b != null) onSend(b, "sticker-signal-${pack.id.take(8)}-${s.id}.${SignalFormat.extension(b)}", if (SignalFormat.extension(b) == "png") "image/png" else "image/webp") },
@@ -139,11 +137,10 @@ fun SignalPicker(
         return
     }
     when (val r = packs) {
-        Packs.Loading -> Box(Modifier.fillMaxWidth().heightIn(min = 120.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        is Packs.Failed -> Text(r.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(20.dp))
-        is Packs.Found -> if (r.packs.isEmpty()) Text(
-            "No packs for that. Try cat, meme, hello, love, work…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(20.dp),
-        ) else LazyVerticalGrid(
+        Packs.Loading -> org.hearth.ember.ui.hearth.HearthLoading()
+        is Packs.Failed -> org.hearth.ember.ui.hearth.HearthError(r.message)
+        is Packs.Found -> if (r.packs.isEmpty()) org.hearth.ember.ui.hearth.HearthEmpty("Nothing found")
+        else LazyVerticalGrid(
             columns = GridCells.Adaptive(tile), modifier = Modifier.fillMaxWidth().heightIn(max = gridMax).padding(horizontal = 12.dp),
             contentPadding = PaddingValues(bottom = 16.dp, top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
@@ -154,7 +151,7 @@ fun SignalPicker(
                 Column(Modifier.clip(RoundedCornerShape(14.dp)).clickable { open = p }, horizontalAlignment = Alignment.CenterHorizontally) {
                     Picture(cover, Modifier.size(tile).clip(RoundedCornerShape(14.dp)))
                     Text(
-                        manifest?.title.orEmpty(), style = MaterialTheme.typography.labelSmall, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                        manifest?.title.orEmpty(), style = org.hearth.ember.ui.hearth.H.tiny, maxLines = 2, overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.width(tile).padding(top = 2.dp, bottom = 4.dp),
                     )
                 }

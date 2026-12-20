@@ -265,7 +265,6 @@ fun Composer(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             val tb = H.body.copy(fontSize = 12.5.sp, color = H.Section)
             Icon(androidx.compose.material.icons.Icons.Outlined.SentimentSatisfied, "Emoji", tint = H.Section, modifier = Modifier.size(20.dp).clickable(onClick = onEmoji))
-            Text("Sticker", style = tb, modifier = Modifier.clickable(onClick = onSticker))
             Text("＋ Attach", style = tb, modifier = Modifier.clickable(onClick = onAttach))
             Text("Mic", style = tb, modifier = Modifier.clickable(onClick = onMic))
             Spacer(Modifier.weight(1f))

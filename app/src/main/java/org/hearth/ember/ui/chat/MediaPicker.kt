@@ -125,64 +125,46 @@ fun MediaPicker(
     androidx.compose.runtime.LaunchedEffect(searchOpen) { onSearching(searchOpen) }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { onSearching(false) } }
     androidx.compose.runtime.LaunchedEffect(searchOpen) { if (searchOpen) { kotlinx.coroutines.delay(120); runCatching { searchFocus.requestFocus() }; keyboard?.show() } }
-    val gridMax = availableHeight?.let { (it - (if (compact) 64.dp else 150.dp)).coerceAtLeast(70.dp) } ?: (LocalConfiguration.current.screenHeightDp * 0.42f).dp.coerceIn(150.dp, 360.dp)
+    val gridMax = availableHeight?.let { (it - 96.dp).coerceAtLeast(70.dp) } ?: (LocalConfiguration.current.screenHeightDp * 0.42f).dp.coerceIn(150.dp, 360.dp)
     val tile = if (LocalConfiguration.current.screenHeightDp < 500) 76.dp else 92.dp
 
     Column(Modifier.fillMaxWidth().then(if (availableHeight == null) Modifier.heightIn(min = gridMax + 150.dp) else Modifier)) {
-        val chips: @Composable () -> Unit = {
-            FilterChip(selected = selected == "saved", onClick = { selected = "saved" }, label = { Text("Saved") })
-            for (s in sources) FilterChip(selected = selected == s.id, onClick = { selected = s.id }, label = { Text(s.label) })
-        }
-        val searchField: @Composable (Modifier) -> Unit = { m ->
-            OutlinedTextField(
-                value = query, onValueChange = { query = it }, singleLine = true, leadingIcon = { Icon(Icons.Filled.Search, null) },
-                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
-                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { focusManager.clearFocus(); keyboard?.hide() }),
-                placeholder = { org.hearth.ember.ui.components.PlaceholderText(if (source is org.hearth.ember.data.SignalSource) "Search packs (cat, meme, hello…)" else "Search ${source?.label ?: ""}") }, modifier = m,
-            )
-        }
-        if (compact) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (searchOpen && source != null) {
-                    IconButton(onClick = { searchOpen = false; query = "" }) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Close the search") }
-                    searchField(Modifier.weight(1f).heightIn(min = 56.dp).androidx_focus(searchFocus))
-                } else {
-                    Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
-                    if (source != null) IconButton(onClick = { searchOpen = true }) { Icon(Icons.Filled.Search, "Search") }
-                }
-            }
-        } else {
-            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 12.dp, vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) { chips() }
+        // Laid out like the sticker drawer: the search pill on top, then the places to look as Hearth chips.
+        if (source != null) org.hearth.ember.ui.hearth.SearchPill(
+            query, { query = it }, if (source is org.hearth.ember.data.SignalSource) "Search packs" else "Search ${source.label}",
+            Modifier.fillMaxWidth().padding(bottom = 6.dp),
+        )
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            org.hearth.ember.ui.hearth.HearthChip("Saved", selected == "saved", { selected = "saved" })
+            for (s in sources) org.hearth.ember.ui.hearth.HearthChip(s.label, selected == s.id, { selected = s.id })
         }
         if (source == null) {
             FavouritesGrid(sticker = kind == MediaKind.Sticker, onSend = onSendFavourite, gridMax = gridMax)
             return@Column
         }
-        if (!compact) searchField(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp))
         if (source is org.hearth.ember.data.SignalSource) {
             SignalPicker(source.signal, query, tile, gridMax, onSendBytes, ::keepBytes)
             return@Column
         }
         when (val r = results) {
-            Results.Loading -> Box(Modifier.fillMaxWidth().heightIn(min = 120.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            is Results.Failed -> Text(r.message, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(20.dp))
-            is Results.Found -> if (r.items.isEmpty()) Text(
-                "Nothing found.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(20.dp),
-            ) else LazyVerticalGrid(
+            Results.Loading -> org.hearth.ember.ui.hearth.HearthLoading()
+            is Results.Failed -> org.hearth.ember.ui.hearth.HearthError(r.message)
+            is Results.Found -> if (r.items.isEmpty()) org.hearth.ember.ui.hearth.HearthEmpty("Nothing found")
+            else LazyVerticalGrid(
                 columns = GridCells.Adaptive(tile),
-                modifier = Modifier.fillMaxWidth().heightIn(max = gridMax).padding(horizontal = 12.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(max = gridMax),
                 contentPadding = PaddingValues(bottom = 16.dp, top = 6.dp),
                 horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 items(r.items.size, key = { r.items[it].id }) { i ->
                     val item = r.items[i]
                     val modifier = Modifier.size(tile).clip(RoundedCornerShape(14.dp)).combinedClickable(onClick = { onSendOnline(item) }, onLongClick = { keep(item) })
-                    if (item.glyph != null) Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) { Text(item.glyph, fontSize = 40.sp) }
+                    if (item.glyph != null) Box(modifier.background(org.hearth.ember.ui.hearth.H.Sky3), contentAlignment = Alignment.Center) { Text(item.glyph, fontSize = 40.sp) }
                     else AsyncImage(
                         // Some hosts (Wikimedia) turn away a request that does not say who it is from.
                         model = coil.request.ImageRequest.Builder(context).data(item.previewUrl).addHeader("User-Agent", "Ember/0.2 (Hearth messenger)").crossfade(true).build(), contentDescription = item.title.ifBlank { if (kind == MediaKind.Sticker) "Sticker" else "GIF" },
                         contentScale = if (kind == MediaKind.Sticker) ContentScale.Fit else ContentScale.Crop,
-                        modifier = modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                        modifier = modifier.background(org.hearth.ember.ui.hearth.H.Sky3),
                     )
                 }
             }

@@ -127,7 +127,7 @@ fun ShortChatHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit
     }
 }
 
-/** The message box on one row: emoji, the pill, Sticker, Attach, Mic and Send. */
+/** The message box on one row: emoji, the pill, Attach, Mic and Send. */
 @Composable
 fun ShortComposer(
     text: String, onText: (String) -> Unit, onSend: () -> Unit, onEmoji: () -> Unit, onSticker: () -> Unit, onAttach: () -> Unit, onMic: () -> Unit,
@@ -152,7 +152,6 @@ fun ShortComposer(
                 }
             },
         )
-        Text("Sticker", style = tb, modifier = Modifier.clickable(onClick = onSticker))
         Text("＋ Attach", style = tb, modifier = Modifier.clickable(onClick = onAttach))
         Text("Mic", style = tb, modifier = Modifier.clickable(onClick = onMic))
         val pill = RoundedCornerShape(15.dp)
