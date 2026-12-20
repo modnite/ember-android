@@ -43,12 +43,12 @@ class DrawerHeightShotTest {
     @Test fun emoji() = shot("d2-emoji-drawer", 360, 780) {
         HearthTheme {
             val smileys = listOf("😀", "😃", "😄", "😁", "😆", "😅", "🤣", "😂", "🙂", "🙃", "😉", "😊", "😇", "🥰", "😍", "🤩", "😘", "😗", "😚", "😙", "😋", "😛", "😜", "🤪", "😝", "🤑", "🤗", "🤭", "🤫", "🤔", "🤐", "🤨", "😐", "😑", "😶", "😏", "😒", "🙄", "😬", "😌", "😔", "😪", "😴", "😷", "🤒", "🤕", "🥳", "😎")
-            Chat {
+            Chat { Box(Modifier.fillMaxWidth().drawerBed()) {
                 EmojiPanel(
                     listOf("Emoji", "GIFs", "Stickers"), 0, {}, "", {}, emptyList(), {}, Modifier.drawerSheet().height(AttachDrawerHeight),
                     sections = listOf(EmojiSection("Smileys & Emotion", "😀", smileys), EmojiSection("People & Body", "👋", listOf("👋", "👍", "🙏"))),
                 )
-            }
+            } }
         }
     }
 }
