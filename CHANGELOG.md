@@ -2,6 +2,10 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta21 (20 Dec, test build, not released)
+- Leaving a call takes you out of the chat's call banner at once (no leftover "In a call: You" / Switch).
+- While a call reconnects, nobody is shown as muted or camera off; "Reconnecting…" no longer flashes as a call starts.
+
 ## 1.20.0-beta20 (20 Dec, test build, not released)
 - When the call engine gives up during an outage, the call keeps trying: it rejoins as soon as the network is back, for up to 60 s in all.
 

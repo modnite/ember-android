@@ -60,6 +60,16 @@ class Repository(
     private val _calls = MutableStateFlow<Map<String, ActiveCall>>(emptyMap())
     val calls: StateFlow<Map<String, ActiveCall>> = _calls.asStateFlow()
 
+    /** I just left [roomId]'s call: take me out of it here at once, instead of showing it until the server's next update arrives. */
+    fun forgetMeInCall(roomId: String) {
+        val me = _me.value?.id ?: return
+        _calls.update { all ->
+            val c = all[roomId] ?: return@update all
+            val rest = c.participants.filter { it != me }
+            if (rest.isEmpty()) all - roomId else all + (roomId to c.copy(participants = rest))
+        }
+    }
+
     private val _ring = MutableStateFlow<Ring?>(null)
     val ring: StateFlow<Ring?> = _ring.asStateFlow()
 

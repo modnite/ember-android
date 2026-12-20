@@ -654,7 +654,7 @@ class CallController(private val app: EmberApp) {
         heartbeat?.cancel()
         stopBattery()
         telecom.end()
-        if (roomId != null && (s.phase == Phase.Connected || s.phase == Phase.Connecting)) app.realtime.leaveCall(roomId)
+        if (roomId != null && (s.phase == Phase.Connected || s.phase == Phase.Connecting)) { app.realtime.leaveCall(roomId); app.repo.forgetMeInCall(roomId) }
         stopCamera()
         job?.cancel()
         runCatching { room?.disconnect() }
@@ -795,7 +795,8 @@ class CallController(private val app: EmberApp) {
                     now - bytesSince >= 6_000
                 }
                 val net = networkUp()
-                val ok = r.state == Room.State.CONNECTED && net && !silentWire
+                // CONNECTING is the first moment of a join (or a rejoin), not a loss.
+                val ok = (r.state == Room.State.CONNECTED || r.state == Room.State.CONNECTING) && net && !silentWire
                 if (ok) {
                     if (lostAt != 0L) { lostAt = 0L; _state.update { it.copy(reconnecting = false) }; endIfAlone(r) }
                 } else {
@@ -911,9 +912,12 @@ class CallController(private val app: EmberApp) {
         val live = listOf(person(r.localParticipant, true)) + r.remoteParticipants.values.map { person(it, false) }
         // A full reconnect empties LiveKit's lists for a while: keep showing who was here (their pictures, not frozen video) until it is back.
         val before = _state.value.people
-        val people = if (_state.value.reconnecting && r.remoteParticipants.isEmpty() && before.any { !it.isLocal })
-            before.map { if (it.isLocal) it else it.copy(camera = null, screen = null, speaking = false) }
-        else live
+        // Their microphone and camera flags are kept as they were too: during an outage nothing is known, so nothing is claimed muted or off.
+        val people = when {
+            !_state.value.reconnecting -> live
+            r.remoteParticipants.isEmpty() && before.any { !it.isLocal } -> before.map { if (it.isLocal) it else it.copy(camera = null, screen = null, speaking = false) }
+            else -> live.map { p -> before.firstOrNull { it.identity == p.identity }?.let { b -> p.copy(micOn = b.micOn, camOn = b.camOn) } ?: p }
+        }
         // The floating window shows the speaker's (or first) camera: take that picture's shape.
         val shown = r.remoteParticipants.values.firstOrNull { it.isSpeaking && it.getTrackPublication(Track.Source.CAMERA)?.track != null }
             ?: r.remoteParticipants.values.firstOrNull { it.getTrackPublication(Track.Source.CAMERA)?.track != null }
