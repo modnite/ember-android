@@ -115,7 +115,7 @@ class ComposerMockShotTest {
             Column(Modifier.fillMaxSize()) {
                 TitleBar("mira", {}) {}
                 Transcript(listOf(Line.Msg("1", false, "mira says:", "Send me a photo?", "9:39"), Line.Msg("2", true, "You say:", "One sec", "9:40")), null, modifier = Modifier.weight(1f))
-                MockRecording("0:07", wave)
+                Box(Modifier.background(H.composer).padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 10.dp)) { RecordingBox("0:07", wave, {}, {}) }
             }
         }
     }

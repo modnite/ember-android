@@ -42,6 +42,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
@@ -1091,28 +1093,56 @@ private fun UploadStrip(done: Long, total: Long, modifier: Modifier) {
     }
 }
 
-/** In place of the message box while recording a voice note. */
+/** In place of the message box while recording a voice note (che's pick, Dec 20): the same box, with a bin, the time, the voice bars and Send. */
 @Composable
 private fun RecordingRow(recorder: VoiceRecorder, onDiscard: () -> Unit, onSend: () -> Unit) {
     var elapsed by remember { mutableStateOf(0L) }
-    var level by remember { mutableStateOf(0f) }
+    val levels = remember { androidx.compose.runtime.mutableStateListOf<Float>() }
     LaunchedEffect(Unit) {
         while (true) {
             elapsed = System.currentTimeMillis() - recorder.startedAt
-            level = (recorder.maxAmplitude / 12000f).coerceIn(0f, 1f)
-            delay(80)
+            levels.add((recorder.maxAmplitude / 12000f).coerceIn(0f, 1f))
+            if (levels.size > 200) levels.removeAt(0)
+            delay(100)
         }
     }
     val (s0, s1) = sideEdges()
-    Row(
-        Modifier.fillMaxWidth().background(H.composer).navigationBarsPadding().padding(start = 12.dp + s0, end = 12.dp + s1, top = 10.dp, bottom = 12.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    Box(
+        Modifier.fillMaxWidth().background(H.composer).drawBehind { drawLine(H.Line, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(size.width, 0f), 1.dp.toPx()) }
+            .navigationBarsPadding().padding(start = 10.dp + s0, end = 10.dp + s1, top = 8.dp, bottom = 10.dp),
     ) {
-        Box(Modifier.size(12.dp).clip(CircleShape).background(H.Danger.copy(alpha = 0.5f + 0.5f * level)))
-        Text(org.hearth.ember.ui.callTimer(elapsed), style = H.bold)
-        Bar(level, Modifier.weight(1f))
-        PillButton("Discard", ButtonKind.Plain, onClick = onDiscard)
-        PillButton("Send", ButtonKind.Primary, onClick = onSend)
+        RecordingBox(org.hearth.ember.ui.callTimer(elapsed), levels, onDiscard, onSend)
+    }
+}
+
+/** The message box while recording: bin, red dot and time, the voice bars (newest on the right), and the round Send button. */
+@Composable
+internal fun RecordingBox(time: String, levels: List<Float>, onDiscard: () -> Unit, onSend: () -> Unit) {
+    val shape = RoundedCornerShape(27.dp, 27.dp, 27.dp, 8.dp)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 54.dp).clip(shape).background(H.InputFill).border(1.dp, H.InputLine, shape).padding(horizontal = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(42.dp, 52.dp).clickable(onClick = onDiscard), contentAlignment = Alignment.Center) {
+            androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Delete, "Discard", tint = H.Danger, modifier = Modifier.size(22.dp))
+        }
+        Box(Modifier.padding(start = 2.dp).size(10.dp).clip(CircleShape).background(H.Danger))
+        Text(time, style = H.bold, modifier = Modifier.padding(start = 8.dp, end = 10.dp))
+        val ink = H.Accent
+        androidx.compose.foundation.Canvas(Modifier.weight(1f).height(26.dp)) {
+            val bar = 3.dp.toPx(); val gap = 2.dp.toPx(); val step = bar + gap
+            val fit = (size.width / step).toInt()
+            val shown = levels.takeLast(fit)
+            shown.forEachIndexed { i, l ->
+                val h = size.height * (0.15f + 0.85f * l)
+                drawRoundRect(ink, androidx.compose.ui.geometry.Offset(i * step, (size.height - h) / 2), androidx.compose.ui.geometry.Size(bar, h), androidx.compose.ui.geometry.CornerRadius(bar / 2))
+            }
+        }
+        Box(Modifier.size(50.dp, 52.dp).clickable(onClick = onSend), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(46.dp).clip(CircleShape).background(H.glossy).border(1.dp, H.OutLine, CircleShape), contentAlignment = Alignment.Center) {
+                androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.AutoMirrored.Filled.Send, "Send voice note", tint = H.NavOnText, modifier = Modifier.size(22.dp))
+            }
+        }
     }
 }
 
