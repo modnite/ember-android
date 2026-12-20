@@ -694,14 +694,14 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                         Box(Modifier.then(if (panel || attachOpen) Modifier else Modifier.navigationBarsPadding())) {
                             ShortComposer(
                                 draft, { draft = it }, onSend = { send() }, onEmoji = { toggleEmoji() }, onSticker = { openPanelOn(2) },
-                                onAttach = { focusManager.clearFocus(); keyboard?.hide(); panel = false; reactFor = null; attachOpen = true }, onMic = { record() }, field = field,
+                                onAttach = { focusManager.clearFocus(); keyboard?.hide(); panel = false; reactFor = null; attachOpen = true }, onMic = { record() }, field = field, drawerOpen = panel,
                             )
                         }
                     } else Composer(
                         draft, { draft = it }, onSend = { send() }, onEmoji = { toggleEmoji() }, onSticker = { openPanelOn(2) },
                         onAttach = { focusManager.clearFocus(); keyboard?.hide(); panel = false; reactFor = null; attachOpen = true }, onMic = { record() },
                         replying = replying, onCancelReply = cancelContext, enabled = !sending, field = field,
-                        replyLabel = if (editing != null) "Editing" else "Replying to", bottomInset = !panel && !attachOpen,
+                        replyLabel = if (editing != null) "Editing" else "Replying to", bottomInset = !panel && !attachOpen, drawerOpen = panel,
                     )
                     }
                 }
@@ -1246,7 +1246,7 @@ private fun MessageField(
             if (e.type == KeyEventType.KeyDown && (e.key == Key.Enter || e.key == Key.NumPadEnter) && !e.isShiftPressed) { onSend(); true } else false
         },
         decorationBox = { inner ->
-            Box(box.padding(horizontal = 14.dp, vertical = if (short) 8.dp else 10.dp)) {
+            Box(box.padding(horizontal = 4.dp, vertical = if (short) 8.dp else 10.dp)) {
                 if (tfv.text.isEmpty()) Text(hint, style = H.body.copy(color = H.Hint))
                 Box(Modifier.drawBehind { drawSpellErrors(layout, errors, H.Danger) }) { inner() }
             }
