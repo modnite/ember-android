@@ -130,9 +130,11 @@ fun MediaPicker(
 
     Column(Modifier.fillMaxWidth().then(if (availableHeight == null) Modifier.heightIn(min = gridMax + 150.dp) else Modifier)) {
         // Laid out like the sticker drawer: the search pill on top, then the places to look as Hearth chips.
-        if (source != null) org.hearth.ember.ui.hearth.SearchPill(
-            query, { query = it }, if (source is org.hearth.ember.data.SignalSource) "Search packs" else "Search ${source.label}",
-            Modifier.fillMaxWidth().padding(bottom = 6.dp),
+        // Always there, Saved included (typing there searches the first source), so nothing below jumps between tabs.
+        org.hearth.ember.ui.hearth.SearchPill(
+            query, { query = it; if (source == null && it.isNotBlank()) sources.firstOrNull()?.let { f -> selected = f.id } },
+            when { source == null -> if (kind == MediaKind.Sticker) "Search stickers" else "Search GIFs"; source is org.hearth.ember.data.SignalSource -> "Search packs"; else -> "Search ${source.label}" },
+            Modifier.fillMaxWidth().padding(bottom = 8.dp),
         )
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             org.hearth.ember.ui.hearth.HearthChip("Saved", selected == "saved", { selected = "saved" })

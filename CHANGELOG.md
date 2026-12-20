@@ -2,6 +2,12 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta12 (20 Dec, test build, not released)
+- The sticker search sits in the same place and size as the emoji and GIF search; the sticker shelf below it has no tinted band.
+- GIFs > Saved keeps the search pill (typing there searches GIFs), so nothing jumps between tabs.
+- A sticker search that finds nothing says so.
+- Switching between Attach and the emoji drawers no longer fades through an empty drawer.
+
 ## 1.20.0-beta11 (20 Dec, test build, not released)
 - The last old-look screens use Hearth parts: the update dialog, the backup strip and restore dialogs, the backup place form, Send to (sharing from other apps), Shared in this chat, voice messages, and the picture and video viewers.
 - Videos play with Hearth's own controls (play/pause, seek bar, times) instead of the stock player's.

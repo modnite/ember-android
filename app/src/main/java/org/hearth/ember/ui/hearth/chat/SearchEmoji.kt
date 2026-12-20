@@ -143,7 +143,7 @@ fun EmojiPanel(
         ) { t ->
             val tabBody = if (bodyFor != null) bodyFor(t) else if (t == selectedTab) body else null
             if (tabBody != null) Box(Modifier.fillMaxSize()) { tabBody() }
-            else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            else Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 SearchPill(search, onSearch, searchHint)
                 val cell: @Composable (String) -> Unit = { e ->
                     Box(Modifier.aspectRatio(1f).clickable { onPick(e) }, contentAlignment = Alignment.Center) {

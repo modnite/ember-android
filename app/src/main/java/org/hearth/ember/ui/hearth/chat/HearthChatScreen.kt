@@ -710,7 +710,7 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                     when {
                         initialState == 0 -> (fadeIn(tween(160)) + slideInVertically(spring(dampingRatio = 0.86f, stiffness = Spring.StiffnessMediumLow)) { it / 3 }) togetherWith fadeOut(tween(1))
                         targetState == 0 -> fadeIn(tween(1)) togetherWith (fadeOut(tween(160)) + slideOutVertically(tween(220)) { it / 3 })
-                        else -> fadeIn(tween(220, delayMillis = 70)) togetherWith fadeOut(tween(120))
+                        else -> (fadeIn(tween(200)) togetherWith fadeOut(tween(120, delayMillis = 180))).apply { targetContentZIndex = 1f }
                     } using size
                 },
             ) { kind ->

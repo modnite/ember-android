@@ -174,9 +174,8 @@ fun StickerShelves(
 
     Column(Modifier.fillMaxWidth().then(if (availableHeight != null) Modifier.height(availableHeight) else Modifier.heightIn(min = 300.dp))) {
         // Search across every installed pack (by emoji and words), then KLIPY below.
-        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 6.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            SearchPill(query, { query = it }, if (shelf == Shelf.Klipy) "Search ${org.hearth.ember.data.GifSearch.label}" else "Search stickers", Modifier.weight(1f))
-        }
+        // Same place and size as the emoji and GIF search: full width, the drawer's own padding, 6 dp below.
+        SearchPill(query, { query = it }, if (shelf == Shelf.Klipy) "Search ${org.hearth.ember.data.GifSearch.label}" else "Search stickers", Modifier.fillMaxWidth().padding(bottom = 8.dp))
         if (query.isBlank()) ShelfStrip(state, shelf, { shelf = it }, resolve, signalManifest, signalSticker, onOpenStore)
         Box(Modifier.fillMaxWidth().weight(1f)) {
             val grid: LazyGridScope.() -> Unit = when {
@@ -194,6 +193,7 @@ fun StickerShelves(
                         stickerItems(local, resolve, tile, onSend, onFavourite)
                         val found = online
                         if (found == null) item(span = { GridItemSpan(maxLineSpan) }) { Spinner() }
+                        else if (found.isEmpty() && local.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { org.hearth.ember.ui.hearth.HearthEmpty("Nothing found") }
                         else if (found.isNotEmpty()) {
                             item(span = { GridItemSpan(maxLineSpan) }) { Heading(org.hearth.ember.data.GifSearch.label.uppercase()) }
                             onlineItems(found, tile, onSendOnline) { scope.launch { onKeepOnline(it) } }
@@ -277,7 +277,7 @@ private fun ShelfStrip(
     signalManifest: suspend (SignalPackRef) -> org.hearth.ember.data.SignalManifest,
     signalSticker: suspend (SignalPackRef, Int) -> ByteArray, onOpenStore: () -> Unit,
 ) {
-    Box(Modifier.fillMaxWidth().background(H.Sky3)) {
+    Box(Modifier.fillMaxWidth()) {
         LazyRow(
             Modifier.fillMaxWidth().height(46.dp), contentPadding = PaddingValues(horizontal = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(2.dp), verticalAlignment = Alignment.CenterVertically,
@@ -310,7 +310,6 @@ private fun ShelfStrip(
                 ) { Icon(Icons.Filled.Add, "Sticker packs", tint = H.Accent, modifier = Modifier.size(20.dp)) }
             }
         }
-        Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(1.dp).background(H.Line))
     }
 }
 
