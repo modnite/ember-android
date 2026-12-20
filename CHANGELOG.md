@@ -2,6 +2,9 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta24 (20 Dec, test build, not released)
+- A one-to-one call no longer ends by itself when the other person leaves: it stays open until you leave, so they can rejoin (calls end only when nobody is in them).
+
 ## 1.20.0-beta23 (20 Dec, test build, not released)
 - Leaving a call tells the server after the media room is left (and once more 1.5 s later), so the other person stops seeing you in the call within seconds instead of 20.
 

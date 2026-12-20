@@ -709,8 +709,6 @@ class CallController(private val app: EmberApp) {
         if (event is RoomEvent.Reconnected) {
             receiveHealth.clear(); checkRemoteAudio("reconnected")
             _state.update { it.copy(reconnecting = false) }
-            // A full reconnect empties the list of others for a moment; only now can it tell whether they really left.
-            room?.let { endIfAlone(it) }
         }
         if (event is RoomEvent.Reconnecting) _state.update { it.copy(reconnecting = true) }
         if (event is RoomEvent.TrackE2EEStateEvent) android.util.Log.d("EmberE2EE", "track ${event.publication.sid} ${event.participant.identity} -> ${event.state}")
@@ -740,21 +738,11 @@ class CallController(private val app: EmberApp) {
                 if (gone != null) _state.update { it.copy(peerBattery = it.peerBattery - gone) }
                 // A one-to-one call ends when the other person leaves, as a phone call does. LiveKit only reports a
                 // disconnect after its own reconnect window, and the short wait covers them rejoining on another device.
-                // While our own connection is reconnecting, LiveKit reports everyone as gone: that is not them leaving.
-                room?.let { if (it.state == Room.State.CONNECTED && !_state.value.reconnecting) endIfAlone(it) }
+                // che's rule: a call stays open while anyone is still in it, so the other person can come back. It ends only when you leave.
             }
             else -> {}
         }
         rebuild()
-    }
-
-    /** A one-to-one call ends 3 s after the other person is gone, if our own connection is fine the whole time. */
-    private fun endIfAlone(r: Room) {
-        if (r.remoteParticipants.isNotEmpty() || app.repo.room(_state.value.roomId ?: "")?.isDm != true) return
-        app.scope.launch {
-            kotlinx.coroutines.delay(3000)
-            if (this@CallController.room === r && r.state == Room.State.CONNECTED && !_state.value.reconnecting && r.remoteParticipants.isEmpty() && _state.value.phase == Phase.Connected) hangup()
-        }
     }
 
     private var watchJob: kotlinx.coroutines.Job? = null
@@ -804,7 +792,7 @@ class CallController(private val app: EmberApp) {
                 // CONNECTING is the first moment of a join (or a rejoin), not a loss.
                 val ok = (r.state == Room.State.CONNECTED || r.state == Room.State.CONNECTING) && net && !silentWire
                 if (ok) {
-                    if (lostAt != 0L) { lostAt = 0L; _state.update { it.copy(reconnecting = false) }; endIfAlone(r) }
+                    if (lostAt != 0L) { lostAt = 0L; _state.update { it.copy(reconnecting = false) } }
                 } else {
                     if (lostAt == 0L) { lostAt = now; _state.update { it.copy(reconnecting = true) }; Log.w("Call", "connection lost: state=${r.state} net=$net silent=$silentWire") }
                     when {
