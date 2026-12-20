@@ -2,7 +2,7 @@
 
 One entry per release. All dates are 2026.
 
-## 1.20.2 (20 Dec)
+## 1.20.1 (20 Dec)
 - New message box: emoji on the left and a paperclip for Attach inside the box, and a round button inside it that records a voice note while the box is empty and sends once you type. The row of Emoji, Attach and Mic under the box is gone.
 - With the emoji drawer open, the emoji button shows a keyboard to go back to typing.
 - The attach drawer is tall enough to show everything without scrolling, and the emoji, GIF and sticker drawer opens at the same height.
