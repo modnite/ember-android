@@ -3,7 +3,7 @@
 One entry per release. All dates are 2026.
 
 ## 1.20.0-beta15 (20 Dec, test build, not released)
-- New app icon: the Hearth fireplace (sky-blue arch on its hearthstone, flame cut in) on night navy, in the same flat style as the Ember bubble; themed icon too. The opening screen uses Hearth's surface colours.
+- New app icon: the Hearth fireplace (navy arch on its hearthstone, flame cut out) on pale sky, in the same flat style as the Ember bubble; themed icon too. The opening screen uses Hearth's surface colours.
 
 ## 1.20.0-beta14 (20 Dec, test build, not released)
 - Fixed: the app froze when your connection to a video call dropped with your camera on (the camera was stopped twice and the second stop waited forever).
