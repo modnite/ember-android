@@ -303,6 +303,7 @@ private fun HearthInCall(controller: CallController, state: CallState, pip: Bool
             fitVideo = shownFit,
             qualityLabel = shareQuality.label,
             status = when {
+                state.reconnecting -> "Reconnecting\u2026"
                 state.phase == Phase.Connecting -> "Connecting\u2026"
                 others.isEmpty() -> if (state.ringing) "Ringing\u2026" else "Waiting for others"
                 else -> null

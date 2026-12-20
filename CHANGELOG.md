@@ -2,6 +2,11 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta17 (20 Dec, test build, not released)
+- Calls survive a short network loss: a one-to-one call no longer hangs up while your own connection is reconnecting (LiveKit briefly reports everyone as gone).
+- While the connection is coming back, the call screen, strip and card say "Reconnecting…"; after 45 s without a connection the call ends instead of looking alive.
+- The dark opening screen is Hearth navy, not black.
+
 ## 1.20.0-beta16 (20 Dec, test build, not released)
 - Same as beta15 with the pale-sky icon che picked (beta15 went out with the night-navy draft).
 

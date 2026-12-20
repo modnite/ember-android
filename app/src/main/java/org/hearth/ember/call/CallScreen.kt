@@ -810,7 +810,7 @@ fun CallMini(controller: CallController, state: CallState, modifier: Modifier = 
                         onDragEnd = { controller.saveMiniPos() }, onDragCancel = { controller.saveMiniPos() },
                     )
                 },
-            if (state.phase == Phase.Connected) callTimer(now - state.startedAt) else "Connecting…",
+            if (state.reconnecting) "Reconnecting…" else if (state.phase == Phase.Connected) callTimer(now - state.startedAt) else "Connecting…",
             onOpen, controller::toggleMic, controller::hangup,
         ) {
             val track = person?.screen ?: person?.camera?.takeIf { person.camOn }
@@ -875,7 +875,7 @@ fun CallReturnBar(state: CallState, onReturn: () -> Unit) {
             style = org.hearth.ember.ui.hearth.H.bold.copy(color = Color.White), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f),
         )
         // Hearth's answer green, the same as the Answer button; the time on the right, no hint text.
-        Text(if (state.phase == Phase.Connected && state.startedAt > 0) callTimer(now - state.startedAt) else "Connecting…", style = org.hearth.ember.ui.hearth.H.bold.copy(color = Color.White.copy(alpha = 0.92f)))
+        Text(if (state.reconnecting) "Reconnecting…" else if (state.phase == Phase.Connected && state.startedAt > 0) callTimer(now - state.startedAt) else "Connecting…", style = org.hearth.ember.ui.hearth.H.bold.copy(color = Color.White.copy(alpha = 0.92f)))
     }
 }
 
