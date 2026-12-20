@@ -2,6 +2,11 @@
 
 One entry per release. All dates are 2026.
 
+## 1.20.0-beta7 (20 Dec, test build, not released)
+- Every drawer is the same kind: emoji, GIFs, stickers and attach sit under the message box, which rises above them, with the same soft gradient blending into it. Nothing is dimmed, and a tap above any drawer closes it.
+- Sticker packs: everything you can add, Hearth's and Signal's, is in one "Add packs" section under one search. A server without sticker packs says so.
+- Compact density now tightens the whole app: a shorter chat header with a smaller picture, closer messages and slimmer bubbles, a shorter home header, smaller chat rows and contact rows, settings rows and title bars.
+
 ## 1.20.0-beta6 (20 Dec, test build, not released)
 - Fixed the white screen that needed a force close: two quick Backs (taps on the Back arrow, or a tap and a swipe) closed the main screen too. Back now stops at the main screen.
 - The attach sheet looks like the emoji, GIF and sticker drawer, and a tap above any drawer closes it.

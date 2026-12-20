@@ -81,7 +81,7 @@ sealed interface Line {
 /** The tall sky header: back, large framed tile, name with status, the encryption or members line, and Nudge · Call as words. */
 @Composable
 fun ConversationHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> Unit, onNudge: () -> Unit, onCall: () -> Unit, onMore: (() -> Unit)? = null) {
-    Box(Modifier.fillMaxWidth().sky().statusBarsPadding().height(118.dp)) {
+    Box(Modifier.fillMaxWidth().sky().statusBarsPadding().height(if (org.hearth.ember.ui.hearth.HearthLook.compact) 76.dp else 118.dp)) {
         if (onBack != null) Box(Modifier.size(width = 28.dp, height = 44.dp).clickable(onClick = onBack), contentAlignment = Alignment.Center) {
             Text("‹", style = H.body.copy(fontSize = 26.sp, lineHeight = 26.sp, color = H.Section))
         }
@@ -94,7 +94,7 @@ fun ConversationHeader(head: ChatHead, onBack: (() -> Unit)?, onDetails: () -> U
             Modifier.weight(1f, fill = false).clickable(onClick = onDetails),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            FramedTile(76.dp, head.online) { PictureFill(head.picture) }
+            FramedTile(if (org.hearth.ember.ui.hearth.HearthLook.compact) 46.dp else 76.dp, head.online) { PictureFill(head.picture) }
             Column(Modifier.weight(1f, fill = false)) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(head.title, style = H.name.copy(color = H.Caption), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
@@ -154,7 +154,7 @@ fun Bubble(
         var b = Modifier.widthIn(max = 300.dp).clip(shape)
         b = if (m.bare) b else if (m.mine) b.background(H.out).border(1.dp, H.OutLine, shape) else b.background(H.BubbleIn).border(1.dp, H.InLine, shape)
         if (m.selected) b = b.border(3.dp, Color(0xFFFFE27A), shape)
-        Column(b.hearthClick(onClick, onLongClick).padding(horizontal = if (m.bare) 4.dp else 13.dp, vertical = if (m.bare) 4.dp else 8.dp)) {
+        Column(b.hearthClick(onClick, onLongClick).padding(horizontal = if (m.bare) 4.dp else if (org.hearth.ember.ui.hearth.HearthLook.compact) 11.dp else 13.dp, vertical = if (m.bare) 4.dp else if (org.hearth.ember.ui.hearth.HearthLook.compact) 5.dp else 8.dp)) {
             if (m.forwarded) Text("Forwarded", style = H.tiny.copy(fontSize = 11.sp, color = if (m.mine) H.OutText.copy(alpha = 0.7f) else H.TextSoft))
             if (m.quote != null) Text(
                 m.quote, style = H.body.copy(fontSize = 12.sp, lineHeight = 16.sp, color = if (m.mine) H.OutText.copy(alpha = 0.8f) else H.ReplyText),
@@ -215,11 +215,11 @@ fun Transcript(
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth(), state = state, reverseLayout = true,
             contentPadding = androidx.compose.foundation.layout.PaddingValues(start = 12.dp + s0, end = 12.dp + s1, top = 10.dp, bottom = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(if (org.hearth.ember.ui.hearth.HearthLook.compact) 3.dp else 6.dp),
         ) {
             items(lines.asReversed(), key = { it.key }) { l ->
                 when (l) {
-                    is Line.Msg -> Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    is Line.Msg -> Column(verticalArrangement = Arrangement.spacedBy(if (org.hearth.ember.ui.hearth.HearthLook.compact) 2.dp else 6.dp)) {
                         if (l.who != null) Who(l.who, l.mine, busyWall)
                         Bubble(l, { onTap(l) }, { onHold(l) }, { onChip(l, it) }, attachmentFor(l))
                     }

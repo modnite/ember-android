@@ -86,6 +86,11 @@ class AppearanceShotTest {
     @Test fun graphite() { look(false, accent = 0xFF607D8B.toInt()); chat("p6-graphite-chat"); list("p6-graphite-list") }
     @Test fun green() { look(false, accent = 0xFF2E9E4F.toInt()); chat("p7-green-chat"); list("p7-green-list") }
 
+    @Test fun compactOnly() {
+        Snapshot.withMutableSnapshot { HearthLook.compact = true }
+        chat("p9-compact-chat"); list("p9-compact-list")
+    }
+
     @Test fun switchesOff() {
         Snapshot.withMutableSnapshot { HearthLook.tiles = false; HearthLook.compact = true; HearthLook.says = false }
         list("p8-plain-compact-list")

@@ -1,6 +1,8 @@
 package org.hearth.ember.ui.hearth.chat
 
 import org.hearth.ember.ui.back
+import org.hearth.ember.ui.hearth.sky
+import org.hearth.ember.ui.hearth.drawerBed
 import org.hearth.ember.ui.hearth.hearthClick
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -450,9 +452,9 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
     }
     fun toggleEmoji() {
         if (panel) { panel = false; fieldFocus.requestFocus(); keyboard?.show() }
-        else { focusManager.clearFocus(); keyboard?.hide(); reactFor = null; panelTab = 0; panel = true }
+        else { attachOpen = false; focusManager.clearFocus(); keyboard?.hide(); reactFor = null; panelTab = 0; panel = true }
     }
-    fun openPanelOn(tab: Int) { focusManager.clearFocus(); keyboard?.hide(); reactFor = null; panelTab = tab; panel = true }
+    fun openPanelOn(tab: Int) { attachOpen = false; focusManager.clearFocus(); keyboard?.hide(); reactFor = null; panelTab = tab; panel = true }
 
     val pickedMessages = remember(messages, picked) { picked.mapNotNull { byId[it] } }
 
@@ -524,8 +526,8 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                     },
                 )
                 // A tap above an open emoji, GIF or sticker drawer closes it, as a tap outside the attach sheet does.
-                if (panel) Box(
-                    Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { panel = false; reactFor = null } },
+                if (panel || attachOpen) Box(
+                    Modifier.fillMaxSize().pointerInput(Unit) { detectTapGestures { panel = false; reactFor = null; attachOpen = false } },
                 )
                 if (uploading) UploadStrip(uploadDone, uploadTotal, Modifier.align(Alignment.TopCenter))
                 if (!atBottom && lines.isNotEmpty()) Box(
@@ -615,7 +617,7 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                     val onBack: (() -> Unit)? = if (embedded) null else ({ nav.back(); Unit })
                     if (short) ShortChatHeader(head, onBack, onDetails = onDetails ?: { nav.navigate("room/$roomId") }, onNudge = sendNudge, onCall = { call() }, onMore = { moreMenu = true })
                     else ConversationHeader(head, onBack, onDetails = onDetails ?: { nav.navigate("room/$roomId") }, onNudge = sendNudge, onCall = { call() }, onMore = { moreMenu = true })
-                } else Box(Modifier.fillMaxWidth().height(if (short) 44.dp else 118.dp).background(H.Sky))
+                } else Box(Modifier.fillMaxWidth().height(if (short) 44.dp else if (org.hearth.ember.ui.hearth.HearthLook.compact) 76.dp else 118.dp).then(Modifier.sky()))
 
                 calls[roomId]?.takeIf { !inCallHere }?.let { c ->
                     val mineElsewhere = meId.isNotEmpty() && meId in c.participants
@@ -654,7 +656,7 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                     val field: @Composable (Modifier) -> Unit = { box ->
                         MessageField(
                             tfv, { tfv = it; if (it.text != draft) draft = it.text }, box, enterSends, onSend = { send() }, focus = fieldFocus,
-                            onFocused = { panel = false }, hint = if (editing != null) "Edit message" else "Message", short = short,
+                            onFocused = { panel = false; attachOpen = false }, hint = if (editing != null) "Edit message" else "Message", short = short,
                         )
                     }
                     val context2 = replyTo ?: editing
@@ -665,17 +667,17 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                     val cancelContext = { if (editing != null) draft = ""; replyTo = null; editing = null }
                     if (short) {
                         if (replying != null) ShortContextRow(if (editing != null) "Editing" else "Replying to", replying, cancelContext)
-                        Box(Modifier.then(if (panel) Modifier else Modifier.navigationBarsPadding())) {
+                        Box(Modifier.then(if (panel || attachOpen) Modifier else Modifier.navigationBarsPadding())) {
                             ShortComposer(
                                 draft, { draft = it }, onSend = { send() }, onEmoji = { toggleEmoji() }, onSticker = { openPanelOn(2) },
-                                onAttach = { attachOpen = true }, onMic = { record() }, field = field,
+                                onAttach = { focusManager.clearFocus(); keyboard?.hide(); panel = false; reactFor = null; attachOpen = true }, onMic = { record() }, field = field,
                             )
                         }
                     } else Composer(
                         draft, { draft = it }, onSend = { send() }, onEmoji = { toggleEmoji() }, onSticker = { openPanelOn(2) },
-                        onAttach = { attachOpen = true }, onMic = { record() },
+                        onAttach = { focusManager.clearFocus(); keyboard?.hide(); panel = false; reactFor = null; attachOpen = true }, onMic = { record() },
                         replying = replying, onCancelReply = cancelContext, enabled = !sending, field = field,
-                        replyLabel = if (editing != null) "Editing" else "Replying to", bottomInset = !panel,
+                        replyLabel = if (editing != null) "Editing" else "Replying to", bottomInset = !panel && !attachOpen,
                     )
                     }
                 }
@@ -693,26 +695,25 @@ fun HearthChatScreen(nav: NavHostController, roomId: String, embedded: Boolean =
                 onSettings = { panel = false; nav.navigate("settings/online") },
                 onClose = { panel = false; reactFor = null },
             )
+            if (attachOpen) AttachDrawer(
+                SendPreview(attachHd, attachCaption),
+                onPick = { k ->
+                    attachOpen = false
+                    when (k) {
+                        AttachKind.Photos -> pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                        AttachKind.Camera -> capture(false)
+                        AttachKind.Video -> capture(true)
+                        AttachKind.File -> pickFile.launch(arrayOf("*/*"))
+                        AttachKind.Voice -> record()
+                        AttachKind.Nudge -> sendNudge()
+                        AttachKind.Gifs -> openPanelOn(1)
+                        AttachKind.Stickers -> openPanelOn(2)
+                    }
+                },
+                onQuality = { attachHd = it }, onCaption = { attachCaption = it }, onDismiss = { attachOpen = false },
+                )
         }
 
-        if (attachOpen) AttachSheet(
-            SendPreview(attachHd, attachCaption),
-            onPick = { k ->
-                attachOpen = false
-                when (k) {
-                    AttachKind.Photos -> pickPhoto.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
-                    AttachKind.Camera -> capture(false)
-                    AttachKind.Video -> capture(true)
-                    AttachKind.File -> pickFile.launch(arrayOf("*/*"))
-                    AttachKind.Voice -> record()
-                    AttachKind.Nudge -> sendNudge()
-                    AttachKind.Gifs -> openPanelOn(1)
-                    AttachKind.Stickers -> openPanelOn(2)
-                }
-            },
-            onQuality = { attachHd = it }, onCaption = { attachCaption = it }, onDismiss = { attachOpen = false },
-            behind = {},
-        )
     }
 
     // Before pictures, videos or files go: a look, HD or standard, and a caption (it goes with the first).
@@ -1244,7 +1245,7 @@ private fun DrawerPanel(
     }
     val tabs = if (reacting) listOf("Emoji") else listOf("Emoji", "GIFs", "Stickers")
     val current = if (reacting) 0 else tab
-    Box(Modifier.fillMaxWidth().background(H.composer).navigationBarsPadding().clipToBounds()) {
+    Box(Modifier.fillMaxWidth().drawerBed().navigationBarsPadding().clipToBounds()) {
         EmojiPanel(
             tabs, current, onTab, query, { query = it }, items, pick, modifier = Modifier.height(height).sheetOffset(drag), sections = sections,
             handle = Modifier.sheetHandle(drag),

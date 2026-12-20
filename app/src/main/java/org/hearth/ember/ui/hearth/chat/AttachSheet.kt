@@ -1,5 +1,8 @@
 package org.hearth.ember.ui.hearth.chat
 
+import org.hearth.ember.ui.hearth.drawerBed
+import org.hearth.ember.ui.hearth.drawerSheet
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.border
 import org.hearth.ember.ui.hearth.sideEdges
@@ -35,20 +38,18 @@ enum class AttachKind(val label: String, val icon: ImageVector) {
 @Immutable
 data class SendPreview(val hd: Boolean, val caption: String)
 
-/** .sheet: the bottom sheet over the dimmed conversation. [behind] is the conversation (title bar and transcript). */
+/** The attach drawer, the same kind as the emoji, GIF and sticker drawer: docked under the message box, nothing dimmed. */
 @Composable
-fun AttachSheet(
-    preview: SendPreview, onPick: (AttachKind) -> Unit, onQuality: (hd: Boolean) -> Unit, onCaption: (String) -> Unit, onDismiss: () -> Unit,
-    modifier: Modifier = Modifier, behind: @Composable () -> Unit,
+fun AttachDrawer(
+    preview: SendPreview, onPick: (AttachKind) -> Unit, onQuality: (Boolean) -> Unit, onCaption: (String) -> Unit, onDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    // The sheet follows the finger: drag it down to close it, let go early and it springs back.
+    // The drawer follows the finger: drag it down to close it, let go early and it springs back.
     val drag = rememberSheetDrag(onDismiss)
-    Box(modifier.fillMaxSize()) {
-        behind()
-        Box(Modifier.fillMaxSize().graphicsLayer { alpha = drag.shown }.background(H.Scrim).clickable { drag.dismiss() })
+    Box(modifier.fillMaxWidth().drawerBed().clipToBounds()) {
         Column(
-            Modifier.align(Alignment.BottomCenter).fillMaxWidth().sheetOffset(drag).sheetHandle(drag).clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)).background(H.Wall).border(1.dp, H.Line, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                .navigationBarsPadding().padding(start = 16.dp + sideEdges().first, end = 16.dp + sideEdges().second, top = 14.dp, bottom = 28.dp),
+            Modifier.fillMaxWidth().sheetOffset(drag).sheetHandle(drag).drawerSheet()
+                .navigationBarsPadding().padding(start = 16.dp + sideEdges().first, end = 16.dp + sideEdges().second, top = 14.dp, bottom = 14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             // The same top as the emoji, GIF and sticker drawer: grabber, then the title underlined in the accent like a picked tab.
@@ -82,5 +83,17 @@ fun AttachSheet(
                 HearthField(preview.caption, onCaption, "Add a caption…")
             }
         }
+    }
+}
+
+/** For renders: the conversation [behind], then the docked drawer under it. */
+@Composable
+fun AttachSheet(
+    preview: SendPreview, onPick: (AttachKind) -> Unit, onQuality: (Boolean) -> Unit, onCaption: (String) -> Unit, onDismiss: () -> Unit,
+    modifier: Modifier = Modifier, behind: @Composable () -> Unit,
+) {
+    Column(modifier.fillMaxSize()) {
+        Box(Modifier.weight(1f).fillMaxWidth()) { behind() }
+        AttachDrawer(preview, onPick, onQuality, onCaption, onDismiss)
     }
 }

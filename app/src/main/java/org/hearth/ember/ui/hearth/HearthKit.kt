@@ -99,7 +99,7 @@ fun FramedTile(size: Dp, online: Boolean, modifier: Modifier = Modifier, picture
 @Composable
 fun TitleBar(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, actions: @Composable RowScope.() -> Unit = {}) {
     Row(
-        modifier.fillMaxWidth().background(H.bar).statusBarsPadding().padding(horizontal = 16.dp, vertical = 14.dp),
+        modifier.fillMaxWidth().background(H.bar).statusBarsPadding().padding(horizontal = 16.dp, vertical = if (HearthLook.compact) 9.dp else 14.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (onBack != null) Icon(
@@ -266,7 +266,7 @@ fun SettingRow(
     Row(
         modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
             .drawBehind { drawLine(H.LineSoft, androidx.compose.ui.geometry.Offset(0f, size.height - 0.5f), androidx.compose.ui.geometry.Offset(size.width, size.height - 0.5f), 1.dp.toPx()) }
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = 16.dp, vertical = if (HearthLook.compact) 6.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Column(Modifier.weight(1f)) {
@@ -372,3 +372,15 @@ fun Modifier.sheetHandle(drag: SheetDrag): Modifier = draggable(
     androidx.compose.foundation.gestures.Orientation.Vertical,
     onDragStopped = { v -> drag.release(v) },
 )
+
+/**
+ * Every bottom drawer (emoji, GIFs, stickers, attach) is the same kind (che, Dec 20): docked under the message box, which rises
+ * above it, nothing dimmed. Its sheet is the message box's soft gradient with a rounded top and a hairline; [drawerBed] is what sits
+ * behind it, the colour the message box ends on, so the rounded corners blend instead of showing a band.
+ */
+fun Modifier.drawerSheet(): Modifier {
+    val shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
+    return clip(shape).background(Brush.verticalGradient(listOf(H.ComposerTop, H.ComposerBottom))).border(1.dp, H.Line, shape)
+}
+
+fun Modifier.drawerBed(): Modifier = background(H.ComposerBottom)

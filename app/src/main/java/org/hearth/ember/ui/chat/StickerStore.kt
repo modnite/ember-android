@@ -61,6 +61,7 @@ import org.hearth.ember.ui.hearth.ButtonKind
 import org.hearth.ember.ui.hearth.H
 import org.hearth.ember.ui.hearth.PillButton
 import org.hearth.ember.ui.hearth.PillTabs
+import org.hearth.ember.ui.hearth.NoticeStrip
 import org.hearth.ember.ui.hearth.SearchPill
 import org.hearth.ember.ui.hearth.TitleBar
 import org.hearth.ember.ui.hearth.sky
@@ -76,6 +77,7 @@ fun StickerStore(onClose: () -> Unit) {
     val sync = app.serverStickers
     LaunchedEffect(Unit) { sync.start() }
     val state by sync.state.collectAsState()
+    val supported by sync.supported.collectAsState()
     val catalogue by produceState<Result<List<StickerPack>>?>(null) { value = runCatching { app.repo.api.stickerPacks() } }
     var preview by remember { mutableStateOf<StickerPack?>(null) }
     var query by remember { mutableStateOf("") }
@@ -84,11 +86,13 @@ fun StickerStore(onClose: () -> Unit) {
         Box(Modifier.fillMaxWidth().background(H.bar)) { TitleBar("Sticker packs", onClose, Modifier.padding(start = start, end = end)) }
         val installed = state?.packs.orEmpty()
         val signal = state?.signalPacks.orEmpty()
-        val others = catalogue?.getOrNull().orEmpty().filter { c -> installed.none { it.id == c.id } }
+        val q = query.trim()
+        val others = catalogue?.getOrNull().orEmpty().filter { c -> installed.none { it.id == c.id } && (q.isEmpty() || c.title.contains(q, ignoreCase = true)) }
         LazyColumn(
             Modifier.weight(1f).fillMaxWidth().padding(start = start, end = end).imePadding(),
             contentPadding = WindowInsets.navigationBars.asPaddingValues().let { PaddingValues(bottom = it.calculateBottomPadding() + 24.dp) },
         ) {
+            if (!supported) item { NoticeStrip("This server doesn't keep sticker packs yet.", onClose = null) }
             if (installed.isNotEmpty() || signal.isNotEmpty()) item { Caps("Your packs") }
             items(installed.size, key = { "i" + installed[it].id }) { i ->
                 val p = installed[i]
@@ -103,14 +107,14 @@ fun StickerStore(onClose: () -> Unit) {
                 val pack = SignalPack(r.id, r.key, emptyList())
                 SignalRow(app.online.signal, pack, r.title) { PillButton("Remove") { sync.followSignal(pack, r.title, false) } }
             }
-            if (others.isNotEmpty()) item { Caps("More packs") }
+            // Everything you can add, Hearth's and Signal's, in one place under one search.
+            item { Caps("Add packs") }
+            item { SearchPill(query, { query = it }, "Search packs", Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) }
             items(others.size, key = { "o" + others[it].id }) { i ->
                 val p = others[i]
                 PackRow(p, { app.repo.api.url(it) }, { preview = p }) { PillButton("Add", ButtonKind.Primary) { sync.install(p, true) } }
             }
             if (catalogue == null) item { Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator(Modifier.size(22.dp), color = H.Accent, strokeWidth = 2.dp) } }
-            item { Caps("Signal packs") }
-            item { SearchPill(query, { query = it }, "Search Signal packs", Modifier.padding(horizontal = 12.dp, vertical = 4.dp)) }
             item {
                 SignalPicker(
                     app.online.signal, query, 76.dp, 900.dp,

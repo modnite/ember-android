@@ -72,9 +72,9 @@ fun SkyHeader(
 ) {
     val ink = H.Text
     val soft = H.TextSoft
-    Column(Modifier.fillMaxWidth().sky().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.fillMaxWidth().sky().statusBarsPadding().padding(start = 16.dp, end = 16.dp, top = if (org.hearth.ember.ui.hearth.HearthLook.compact) 8.dp else 16.dp, bottom = if (org.hearth.ember.ui.hearth.HearthLook.compact) 8.dp else 12.dp), verticalArrangement = Arrangement.spacedBy(if (org.hearth.ember.ui.hearth.HearthLook.compact) 6.dp else 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            FramedTile(50.dp, me.presence != Presence.Offline, Modifier.clickable(onClick = onPicture)) { PictureFill(me.picture) }
+            FramedTile(if (org.hearth.ember.ui.hearth.HearthLook.compact) 36.dp else 50.dp, me.presence != Presence.Offline, Modifier.clickable(onClick = onPicture)) { PictureFill(me.picture) }
             Column(Modifier.weight(1f)) {
                 Row(Modifier.clickable(onClick = onStatus), verticalAlignment = Alignment.Bottom) {
                     Text(me.name, style = H.body.copy(fontSize = 19.sp, lineHeight = 24.sp, color = ink), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))

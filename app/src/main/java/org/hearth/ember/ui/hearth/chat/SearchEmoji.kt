@@ -106,7 +106,7 @@ fun EmojiPanel(
 ) {
     val shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)
     Column(
-        modifier.fillMaxWidth().clip(shape).background(H.Wall).border(1.dp, H.Line, shape)
+        modifier.fillMaxWidth().drawerSheet()
             .padding(start = 16.dp + sideEdges().first, end = 16.dp + sideEdges().second, top = 14.dp, bottom = 12.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
